@@ -1,5 +1,7 @@
 "use client";
-import {RestartBotButton} from "@/components/dashboard/restart-bot-button";
+
+
+import {getDashboardLocale} from "@/lib/utils";import {TranslateTree} from "@/components/language-provider";import {RestartBotButton} from "@/components/dashboard/restart-bot-button";
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
@@ -43,7 +45,7 @@ export default function BotsPage() {
     return () => { active = false; };
   }, []);
 
-  return <main className="mx-auto max-w-7xl p-4 md:p-10 text-white space-y-7">
+  return <TranslateTree><main className="mx-auto max-w-7xl p-4 md:p-10 text-white space-y-7">
     <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-slate-800 pb-6">
       <div>
         <h1 className="text-3xl font-extrabold">Gestión de Bots</h1>
@@ -76,7 +78,7 @@ export default function BotsPage() {
           {service.subscriptionActive&&service.bot&&<BotTokenWarning botId={service.bot.id} health={service.bot.tokenHealth}/>}
           <div className="grid grid-cols-2 gap-3 text-xs">
             <div className="rounded-xl border border-slate-800 bg-slate-950 p-3"><span className="text-slate-500 flex items-center gap-1.5"><Server className="w-3.5 h-3.5"/>Servidor</span><p className="mt-2 truncate text-slate-200">{service.bot?.guildId || "Sin configurar"}</p></div>
-            <div className="rounded-xl border border-slate-800 bg-slate-950 p-3"><span className="text-slate-500 flex items-center gap-1.5"><CreditCard className="w-3.5 h-3.5"/>Vigencia</span><p className="mt-2 text-slate-200">{service.expiresAt ? new Date(service.expiresAt).toLocaleDateString("es-ES") : "Finalizada"}</p></div>
+            <div className="rounded-xl border border-slate-800 bg-slate-950 p-3"><span className="text-slate-500 flex items-center gap-1.5"><CreditCard className="w-3.5 h-3.5"/>Vigencia</span><p className="mt-2 text-slate-200">{service.expiresAt ? new Date(service.expiresAt).toLocaleDateString(getDashboardLocale()) : "Finalizada"}</p></div>
           </div>
 
           <div className="flex items-center justify-between text-xs">
@@ -89,5 +91,5 @@ export default function BotsPage() {
         </article>;
       })}
     </div>}
-  </main>;
+  </main></TranslateTree>;
 }

@@ -1,6 +1,8 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+
+
+import {getDashboardLocale} from "@/lib/utils";import {TranslateTree} from "@/components/language-provider";import { useCallback, useEffect, useMemo, useState } from "react";
 import { AlertTriangle, CheckCircle2, Clock3, RefreshCw, RotateCcw, Search, Send, XCircle } from "lucide-react";
 
 type Delivery = {
@@ -105,7 +107,7 @@ export function BotDeliveriesPanel({ botId }: { botId: string }) {
     {key:"FAILED",label:"Fallidas",value:totals.FAILED||0,icon:XCircle},
   ];
 
-  return <div className="space-y-5">
+  return <TranslateTree><div className="space-y-5">
     <div className="grid grid-cols-2 xl:grid-cols-4 gap-3">
       {cards.map(card=>{
         const Icon=card.icon;
@@ -158,10 +160,10 @@ export function BotDeliveriesPanel({ botId }: { botId: string }) {
               <span className={`rounded-full border px-2 py-0.5 text-[10px] font-bold ${statusClasses[item.status]||"border-slate-700 bg-slate-900 text-slate-300"}`}>{statusLabel[item.status]||item.status}</span>
             </div>
             <div className="flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-slate-500">
-              <span>Recibido: {new Date(item.createdAt).toLocaleString("es-ES")}</span>
+              <span>Recibido: {new Date(item.createdAt).toLocaleString(getDashboardLocale())}</span>
               <span>Intentos: {item.attempts}</span>
-              {item.deliveredAt&&<span>Entregado: {new Date(item.deliveredAt).toLocaleString("es-ES")}</span>}
-              {(item.status==="RETRYING"||item.status==="PENDING")&&<span>Próximo intento: {new Date(item.nextAttemptAt).toLocaleString("es-ES")}</span>}
+              {item.deliveredAt&&<span>Entregado: {new Date(item.deliveredAt).toLocaleString(getDashboardLocale())}</span>}
+              {(item.status==="RETRYING"||item.status==="PENDING")&&<span>Próximo intento: {new Date(item.nextAttemptAt).toLocaleString(getDashboardLocale())}</span>}
             </div>
             <p className="font-mono text-[10px] text-slate-600 break-all">{item.id}</p>
             {item.lastError&&<div className="rounded-lg border border-red-500/20 bg-red-500/5 px-3 py-2 text-xs text-red-300"><strong>Error:</strong> {item.lastError}</div>}
@@ -172,5 +174,5 @@ export function BotDeliveriesPanel({ botId }: { botId: string }) {
         </div>
       </article>)}</div>}
     </div>
-  </div>;
+  </div></TranslateTree>;
 }

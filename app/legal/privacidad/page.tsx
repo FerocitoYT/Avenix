@@ -1,4 +1,5 @@
 import React from "react";
+import { TranslateTree } from "@/components/language-provider";
 import { Navbar } from "@/components/navbar";
 import { Footer } from "@/components/footer";
 
@@ -8,6 +9,7 @@ export const metadata = {
 
 export default function PrivacidadPage() {
   return (
+    <TranslateTree>
     <div className="flex flex-col min-h-screen bg-[#0B1220]">
       <Navbar />
 
@@ -56,7 +58,7 @@ export default function PrivacidadPage() {
               4. Conservación y destinatarios de los datos
             </h2>
             <p>
-              Los datos se conservarán durante el tiempo necesario para cumplir las obligaciones legales, fiscales y contables. No se cederán datos a terceros salvo imperativo legal o a proveedores de servicios esenciales (Stripe para pasarela de pagos, proveedores cloud con servidores en la Unión Europea).
+              Los datos se conservarán durante el tiempo necesario para cumplir las obligaciones legales, fiscales y contables. No se cederán datos a terceros salvo imperativo legal o a proveedores de servicios esenciales (VenPayr o PayPal como proveedores de pago, proveedores cloud con servidores en la Unión Europea).
             </p>
           </section>
 
@@ -73,5 +75,6 @@ export default function PrivacidadPage() {
 
       <Footer />
     </div>
+  </TranslateTree>
   );
 }

@@ -14,7 +14,7 @@ Avenix es una plataforma comercial y técnica completa desarrollada desde cero p
 - **Automatizaciones e integraciones mediante APIs y Webhooks**.
 - **Ecosistema de gestión unificado: Avenix Control**.
 
-No es una maqueta ni una landing page con botones falsos: es una arquitectura real en Next.js (App Router), TypeScript, Tailwind CSS, Prisma ORM, PostgreSQL (Neon ready) y Stripe.
+No es una maqueta ni una landing page con botones falsos: es una arquitectura real en Next.js (App Router), TypeScript, Tailwind CSS, Prisma ORM, PostgreSQL (Neon ready) y VenPayr.
 
 ---
 
@@ -48,7 +48,7 @@ No es una maqueta ni una landing page con botones falsos: es una arquitectura re
   - Métricas reales de consumo (RAM 142 MB / 512 MB, CPU %, Uptime, Ping WebSocket).
   - Editor de configuración: prefijo, color hexadecimal de embeds y activación de módulos.
 - `/dashboard/pedidos`: Seguimiento de encargos etapa por etapa (*Pendiente*, *Aceptado*, *En desarrollo*, *Revisión*, *Completado*, *Cancelado*).
-- `/dashboard/facturacion`: Facturas con desglose del 21% de IVA, botón de descarga y portal de cliente Stripe.
+- `/dashboard/facturacion`: Facturas con desglose del 21% de IVA, botón de descarga y seguimiento de pagos con VenPayr.
 - `/dashboard/soporte`: Sistema de tickets con mensajes bidireccionales y respuestas del personal.
 - `/dashboard/cuenta`: Modificación de datos personales, fiscales (NIF/CIF), contraseña y sesiones activas.
 
@@ -58,7 +58,7 @@ No es una maqueta ni una landing page con botones falsos: es una arquitectura re
 - `/admin/clientes`: Gestión de usuarios, asignación de roles (`CLIENT`, `EMPLOYEE`, `ADMIN`) y activación/desactivación.
 - `/admin/presupuestos`: Revisión de solicitudes de clientes, valoración de ofertas y registro de aceptación.
 - `/admin/pedidos`: Asignación de desarrolladores y actualización de fases de entrega.
-- `/admin/facturacion`: Facturas oficiales correlativas y verificación estricta de pagos mediante Stripe.
+- `/admin/facturacion`: Facturas oficiales correlativas y verificación de pagos mediante VenPayr.
 - `/admin/suscripciones`: Control de ciclos de facturación, renovaciones y cancelaciones.
 - `/admin/soporte`: Bandeja unificada de tickets con respuesta como miembro del staff.
 - `/admin/infraestructura`: Monitorización de nodos en Frankfurt y Madrid con estado de contenedores.
@@ -78,7 +78,7 @@ No es una maqueta ni una landing page con botones falsos: es una arquitectura re
 | **ORM** | Prisma ORM 5.22 |
 | **Autenticación** | Sesiones cifradas JWT en cookies `HttpOnly`, `SameSite=Lax` |
 | **Cifrado** | `bcryptjs` con 12 rondas de salt |
-| **Pagos** | Stripe API v2024-11 (Checkout, Billing Portal y Webhooks firmados) |
+| **Pagos** | VenPayr (checkout alojado para tarjeta y criptomonedas, verificación API y webhook HMAC) |
 | **Validación** | Zod v3 |
 
 ---
@@ -105,7 +105,10 @@ Edita `.env` e introduce tus claves:
 - `DATABASE_URL`: Cadena de conexión PostgreSQL (ej. de Neon con `?sslmode=require`).
 - `AUTH_SECRET` / `JWT_SECRET`: Clave aleatoria de más de 32 caracteres.
 - `ADMIN_INITIAL_SETUP_TOKEN`: Clave secreta elegida para inicializar el primer administrador.
-- `STRIPE_SECRET_KEY` y `STRIPE_WEBHOOK_SECRET`: Claves de Stripe en modo test o live.
+- `VENPAYR_API_KEY`: API key de VenPayr, solo en el servidor.
+- `VENPAYR_WEBHOOK_SECRET`: Signing Secret HMAC-SHA256 de la configuración del webhook de VenPayr.
+- Configura el webhook `https://tu-dominio/api/webhooks/venpayr` en VenPayr.
+- VenPayr procesa pagos únicos; los periodos mensual/anual requieren renovación manual.
 
 ### 4. Generar cliente Prisma y desplegar esquema
 ```bash

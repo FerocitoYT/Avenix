@@ -1,5 +1,7 @@
 "use client";
-import {NotificationCenter} from "@/components/dashboard/notification-center";
+
+import {getDashboardLocale} from "@/lib/utils";import {NotificationCenter} from "@/components/dashboard/notification-center";
+import {useLanguage, TranslateTree, LanguageSelector} from "@/components/language-provider";
 
 
 import React, { Suspense, useState, useEffect } from "react";
@@ -48,6 +50,7 @@ function DashboardLayoutInner({
 }: {
   children: React.ReactNode;
 }) {
+  const {t}=useLanguage();
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const router = useRouter();
@@ -115,25 +118,25 @@ function DashboardLayoutInner({
   const currentBot = currentBotId ? activeBots.find(bot => bot.id === currentBotId) : null;
 
   const navItems = [
-    { label: "Visión General", href: "/dashboard", icon: LayoutDashboard },
-    { label: "Mis Servicios", href: "/dashboard/servicios", icon: Layers },
-    { label: "Gestión de Bots", href: "/dashboard/bots", icon: Bot },
-    { label: "Mis Pedidos", href: "/dashboard/pedidos", icon: Package },
-    { label: "Facturación & Pagos", href: "/dashboard/facturacion", icon: CreditCard },
-    { label: "Soporte & Tickets", href: "/dashboard/soporte", icon: LifeBuoy },
-    { label: "Mi Cuenta", href: "/dashboard/cuenta", icon: User },
+    { label: t("Visión General","Overview"), href: "/dashboard", icon: LayoutDashboard },
+    { label: t("Mis Servicios","My Services"), href: "/dashboard/servicios", icon: Layers },
+    { label: t("Gestión de Bots","Bot Management"), href: "/dashboard/bots", icon: Bot },
+    { label: t("Mis Pedidos","My Orders"), href: "/dashboard/pedidos", icon: Package },
+    { label: t("Facturación & Pagos","Billing & Payments"), href: "/dashboard/facturacion", icon: CreditCard },
+    { label: t("Soporte & Tickets","Support & Tickets"), href: "/dashboard/soporte", icon: LifeBuoy },
+    { label: t("Mi Cuenta","My Account"), href: "/dashboard/cuenta", icon: User },
   ];
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-[#0B1220] flex items-center justify-center text-slate-400">
+      <TranslateTree><div className="min-h-screen bg-[#0B1220] flex items-center justify-center text-slate-400">
         <div className="flex flex-col items-center gap-3">
           <div className="w-10 h-10 border-2 border-blue-500 border-t-transparent rounded-full animate-spin" />
           <p className="text-xs font-semibold tracking-wider uppercase text-blue-400">
             Cargando Avenix Control...
           </p>
         </div>
-      </div>
+      </div></TranslateTree>
     );
   }
 
@@ -151,19 +154,19 @@ function DashboardLayoutInner({
     (Boolean(editorBotId) && legacyBotEditorPaths.some(path => pathname === path || pathname.startsWith(path + "/")));
 
   if(/^\/dashboard\/bots?(?:\/|$)/.test(pathname)&&(!maintenanceChecked||maintenance?.mode!=="OFF")){
-    return <div className="min-h-screen bg-[#0B1220] flex items-center justify-center p-6"><div className="max-w-md w-full rounded-3xl border border-slate-700 bg-[#111827] p-8 text-center space-y-4"><AvenixLogo/><h1 className="text-2xl font-bold text-white">Panel en mantenimiento</h1><p className="text-slate-300">{maintenanceChecked?maintenance?.reason:"Comprobando disponibilidad del servicio…"}</p>{maintenanceChecked&&maintenance?.until?<p className="text-sm text-amber-300">Finalización prevista: {new Date(maintenance.until).toLocaleString("es-ES")}</p>:maintenanceChecked&&maintenance?.until===null?<p className="text-sm text-amber-300">Sin hora de finalización estimada.</p>:null}<Link href="/dashboard" className="inline-block rounded-xl bg-blue-600 px-4 py-3 text-white">Volver a mi cuenta</Link>{user?.role==="ADMIN"&&<Link href="/admin/mantenimiento" className="block text-sm text-blue-400">Administrar mantenimiento</Link>}</div></div>;
+    return <TranslateTree><div className="min-h-screen bg-[#0B1220] flex items-center justify-center p-6"><div className="max-w-md w-full rounded-3xl border border-slate-700 bg-[#111827] p-8 text-center space-y-4"><AvenixLogo/><h1 className="text-2xl font-bold text-white">Panel en mantenimiento</h1><p className="text-slate-300">{maintenanceChecked?maintenance?.reason:"Comprobando disponibilidad del servicio…"}</p>{maintenanceChecked&&maintenance?.until?<p className="text-sm text-amber-300">Finalización prevista: {new Date(maintenance.until).toLocaleString(getDashboardLocale())}</p>:maintenanceChecked&&maintenance?.until===null?<p className="text-sm text-amber-300">Sin hora de finalización estimada.</p>:null}<Link href="/dashboard" className="inline-block rounded-xl bg-blue-600 px-4 py-3 text-white">Volver a mi cuenta</Link>{user?.role==="ADMIN"&&<Link href="/admin/mantenimiento" className="block text-sm text-blue-400">Administrar mantenimiento</Link>}</div></div></TranslateTree>;
   }
   if (useBotManagerShell) {
     return <BotManagerShell botIdOverride={editorBotId || undefined}><NotificationCenter/>{children}</BotManagerShell>;
   }
 
   return (
-    <div className="min-h-screen bg-[#0B1220] flex flex-col md:flex-row text-slate-200">
+    <TranslateTree><div className="min-h-screen bg-[#0B1220] flex flex-col md:flex-row text-slate-200">
       {/* Desktop Sidebar */}
       <aside className="hidden md:flex flex-col w-64 bg-[#0e1626] border-r border-slate-800/80 p-5 shrink-0 justify-between">
         <div className="space-y-6">
           <div className="pb-4 border-b border-slate-800/80">
-            <AvenixLogo />
+            <div className="flex items-center justify-between gap-3"><AvenixLogo /><LanguageSelector /></div>
           </div>
 
           <nav className="space-y-1">
@@ -206,7 +209,7 @@ function DashboardLayoutInner({
                                 return disabled ? null : (
                                   <Link key={module.key} href={module.href(bot.id, bot.guildId)} className="flex items-center gap-2 rounded-md px-2 py-1.5 text-[10px] text-slate-500 hover:bg-slate-800/70 hover:text-slate-200">
                                     <ModuleIcon className="w-3 h-3"/>
-                                    <span>{module.shortLabel}</span>
+                                    <span>{t(module.shortLabel,module.shortLabel)}</span>
                                   </Link>
                                 );
                               })}
@@ -324,21 +327,21 @@ function DashboardLayoutInner({
         <NotificationCenter/>
         {children}
       </main>
-    </div>
+    </div></TranslateTree>
   );
 }
 
 
 function DashboardLayoutFallback() {
   return (
-    <div className="min-h-screen bg-[#0B1220] flex items-center justify-center text-slate-400">
+    <TranslateTree><div className="min-h-screen bg-[#0B1220] flex items-center justify-center text-slate-400">
       <div className="flex flex-col items-center gap-3">
         <div className="w-10 h-10 border-2 border-blue-500 border-t-transparent rounded-full animate-spin" />
         <p className="text-xs font-semibold tracking-wider uppercase text-blue-400">
           Cargando Avenix Control...
         </p>
       </div>
-    </div>
+    </div></TranslateTree>
   );
 }
 

@@ -1,6 +1,8 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+
+
+import {getDashboardLocale} from "@/lib/utils";import {TranslateTree} from "@/components/language-provider";import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 
@@ -71,7 +73,7 @@ export default function DeliveriesPage() {
     } finally { setRetryingId(""); }
   }
 
-  return <main className="mx-auto max-w-5xl p-6 text-white space-y-6">
+  return <TranslateTree><main className="mx-auto max-w-5xl p-6 text-white space-y-6">
     <Link href="/dashboard/bots/integraciones" className="text-sm text-indigo-400">← Volver a integraciones</Link>
     <div><h1 className="text-3xl font-bold">Historial de notificaciones</h1>
       <p className="text-slate-400 mt-2">Últimas 50 entregas del bot seleccionado. Los reintentos automáticos no necesitan reiniciar Discord.</p></div>
@@ -95,7 +97,7 @@ export default function DeliveriesPage() {
       <article key={job.id} className="rounded-xl border border-slate-800 bg-slate-900 p-4 flex flex-wrap items-center justify-between gap-3">
         <div className="space-y-1">
           <p className="font-semibold">{job.eventType} <span className="font-normal text-xs text-slate-500">· {job.provider}</span></p>
-          <p className="text-xs text-slate-400">Recibido: {new Date(job.createdAt).toLocaleString("es-ES")} · Intentos: {job.attempts}</p>
+          <p className="text-xs text-slate-400">Recibido: {new Date(job.createdAt).toLocaleString(getDashboardLocale())} · Intentos: {job.attempts}</p>
           {job.lastError && <p className="text-sm text-amber-300">{job.lastError}</p>}
         </div>
         <div className="flex items-center gap-3">
@@ -105,5 +107,5 @@ export default function DeliveriesPage() {
       </article>)}
       {data && !data.deliveries.length && <p className="text-slate-400">Todavía no se han recibido eventos para este bot.</p>}
     </div>
-  </main>;
+  </main></TranslateTree>;
 }

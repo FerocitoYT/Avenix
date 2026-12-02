@@ -1,4 +1,5 @@
 "use client";
+import { TranslateTree } from "@/components/language-provider";
 
 import React, { useState, useEffect, Suspense } from "react";
 import Link from "next/link";
@@ -37,7 +38,7 @@ function CheckoutContent() {
     customerEmail: "",
     companyName: "",
     taxId: "",
-    paymentMethod: "STRIPE" as "STRIPE" | "PAYPAL",
+    paymentMethod: "VENPAYR" as "VENPAYR" | "PAYPAL",
     acceptTerms: true,
   });
 
@@ -132,6 +133,7 @@ function CheckoutContent() {
   };
 
   return (
+    <TranslateTree>
     <div className="min-h-screen bg-[#0B1220] text-slate-100 flex flex-col justify-between">
       {/* Top Bar */}
       <header className="border-b border-slate-800/80 bg-[#0B1220]/80 backdrop-blur-md sticky top-0 z-30">
@@ -288,42 +290,11 @@ function CheckoutContent() {
                   <label className="block text-xs font-bold uppercase tracking-wider text-slate-400">
                     3. Método de Pago Oficial
                   </label>
-                  <span className="text-[10px] text-blue-400 font-medium">Verificación Webhook / IPN</span>
+                  <span className="text-[10px] text-blue-400 font-medium">Verificación automática de pago</span>
                 </div>
 
                 <div className="space-y-3">
-                  {/* Stripe Option */}
-                  <label
-                    className={`p-4 rounded-xl border flex items-center justify-between cursor-pointer transition-all ${
-                      form.paymentMethod === "STRIPE"
-                        ? "bg-[#0B1220] border-blue-500 ring-1 ring-blue-500"
-                        : "bg-[#0B1220]/60 border-slate-800 hover:border-slate-700"
-                    }`}
-                  >
-                    <div className="flex items-center gap-3">
-                      <input
-                        type="radio"
-                        name="paymentMethod"
-                        checked={form.paymentMethod === "STRIPE"}
-                        onChange={() => setForm({ ...form, paymentMethod: "STRIPE" })}
-                        className="text-blue-600 focus:ring-0"
-                      />
-                      <div>
-                        <div className="flex items-center gap-2">
-                          <span className="text-xs font-bold text-white">Tarjeta de Débito / Crédito (Stripe)</span>
-                          <span className="text-[10px] bg-blue-500/15 text-blue-400 border border-blue-500/30 px-2 py-0.2 rounded font-bold uppercase">
-                            Recomendado
-                          </span>
-                        </div>
-                        <p className="text-[11px] text-slate-400 mt-0.5">
-                          Pasarela oficial protegida con 3D Secure, Apple Pay y Google Pay.
-                        </p>
-                      </div>
-                    </div>
-                    <CreditCard className="w-5 h-5 text-indigo-400 shrink-0" />
-                  </label>
-
-                  {/* PayPal Option */}
+                  {/* PayPal IPN option */}
                   <label
                     className={`p-4 rounded-xl border flex items-center justify-between cursor-pointer transition-all ${
                       form.paymentMethod === "PAYPAL"
@@ -341,20 +312,47 @@ function CheckoutContent() {
                       />
                       <div>
                         <div className="flex items-center gap-2">
-                          <span className="text-xs font-bold text-white">PayPal / Tarjeta con PayPal</span>
-                          <span className="text-[10px] bg-amber-500/15 text-amber-400 border border-amber-500/30 px-2 py-0.2 rounded font-bold uppercase">
-                            IPN Seguro
-                          </span>
+                          <span className="text-xs font-bold text-white">PayPal / tarjeta con PayPal</span>
+                          <span className="text-[10px] bg-amber-500/15 text-amber-400 border border-amber-500/30 px-2 py-0.2 rounded font-bold uppercase">IPN Seguro</span>
                         </div>
                         <p className="text-[11px] text-slate-400 mt-0.5">
-                          Paga con tu saldo de PayPal, cuenta bancaria o tarjetas vinculadas.
+                          Paga con tu saldo de PayPal o con tarjetas vinculadas. El pedido se activa tras confirmarse por IPN.
                         </p>
                       </div>
                     </div>
-                    <div className="w-5 h-5 flex items-center justify-center font-bold text-amber-400 text-xs shrink-0 font-sans">
-                      PP
-                    </div>
+                    <div className="w-5 h-5 flex items-center justify-center font-bold text-amber-400 text-xs shrink-0 font-sans">PP</div>
                   </label>
+
+                  {/* VenPayr Option */}
+                  <label
+                    className={`p-4 rounded-xl border flex items-center justify-between cursor-pointer transition-all ${
+                      form.paymentMethod === "VENPAYR"
+                        ? "bg-[#0B1220] border-blue-500 ring-1 ring-blue-500"
+                        : "bg-[#0B1220]/60 border-slate-800 hover:border-slate-700"
+                    }`}
+                  >
+                    <div className="flex items-center gap-3">
+                      <input
+                        type="radio"
+                        name="paymentMethod"
+                        checked={form.paymentMethod === "VENPAYR"}
+                        onChange={() => setForm({ ...form, paymentMethod: "VENPAYR" })}
+                        className="text-blue-600 focus:ring-0"
+                      />
+                      <div>
+                        <div className="flex items-center gap-2">
+                          <span className="text-xs font-bold text-white">Tarjeta o criptomonedas</span>
+                          <span className="text-[10px] bg-blue-500/15 text-blue-400 border border-blue-500/30 px-2 py-0.2 rounded font-bold uppercase">VenPayr</span>
+                        </div>
+                        <p className="text-[11px] text-slate-400 mt-0.5">
+                          Pago seguro alojado por VenPayr. El plan se contrata por el periodo seleccionado, sin renovación automática.
+                        </p>
+                      </div>
+                    </div>
+                    <CreditCard className="w-5 h-5 text-indigo-400 shrink-0" />
+                  </label>
+
+
                 </div>
               </div>
 
@@ -390,12 +388,12 @@ function CheckoutContent() {
                 {loading ? (
                   <>
                     <Loader2 className="w-4 h-4 animate-spin" />
-                    <span>Conectando con {form.paymentMethod === "STRIPE" ? "Stripe" : "PayPal"}...</span>
+                    <span>Conectando con {form.paymentMethod === "PAYPAL" ? "PayPal" : "VenPayr"}...</span>
                   </>
                 ) : (
                   <>
                     <span>
-                      Pagar con {form.paymentMethod === "STRIPE" ? "Tarjeta (Stripe)" : "PayPal"} ({formatCurrency(totalAmountCents)})
+                      Pagar con {form.paymentMethod === "PAYPAL" ? "PayPal" : "Tarjeta o cripto (VenPayr)"} ({formatCurrency(totalAmountCents)})
                     </span>
                     <ArrowRight className="w-4 h-4" />
                   </>
@@ -490,6 +488,7 @@ function CheckoutContent() {
         <p>© {new Date().getFullYear()} Avenix. Todos los derechos reservados. Pagos seguros y cifrados.</p>
       </footer>
     </div>
+  </TranslateTree>
   );
 }
 

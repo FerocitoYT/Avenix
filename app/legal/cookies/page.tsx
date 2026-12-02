@@ -1,4 +1,5 @@
 import React from "react";
+import { TranslateTree } from "@/components/language-provider";
 import { Navbar } from "@/components/navbar";
 import { Footer } from "@/components/footer";
 
@@ -8,6 +9,7 @@ export const metadata = {
 
 export default function CookiesPage() {
   return (
+    <TranslateTree>
     <div className="flex flex-col min-h-screen bg-[#0B1220]">
       <Navbar />
 
@@ -41,7 +43,7 @@ export default function CookiesPage() {
                 <strong>Cookies técnicas estrictamente necesarias:</strong> gestionan la autenticación segura mediante cookies de sesión HTTP-only (evitando accesos no autorizados mediante scripts XSS).
               </li>
               <li>
-                <strong>Cookies de Stripe:</strong> necesarias para la prevención del fraude y la ejecución segura de pagos y suscripciones en el checkout.
+                <strong>Cookies del proveedor de pago:</strong> necesarias para la prevención del fraude y el procesamiento seguro de pagos en el checkout.
               </li>
             </ul>
             <p className="mt-2 text-xs text-slate-400">
@@ -63,5 +65,6 @@ export default function CookiesPage() {
 
       <Footer />
     </div>
+  </TranslateTree>
   );
 }

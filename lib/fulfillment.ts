@@ -5,7 +5,7 @@ export interface FulfillOrderParams {
   orderId?: string;
   orderNumber?: string;
   userId?: string;
-  paymentGateway: "STRIPE" | "PAYPAL";
+  paymentGateway: "VENPAYR" | "PAYPAL";
   gatewayTransactionId: string;
   amountPaidCents: number;
   planId?: string;
@@ -15,7 +15,7 @@ export interface FulfillOrderParams {
 
 /**
  * Centralized, idempotent order fulfillment engine.
- * Only called when a verified payment event is confirmed via Stripe Webhook or PayPal IPN.
+ * Called only after a payment has been verified by its provider webhook or IPN.
  */
 export async function fulfillOrder(params: FulfillOrderParams) {
   const {
@@ -45,7 +45,7 @@ export async function fulfillOrder(params: FulfillOrderParams) {
     });
   }
 
-  // Fallback: If no order exists yet (e.g. Stripe checkout created without pre-creating order)
+  // Fallback: create an order when a verified payment has no linked order
   if (!order && userId) {
     const year = new Date().getFullYear();
     const randomSuffix = Math.floor(1000 + Math.random() * 9000);
@@ -104,7 +104,7 @@ export async function fulfillOrder(params: FulfillOrderParams) {
   const totalCents = order.totalAmountCents;
   const baseCents = Math.round(totalCents / 1.21);
   const vatCents = totalCents - baseCents;
-  const paymentRef = paymentGateway === "STRIPE" ? gatewayTransactionId : "PAYPAL-" + gatewayTransactionId;
+  const paymentRef = paymentGateway + "-" + gatewayTransactionId;
   const invoice = await prisma.$transaction(async tx => {
     await tx.$executeRaw`SELECT pg_advisory_xact_lock(8242091)`;
     const existing = await tx.invoice.findFirst({where:{orderId:order.id}});
@@ -194,10 +194,6 @@ export async function fulfillOrder(params: FulfillOrderParams) {
         status: "ACTIVE",
         currentPeriodStart: new Date(),
         currentPeriodEnd: renewalDate,
-        stripeSubscriptionId:
-          paymentGateway === "STRIPE" && gatewayTransactionId.startsWith("sub_")
-            ? gatewayTransactionId
-            : undefined,
       },
     });
   }

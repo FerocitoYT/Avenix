@@ -1,10 +1,12 @@
 import React from "react";
+import { TranslateTree } from "@/components/language-provider";
 import Link from "next/link";
 import { AvenixLogo } from "@/components/brand/logo";
 import { ArrowLeft, Bot } from "lucide-react";
 
 export default function NotFound() {
   return (
+    <TranslateTree>
     <div className="min-h-screen bg-[#0B1220] flex flex-col items-center justify-center p-6 text-center">
       <AvenixLogo size="lg" className="mb-8" />
       <div className="p-8 max-w-md w-full rounded-3xl bg-[#111827] border border-slate-800 space-y-4 shadow-2xl">
@@ -27,5 +29,6 @@ export default function NotFound() {
         </div>
       </div>
     </div>
+  </TranslateTree>
   );
 }

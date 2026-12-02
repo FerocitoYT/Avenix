@@ -1,4 +1,5 @@
 import React from "react";
+import { TranslateTree } from "@/components/language-provider";
 import { Navbar } from "@/components/navbar";
 import { Footer } from "@/components/footer";
 
@@ -8,6 +9,7 @@ export const metadata = {
 
 export default function AvisoLegalPage() {
   return (
+    <TranslateTree>
     <div className="flex flex-col min-h-screen bg-[#0B1220]">
       <Navbar />
 
@@ -66,5 +68,6 @@ export default function AvisoLegalPage() {
 
       <Footer />
     </div>
+  </TranslateTree>
   );
 }

@@ -1,4 +1,5 @@
 "use client";
+import { TranslateTree } from "@/components/language-provider";
 
 import React, { useState } from "react";
 import Link from "next/link";
@@ -93,11 +94,12 @@ export default function HomePage() {
     {
       question: "¿Puedo cancelar la suscripción en cualquier momento?",
       answer:
-        "Sí. Puedes cancelar la renovación automática en cualquier momento desde tu panel de facturación de Stripe en Avenix Control sin penalizaciones.",
+        "Sí. Puedes cancelar la renovación automática en cualquier momento desde tu panel de facturación de Avenix Control sin penalizaciones.",
     },
   ];
 
   return (
+    <TranslateTree>
     <div className="flex flex-col min-h-screen bg-[#0B1220]">
       <Navbar />
 
@@ -481,5 +483,6 @@ export default function HomePage() {
 
       <Footer />
     </div>
+  </TranslateTree>
   );
 }

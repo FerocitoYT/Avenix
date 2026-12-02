@@ -1,6 +1,8 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+
+
+import {getDashboardLocale} from "@/lib/utils";import {TranslateTree} from "@/components/language-provider";import React, { useState, useEffect } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import {
@@ -341,7 +343,7 @@ export default function BotControlDashboardPage() {
   const currentGuild = guilds.find((g) => g.id === selectedGuildId);
 
   return (
-    <div className="p-6 md:p-10 space-y-8 max-w-7xl mx-auto">
+    <TranslateTree><div className="p-6 md:p-10 space-y-8 max-w-7xl mx-auto">
       {/* Toast Notification */}
       {saveSuccess && (
         <div className="fixed top-6 right-6 z-50 flex items-center gap-2.5 px-4 py-3 rounded-xl bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 text-xs font-semibold shadow-2xl backdrop-blur-md animate-in slide-in-from-top-4">
@@ -370,7 +372,7 @@ export default function BotControlDashboardPage() {
             <h1 className="text-2xl sm:text-3xl font-extrabold text-white font-display">
               Avenix Control — Panel del Bot
             </h1>
-            <span className={`px-2.5 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider border ${hostStatus?.status === "RUNNING" ? "bg-emerald-500/15 text-emerald-400 border-emerald-500/30" : hostStatus?.status === "RESTARTING" ? "bg-amber-500/15 text-amber-400 border-amber-500/30" : "bg-slate-800 text-slate-400 border-slate-700"}`} title={hostStatus?.lastPingAt ? `Última confirmación: ${new Date(hostStatus.lastPingAt).toLocaleString("es-ES")}` : "Sin confirmación reciente de Discloud"}>
+            <span className={`px-2.5 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider border ${hostStatus?.status === "RUNNING" ? "bg-emerald-500/15 text-emerald-400 border-emerald-500/30" : hostStatus?.status === "RESTARTING" ? "bg-amber-500/15 text-amber-400 border-amber-500/30" : "bg-slate-800 text-slate-400 border-slate-700"}`} title={hostStatus?.lastPingAt ? `Última confirmación: ${new Date(hostStatus.lastPingAt).toLocaleString(getDashboardLocale())}` : "Sin confirmación reciente de Discloud"}>
               {hostStatus?.status === "RUNNING" ? "Conectado" : hostStatus?.status === "RESTARTING" ? "Iniciando" : hostStatus?.status === "STOPPED" ? "Detenido" : hostStatus?.status === "ERROR" ? "Error de conexión" : "Sin conexión"}
             </span>
           </div>
@@ -589,7 +591,7 @@ export default function BotControlDashboardPage() {
                         <td className="py-2.5">{c.targetTag}</td>
                         <td className="py-2.5 text-slate-400">{c.moderatorTag}</td>
                         <td className="py-2.5 text-slate-300 truncate max-w-xs">{c.reason}</td>
-                        <td className="py-2.5 text-slate-500">{new Date(c.createdAt).toLocaleDateString("es-ES")}</td>
+                        <td className="py-2.5 text-slate-500">{new Date(c.createdAt).toLocaleDateString(getDashboardLocale())}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -837,11 +839,11 @@ export default function BotControlDashboardPage() {
           <div className="rounded-2xl border border-slate-800 bg-[#111827] p-6 space-y-4">
             <h3 className="text-base font-bold text-white">Estado real de la instancia</h3>
             <p className="text-2xl font-bold text-white">{hostStatus?.status === "RUNNING" ? "Conectado" : hostStatus?.status === "RESTARTING" ? "Iniciando" : hostStatus?.status === "STOPPED" ? "Detenido" : hostStatus?.status === "ERROR" ? "Error" : "Sin comunicación"}</p>
-            <p className="text-sm text-slate-400">Última confirmación del proceso: {hostStatus?.lastPingAt ? new Date(hostStatus.lastPingAt).toLocaleString("es-ES") : "Todavía no recibida"}</p>
+            <p className="text-sm text-slate-400">Última confirmación del proceso: {hostStatus?.lastPingAt ? new Date(hostStatus.lastPingAt).toLocaleString(getDashboardLocale()) : "Todavía no recibida"}</p>
             <p className="text-xs text-slate-500">La web no muestra ping, memoria ni versión inventados. El estado depende del heartbeat de Discloud.</p>
           </div>
         </div>
       )}
-    </div>
+    </div></TranslateTree>
   );
 }

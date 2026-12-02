@@ -5,11 +5,15 @@ export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
 }
 
+export function getDashboardLocale(): string {
+  return typeof document !== "undefined" && document.documentElement.lang === "en" ? "en-US" : "es-ES";
+}
+
 export function formatCurrency(
   amountCents: number,
   currency: string = "EUR"
 ): string {
-  return new Intl.NumberFormat("es-ES", {
+  return new Intl.NumberFormat(getDashboardLocale(), {
     style: "currency",
     currency,
     minimumFractionDigits: 2,
@@ -22,7 +26,7 @@ export function formatDate(
 ): string {
   if (!date) return "-";
   const d = new Date(date);
-  return new Intl.DateTimeFormat("es-ES", {
+  return new Intl.DateTimeFormat(getDashboardLocale(), {
     day: "2-digit",
     month: "short",
     year: "numeric",

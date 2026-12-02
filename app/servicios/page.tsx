@@ -1,4 +1,5 @@
 import React from "react";
+import { TranslateTree } from "@/components/language-provider";
 import Link from "next/link";
 import { Navbar } from "@/components/navbar";
 import { Footer } from "@/components/footer";
@@ -37,7 +38,7 @@ export default function ServicesPage() {
         "Comandos Slash (/) con autocompletado y validación de permisos en servidor",
         "Modales emergentes, menús desplegables y botones con retroalimentación instantánea",
         "Sistema de tickets privado con transcript HTML descargable",
-        "Integración de pagos con asignación automática de rangos mediante Stripe/PayPal",
+        "Integración de pagos con asignación automática de rangos mediante VenPayr o PayPal",
         "Conexión con bases de datos PostgreSQL o Redis para persistencia inquebrantable",
         "Panel web de administración opcional conectado a Avenix Control",
       ],
@@ -73,7 +74,7 @@ export default function ServicesPage() {
         "Diseño a medida, fluido y 100% responsive para teléfonos, tablets y monitores",
         "Optimización de Core Web Vitals y metadatos SEO para indexación en Google",
         "Seguridad con cookies HTTP-only, protección CSRF y rate limiting",
-        "Integración de pasarelas de pago (Stripe, PayPal, Bizum) con confirmación segura",
+        "Integración de pasarelas de pago VenPayr y PayPal con confirmación segura",
         "Paneles administrativos a medida para gestionar clientes, pedidos o contenidos",
       ],
       deliverables: [
@@ -123,7 +124,7 @@ export default function ServicesPage() {
         },
         {
           q: "¿Hay permanencia en las suscripciones de hosting?",
-          a: "No. Puedes cancelar tu suscripción en cualquier momento desde tu panel de facturación de Stripe sin penalizaciones.",
+          a: "No. Puedes cancelar tu suscripción en cualquier momento desde tu panel de facturación sin penalizaciones.",
         },
       ],
       ctaLink: "/precios#hosting",
@@ -165,7 +166,12 @@ export default function ServicesPage() {
     },
   ];
 
+  const orderedCategories = [...serviceCategories].sort(
+    (a, b) => Number(b.id === "automatizaciones") - Number(a.id === "automatizaciones")
+  );
+
   return (
+    <TranslateTree>
     <div className="flex flex-col min-h-screen bg-[#0B1220]">
       <Navbar />
 
@@ -185,7 +191,7 @@ export default function ServicesPage() {
 
           {/* Quick jump navigation */}
           <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
-            {serviceCategories.map((cat) => (
+            {orderedCategories.map((cat) => (
               <a
                 key={cat.id}
                 href={`#${cat.id}`}
@@ -201,13 +207,13 @@ export default function ServicesPage() {
 
       {/* Services List */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20 space-y-24">
-        {serviceCategories.map((service, index) => {
+        {orderedCategories.map((service, index) => {
           const Icon = service.icon;
           return (
             <section
               key={service.id}
               id={service.id}
-              className="scroll-mt-28 p-8 md:p-12 rounded-3xl bg-[#111827] border border-slate-800 relative overflow-hidden"
+              className={`scroll-mt-28 p-8 md:p-12 rounded-3xl bg-[#111827] border ${service.id === "automatizaciones" ? "border-blue-500/50 shadow-xl shadow-blue-500/10" : "border-slate-800"} relative overflow-hidden` }
             >
               {/* Top gradient stripe */}
               <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-blue-600 via-blue-400 to-transparent" />
@@ -219,9 +225,12 @@ export default function ServicesPage() {
                     <div className="w-14 h-14 rounded-2xl bg-blue-500/10 border border-blue-500/25 text-blue-400 flex items-center justify-center mb-6">
                       <Icon className="w-7 h-7" />
                     </div>
-                    <h2 className="text-2xl sm:text-3xl font-extrabold text-white font-display">
-                      {service.title}
-                    </h2>
+                    <div className="flex flex-wrap items-center gap-3">
+                      <h2 className="text-2xl sm:text-3xl font-extrabold text-white font-display">
+                        {service.title}
+                      </h2>
+                      {service.id === "automatizaciones" && <span className="rounded-full border border-blue-500/30 bg-blue-500/10 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-blue-300">Servicio destacado</span>}
+                    </div>
                     <p className="text-xs font-semibold text-blue-400 uppercase tracking-wider mt-1">
                       {service.subtitle}
                     </p>
@@ -321,5 +330,6 @@ export default function ServicesPage() {
 
       <Footer />
     </div>
+  </TranslateTree>
   );
 }

@@ -1,5 +1,6 @@
 "use client";
-import { useEffect, useState } from "react";
+
+import {TranslateTree} from "@/components/language-provider";import { useEffect, useState } from "react";
 import Link from "next/link";
 import TranscriptAccess from "@/components/dashboard/transcript-access";
 import { useSearchParams } from "next/navigation";
@@ -63,7 +64,7 @@ export default function TicketSettings(){
  const buttonColors={Primary:"#5865f2",Secondary:"#4e5058",Success:"#248046",Danger:"#da373c"};
  const changePanel=(patch:Partial<Panel>)=>setPanel(s=>({...s,...patch}));
  const changeCategory=(patch:Partial<Category>)=>setCategory(s=>({...s,...patch}));
- return <main className="mx-auto max-w-6xl space-y-7 p-6 text-white">
+ return <TranslateTree><main className="mx-auto max-w-6xl space-y-7 p-6 text-white">
   <div><Link href="/dashboard/bots" className="text-indigo-400 text-sm">← Volver al panel</Link><h1 className="mt-3 text-3xl font-bold">🎫 Configuración de tickets</h1><p className="mt-2 text-sm text-slate-400">Personaliza canales, embeds, botones, equipos de soporte, formularios y mensajes de bienvenida. El bot aplicará los cambios desde Neon.</p></div>
   <div className="rounded-2xl border border-slate-800 bg-slate-900 p-5 flex items-end gap-4 flex-wrap">
    <label className={field}>Servidor<select value={guildId} onChange={e=>setGuildId(e.target.value)} className={control}>{guilds.length===0&&<option value="">Sin servidor contratado</option>}{guilds.map(g=><option key={g.id} value={g.id}>{g.name} ({g.id})</option>)}</select></label>
@@ -120,5 +121,5 @@ export default function TicketSettings(){
    </section>
   </div>
   <p className="text-sm text-slate-400">La publicación se confirma cuando el bot está conectado y tiene permisos. Configurar un panel no significa que Discord lo haya publicado todavía.</p>
- </main>;
+ </main></TranslateTree>;
 }

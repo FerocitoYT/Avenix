@@ -125,7 +125,7 @@ export const OFFICIAL_CATALOG: ProductDefinition[] = [
       "Optimización SEO técnico y Core Web Vitals al máximo",
       "Panel de administración a medida para gestionar contenidos",
       "Cumplimiento normativo RGPD, cookies y accesibilidad",
-      "Integración de pasarelas de pago (Stripe, PayPal, Bizum)",
+      "Integración de pasarelas de pago VenPayr y PayPal",
     ],
     badge: "Alta demanda",
     isAvailable: true,
@@ -215,7 +215,7 @@ export const OFFICIAL_CATALOG: ProductDefinition[] = [
     name: "Automatizaciones & APIs",
     tagline: "Conecta tus herramientas y elimina tareas repetitivas.",
     description:
-      "Diseñamos flujos automatizados que conectan Discord, Stripe, hojas de cálculo, CRMs y bases de datos para optimizar la gestión de tu negocio sin intervención manual.",
+      "Diseñamos flujos automatizados que conectan Discord, VenPayr o PayPal, hojas de cálculo, CRMs y bases de datos para optimizar la gestión de tu negocio sin intervención manual.",
     category: "AUTOMATION",
     features: [
       "Sincronización bidireccional mediante Webhooks y REST APIs",
@@ -225,7 +225,7 @@ export const OFFICIAL_CATALOG: ProductDefinition[] = [
     ],
     badge: "A Medida",
     isAvailable: true,
-    isFeatured: false,
+    isFeatured: true,
     prices: [
       {
         id: "price-auto-custom",

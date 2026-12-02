@@ -28,8 +28,8 @@ export async function GET() {
         vatAmountCents: inv.vatAmountCents,
         totalAmountCents: inv.totalAmountCents,
         status: inv.status,
-        paymentProvider: inv.stripePaymentIntentId?.startsWith("PAYPAL-") ? "PAYPAL" : inv.stripePaymentIntentId || inv.stripeInvoiceId ? "STRIPE" : "MANUAL",
-        stripeVerified: inv.status === "PAID",
+        paymentProvider: inv.stripePaymentIntentId?.startsWith("VENPAYR-") ? "VENPAYR" : inv.stripePaymentIntentId?.startsWith("PAYPAL-") ? "PAYPAL" : inv.stripePaymentIntentId || inv.stripeInvoiceId ? "STRIPE" : "MANUAL",
+        paymentVerified: inv.status === "PAID",
         createdAt: inv.createdAt.toISOString(),
       })),
     });

@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+
+import {TranslateTree} from "@/components/language-provider";import React, { useState, useEffect } from "react";
 import {
   User,
   Mail,
@@ -31,9 +32,9 @@ export default function MiCuentaPage() {
 
   const handleSaveProfile=async(e:React.FormEvent)=>{e.preventDefault();setBusy(true);setError("");setSavedSuccess(false);try{const r=await fetch("/api/customer/account",{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify(profile)});const d=await r.json();if(!r.ok)throw Error(d.error);setSavedSuccess(true)}catch(e){setError(e instanceof Error?e.message:"Error guardando datos")}finally{setBusy(false)}};
   const handleUpdatePassword=async(e:React.FormEvent)=>{e.preventDefault();setError("");setPasswordSuccess(false);if(passwordForm.newPassword!==passwordForm.confirmPassword){setError("Las contraseñas no coinciden");return;}setBusy(true);try{const r=await fetch("/api/customer/account",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(passwordForm)});const d=await r.json();if(!r.ok)throw Error(d.error);setPasswordSuccess(true);setPasswordForm({currentPassword:"",newPassword:"",confirmPassword:""})}catch(e){setError(e instanceof Error?e.message:"Error cambiando contraseña")}finally{setBusy(false)}};
-  if(!ready)return <div className="p-8 text-slate-300">{error||"Cargando datos reales de tu cuenta…"}</div>;
+  if(!ready)return <TranslateTree><div className="p-8 text-slate-300">{error||"Cargando datos reales de tu cuenta…"}</div></TranslateTree>;
   return (
-    <div className="p-6 md:p-10 space-y-8 max-w-5xl mx-auto">
+    <TranslateTree><div className="p-6 md:p-10 space-y-8 max-w-5xl mx-auto">
       {/* Header */}
       <div className="pb-6 border-b border-slate-800">
         <h1 className="text-2xl sm:text-3xl font-extrabold text-white font-display">
@@ -260,6 +261,6 @@ export default function MiCuentaPage() {
           </div>
         </div>
       </div>
-    </div>
+    </div></TranslateTree>
   );
 }

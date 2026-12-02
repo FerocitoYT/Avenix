@@ -1,4 +1,5 @@
 import React from "react";
+import { TranslateTree } from "@/components/language-provider";
 import Link from "next/link";
 import { Navbar } from "@/components/navbar";
 import { Footer } from "@/components/footer";
@@ -39,6 +40,7 @@ export default async function ProjectsPage() {
   }
 
   return (
+    <TranslateTree>
     <div className="flex flex-col min-h-screen bg-[#0B1220]">
       <Navbar />
 
@@ -176,5 +178,6 @@ export default async function ProjectsPage() {
 
       <Footer />
     </div>
+  </TranslateTree>
   );
 }

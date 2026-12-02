@@ -33,9 +33,7 @@ export function Footer() {
               Build beyond limits.
             </p>
             <p className="text-slate-400 text-sm max-w-sm leading-relaxed">
-              Soluciones tecnológicas de alto rendimiento. Especialistas en desarrollo
-              de bots de Discord avanzados, aplicaciones web escalables y hosting cloud
-              dedicado para comunidades y empresas en crecimiento.
+              {t("Soluciones tecnológicas de alto rendimiento. Especialistas en desarrollo de bots de Discord avanzados, aplicaciones web escalables y hosting cloud dedicado para comunidades y empresas en crecimiento.","High-performance technology solutions. We specialize in advanced Discord bots, scalable web applications, and dedicated cloud hosting for growing communities and businesses.")}
             </p>
 
             <div className="pt-2 flex flex-wrap items-center gap-3 text-xs text-slate-400">
@@ -45,7 +43,7 @@ export function Footer() {
               </span>
               <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-slate-900 border border-slate-800">
                 <Lock className="w-3.5 h-3.5 text-blue-400" />
-                <span>{t("Pagos Seguros Stripe","Secure Stripe payments")}</span>
+                <span>{t("Pagos seguros VenPayr/PayPal","Secure VenPayr/PayPal payments")}</span>
               </span>
               <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-slate-900 border border-slate-800">
                 <Server className="w-3.5 h-3.5 text-blue-400" />
@@ -84,7 +82,7 @@ export function Footer() {
                   className="hover:text-blue-400 transition-colors flex items-center gap-1.5"
                 >
                   <Server className="w-3.5 h-3.5 text-blue-500/70" />
-                  Hosting & Cloud
+                  {t("Hosting & Cloud","Hosting & Cloud")}
                 </Link>
               </li>
               <li>
@@ -206,8 +204,7 @@ export function Footer() {
         {/* Bottom bar */}
         <div className="pt-8 mt-8 border-t border-slate-800/60 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-400">
           <p>
-            © {new Date().getFullYear()} Avenix. Todos los derechos reservados.
-            Hecho con estándares de producción e ingeniería de software moderna.
+            © {new Date().getFullYear()} Avenix. {t("Todos los derechos reservados.","All rights reserved.")} {t("Hecho con estándares de producción e ingeniería de software moderna.","Built to production standards and modern software engineering practices.")}
           </p>
           <div className="flex items-center gap-4 text-slate-400">
             <span>{t("Precios con 21% IVA incluido","Prices include 21% VAT")}</span>

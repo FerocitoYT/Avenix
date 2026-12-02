@@ -1,4 +1,5 @@
 "use client";
+import { TranslateTree } from "@/components/language-provider";
 
 import React, { useState, useEffect, Suspense } from "react";
 import Link from "next/link";
@@ -19,8 +20,6 @@ import {
 function CheckoutSuccessContent() {
   const searchParams = useSearchParams();
   const orderParam = searchParams.get("order") || "";
-  const sessionIdParam = searchParams.get("session_id") || "";
-  const gatewayParam = searchParams.get("gateway") || "";
 
   const [orderData, setOrderData] = useState<any>(null);
   const [loading, setLoading] = useState(true);
@@ -30,7 +29,6 @@ function CheckoutSuccessContent() {
     try {
       const query = new URLSearchParams();
       if (orderParam) query.set("order", orderParam);
-      if (sessionIdParam) query.set("session_id", sessionIdParam);
 
       const res = await fetch(`/api/checkout/status?${query.toString()}`);
       if (res.ok) {
@@ -73,13 +71,14 @@ function CheckoutSuccessContent() {
     return () => {
       if (interval) clearInterval(interval);
     };
-  }, [orderParam, sessionIdParam]);
+  }, [orderParam]);
 
   const isConfirmed = orderData?.isPaid || false;
   const displayOrderNumber = orderData?.orderNumber || orderParam || "AVX-PENDING";
   const displayInvoiceNumber = orderData?.invoiceNumber || "FAC-EMITIDA";
 
   return (
+    <TranslateTree>
     <div className="min-h-screen bg-[#0B1220] text-slate-100 flex flex-col justify-between">
       <header className="border-b border-slate-800/80 bg-[#0B1220]/80 backdrop-blur-md py-4">
         <div className="max-w-4xl mx-auto px-4 flex items-center justify-between">
@@ -170,7 +169,7 @@ function CheckoutSuccessContent() {
                 Verificando recepción del pago
               </h1>
               <p className="text-sm text-slate-300 max-w-lg mx-auto leading-relaxed">
-                Estamos esperando la confirmación criptográfica por Webhook / IPN de {gatewayParam === "paypal" ? "PayPal" : "Stripe"}. Tu servicio se activará de forma automática inmediatamente en cuanto se reciba la señal.
+                Estamos esperando la confirmación del webhook de VenPayr. Tu servicio se activará de forma automática inmediatamente en cuanto se reciba la señal.
               </p>
             </div>
 
@@ -216,6 +215,7 @@ function CheckoutSuccessContent() {
         <p>© {new Date().getFullYear()} Avenix. Todos los derechos reservados. Verificación segura en tiempo real.</p>
       </footer>
     </div>
+  </TranslateTree>
   );
 }
 

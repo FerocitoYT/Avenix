@@ -1,4 +1,5 @@
 "use client";
+import { TranslateTree } from "@/components/language-provider";
 
 import React, { useState } from "react";
 import Link from "next/link";
@@ -29,6 +30,7 @@ export default function PricingPage() {
     { id: "DISCORD_BOT", label: "Bots de Discord" },
     { id: "WEB_DEVELOPMENT", label: "Desarrollo Web" },
     { id: "HOSTING_CLOUD", label: "Hosting & Mantenimiento" },
+    { id: "AUTOMATION", label: "Automatizaciones" },
   ];
 
   const filteredCatalog =
@@ -37,6 +39,7 @@ export default function PricingPage() {
       : OFFICIAL_CATALOG.filter((item) => item.category === filterCategory);
 
   return (
+    <TranslateTree>
     <div className="flex flex-col min-h-screen bg-[#0B1220]">
       <Navbar />
 
@@ -211,5 +214,6 @@ export default function PricingPage() {
 
       <Footer />
     </div>
+  </TranslateTree>
   );
 }

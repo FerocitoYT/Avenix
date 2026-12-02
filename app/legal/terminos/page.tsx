@@ -1,4 +1,5 @@
 import React from "react";
+import { TranslateTree } from "@/components/language-provider";
 import { Navbar } from "@/components/navbar";
 import { Footer } from "@/components/footer";
 
@@ -8,6 +9,7 @@ export const metadata = {
 
 export default function TerminosPage() {
   return (
+    <TranslateTree>
     <div className="flex flex-col min-h-screen bg-[#0B1220]">
       <Navbar />
 
@@ -52,7 +54,7 @@ export default function TerminosPage() {
               4. Suscripciones y cancelaciones
             </h2>
             <p>
-              Las suscripciones mensuales de hosting o bots se renuevan de forma recurrente al término de cada periodo mensual a través de Stripe. El cliente puede cancelar la renovación en cualquier momento antes de la fecha de corte desde su panel de facturación en Avenix Control, manteniendo el servicio activo hasta el fin del ciclo ya abonado.
+              El pago se procesa mediante VenPayr o PayPal. Los planes se contratan por el periodo seleccionado y no se renuevan automáticamente; para continuar, el cliente deberá realizar un nuevo pago al finalizar dicho periodo.
             </p>
           </section>
 
@@ -69,5 +71,6 @@ export default function TerminosPage() {
 
       <Footer />
     </div>
+  </TranslateTree>
   );
 }

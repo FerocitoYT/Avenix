@@ -3,6 +3,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import {BotTokenWarning} from "@/components/dashboard/bot-token-warning";
+import {TranslateTree,LanguageSelector} from "@/components/language-provider";
 import { createPortal } from "react-dom";
 import { usePathname, useSearchParams } from "next/navigation";
 import { AvenixLogo } from "@/components/brand/logo";
@@ -98,9 +99,9 @@ export function BotManagerShell({ children, botIdOverride }: { children: React.R
     })}
   </nav>;
 
-  return <div className="min-h-screen bg-[#070d18] text-slate-200 flex">
+  return <TranslateTree><div className="min-h-screen bg-[#070d18] text-slate-200 flex">
     <aside className="hidden lg:flex sticky top-0 h-dvh w-72 shrink-0 border-r border-slate-800 bg-[#0b1322] p-5 flex-col">
-      <div className="pb-5 border-b border-slate-800"><AvenixLogo/></div>
+      <div className="pb-5 border-b border-slate-800 flex items-center justify-between gap-2"><AvenixLogo/><LanguageSelector/></div>
       <div className="py-5 border-b border-slate-800">
         <p className="text-[10px] uppercase tracking-[0.18em] text-blue-400 font-bold">Axyon Bot Manager</p>
         <div className="mt-3 flex items-start gap-3">
@@ -118,7 +119,7 @@ export function BotManagerShell({ children, botIdOverride }: { children: React.R
 
     <div className="flex-1 min-w-0">
       <header className="lg:hidden sticky top-0 z-40 flex items-center justify-between border-b border-slate-800 bg-[#0b1322] px-4 py-3">
-        <div className="flex items-center gap-3"><AvenixLogo size="sm"/><span className="text-xs text-slate-400">Bot Manager</span></div>
+        <div className="flex items-center gap-3"><AvenixLogo size="sm"/><span className="text-xs text-slate-400">Bot Manager</span><LanguageSelector/></div>
         <button onClick={()=>{setSearch("");setMobileOpen(true)}} aria-label="Abrir menú de módulos" aria-expanded={mobileOpen} className="flex items-center gap-2 rounded-xl border border-slate-700 px-3 py-2 text-slate-300"><Menu className="w-5 h-5"/><span className="text-xs">Módulos</span></button>
       </header>
       {mobileOpen&&typeof document!=="undefined"&&createPortal(
@@ -135,5 +136,5 @@ export function BotManagerShell({ children, botIdOverride }: { children: React.R
         </div>,document.body)}
       <main className="min-h-screen overflow-y-auto">{!/^\/dashboard\/bot\/[^/]+\/?$/.test(pathname)&&bot?.id===botId&&bot&&bot.tokenHealth&&bot.tokenHealth!=="VALID"&&<div className="mx-auto max-w-7xl px-4 pt-4 md:px-10"><BotTokenWarning botId={botId} health={bot.tokenHealth}/></div>}{children}</main>
     </div>
-  </div>;
+  </div></TranslateTree>;
 }

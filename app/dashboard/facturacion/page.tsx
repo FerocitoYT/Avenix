@@ -1,12 +1,11 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+
+import {TranslateTree} from "@/components/language-provider";import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import {
-  CreditCard,
   FileText,
   Download,
-  ExternalLink,
   ShieldCheck,
   CheckCircle2,
   Clock,
@@ -22,27 +21,8 @@ export default function FacturacionPage() {
 
   useEffect(() => { fetch("/api/customer/overview", { cache: "no-store" }).then(r => { if (!r.ok) throw new Error("Error"); return r.json(); }).then(d => { setSubscriptions(d.subscriptions || []); setInvoices(d.invoices || []); }).catch(() => console.error("No se pudo cargar la facturación")); }, []);
 
-  const [loadingPortal, setLoadingPortal] = useState(false);
-
-  const handleOpenStripePortal = async () => {
-    setLoadingPortal(true);
-    try {
-      const res = await fetch("/api/stripe/portal", { method: "POST" });
-      const data = await res.json();
-      if (data?.url) {
-        window.location.href = data.url;
-      } else {
-        alert("El portal de Stripe se abrirá cuando configures tu clave STRIPE_SECRET_KEY en el servidor.");
-      }
-    } catch {
-      alert("Portal de Stripe no disponible en modo demostración local sin clave de API.");
-    } finally {
-      setLoadingPortal(false);
-    }
-  };
-
   return (
-    <div className="p-6 md:p-10 space-y-8 max-w-7xl mx-auto">
+    <TranslateTree><div className="p-6 md:p-10 space-y-8 max-w-7xl mx-auto">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-slate-800">
         <div>
@@ -50,26 +30,18 @@ export default function FacturacionPage() {
             Facturación y Suscripciones
           </h1>
           <p className="text-xs text-slate-400 mt-1">
-            Historial de facturas oficiales con IVA desglosado y gestión segura de métodos de pago.
+            Historial de facturas oficiales y estado de los servicios contratados mediante VenPayr.
           </p>
         </div>
 
-        <button
-          onClick={handleOpenStripePortal}
-          disabled={loadingPortal}
-          className="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-semibold border border-slate-700 flex items-center gap-2 transition-all self-start sm:self-auto"
-        >
-          <CreditCard className="w-3.5 h-3.5 text-blue-400" />
-          <span>Gestionar tarjetas en Stripe</span>
-          <ExternalLink className="w-3.5 h-3.5 text-slate-400" />
-        </button>
+
       </div>
 
       {/* Subscriptions Card */}
       <div className="p-6 sm:p-8 rounded-3xl bg-[#111827] border border-slate-800 space-y-5">
         <h2 className="text-lg font-bold text-white font-display flex items-center gap-2">
           <RotateCw className="w-4 h-4 text-blue-400" />
-          <span>Suscripciones Recurrentes Activas</span>
+          <span>Planes Activos</span>
         </h2>
 
         {subscriptions.length > 0 ? (
@@ -97,12 +69,7 @@ export default function FacturacionPage() {
                     {formatCurrency(sub.amountCents)} / {sub.interval}
                   </span>
 
-                  <button
-                    onClick={handleOpenStripePortal}
-                    className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-white text-xs font-semibold border border-slate-700"
-                  >
-                    Cancelar o Modificar
-                  </button>
+<span className="text-[11px] text-slate-400">Renovación manual mediante VenPayr</span>
                 </div>
               </div>
             ))}
@@ -114,7 +81,7 @@ export default function FacturacionPage() {
               href="/#tarifas"
               className="inline-block text-xs text-blue-400 hover:underline font-medium"
             >
-              Ver suscripciones para bots (desde 9 €/mes)
+              Ver planes para bots (desde 9 € por periodo)
             </Link>
           </div>
         )}
@@ -183,6 +150,6 @@ export default function FacturacionPage() {
           </div>
         )}
       </div>
-    </div>
+    </div></TranslateTree>
   );
 }

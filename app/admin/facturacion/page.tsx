@@ -23,8 +23,8 @@ interface InvoiceRecord {
   vatAmountCents: number;
   totalAmountCents: number;
   status: "DRAFT" | "ISSUED" | "PAID" | "VOID";
-  paymentProvider: "STRIPE" | "PAYPAL" | "BANK_TRANSFER" | "MANUAL";
-  stripeVerified: boolean;
+  paymentProvider: "VENPAYR" | "STRIPE" | "PAYPAL" | "BANK_TRANSFER" | "MANUAL";
+  paymentVerified: boolean;
   createdAt: string;
 }
 
@@ -104,10 +104,10 @@ export default function AdminFacturacionPage() {
                       {formatCurrency(inv.totalAmountCents)}
                     </td>
                     <td className="py-3.5">
-                      {inv.stripeVerified ? (
+                      {inv.paymentVerified ? (
                         <span className="inline-flex items-center gap-1 text-[10px] text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded border border-emerald-500/20 font-bold uppercase">
                           <ShieldCheck className="w-3 h-3" />
-                          {inv.paymentProvider === "STRIPE" ? "Stripe · Pagada" : inv.paymentProvider === "PAYPAL" ? "PayPal · Pagada" : "Pagada"}
+                          {inv.paymentProvider === "VENPAYR" ? "VenPayr · Pagada" : inv.paymentProvider === "STRIPE" ? "Stripe · Pagada" : inv.paymentProvider === "PAYPAL" ? "PayPal · Pagada" : "Pagada"}
                         </span>
                       ) : (
                         <span className="inline-flex items-center gap-1 text-[10px] text-amber-400 bg-amber-500/10 px-2 py-0.5 rounded border border-amber-500/20 font-bold uppercase">

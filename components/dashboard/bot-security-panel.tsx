@@ -1,6 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
+
+
+import {getDashboardLocale} from "@/lib/utils";import {TranslateTree} from "@/components/language-provider";import { useEffect, useState } from "react";
 import { AlertTriangle, CheckCircle2, Save, Shield, Siren } from "lucide-react";
 
 type Config = {
@@ -55,7 +57,7 @@ export function BotSecurityPanel({guildId}:{guildId:string}){
   }catch(e){setError(e instanceof Error?e.message:"Error guardando Seguridad")}finally{setSaving(false)}};
 
   if(loading)return <div className="rounded-2xl border border-slate-800 bg-[#111827] p-6 text-sm text-slate-400">Cargando Seguridad…</div>;
-  return <div className="space-y-5">
+  return <TranslateTree><div className="space-y-5">
     {error&&<div className="rounded-xl border border-red-800 bg-red-950/30 p-4 text-sm text-red-300">{error}</div>}
     {message&&<div className="flex items-center gap-2 rounded-xl border border-emerald-800 bg-emerald-950/30 p-4 text-sm text-emerald-300"><CheckCircle2 className="w-4 h-4"/>{message}</div>}
     <div className="grid lg:grid-cols-2 gap-5">
@@ -102,7 +104,7 @@ export function BotSecurityPanel({guildId}:{guildId:string}){
       <button type="button" onClick={()=>void refreshEmergency().catch(e=>setError(e.message))} className="rounded-xl border border-slate-700 px-4 py-3 text-sm">Actualizar estado</button></div>
       {confirmEmergency!==null&&<div className="rounded-xl border border-amber-700 p-4 space-y-3"><p className="text-sm">{confirmEmergency?"¿Confirmas el bloqueo de los canales de texto?":"¿Confirmas la restauración de los permisos anteriores?"}</p><div className="flex gap-3"><button type="button" onClick={()=>void requestEmergency(confirmEmergency)} className="rounded-lg bg-blue-600 px-4 py-2">Confirmar</button><button type="button" onClick={()=>setConfirmEmergency(null)} className="rounded-lg border border-slate-600 px-4 py-2">Cancelar</button></div></div>}
       {emergency.pending&&<p className="text-sm text-amber-400">Esperando respuesta del bot. No cierres ni modifiques los permisos manualmente durante la operación.</p>}
-      {emergency.result&&<p className="text-sm text-slate-300">{emergency.result.report} · {new Date(emergency.result.at).toLocaleString("es-ES")}</p>}
+      {emergency.result&&<p className="text-sm text-slate-300">{emergency.result.report} · {new Date(emergency.result.at).toLocaleString(getDashboardLocale())}</p>}
     </section>
     <section className="rounded-2xl border border-slate-800 bg-[#111827] p-6 space-y-4">
       <h3 className="font-bold">Seguridad avanzada</h3>
@@ -119,7 +121,7 @@ export function BotSecurityPanel({guildId}:{guildId:string}){
 
     <section className="rounded-2xl border border-slate-800 bg-[#111827] p-6">
       <h3 className="font-bold">Expedientes recientes</h3>
-      {cases.length===0?<p className="mt-3 text-sm text-slate-500">No hay sanciones registradas.</p>:<div className="mt-4 space-y-2">{cases.map(c=><div key={c.id} className="rounded-xl border border-slate-800 bg-slate-950 p-3 text-xs"><div className="flex justify-between gap-3"><span className="font-bold text-white">#{c.caseNumber} · {c.action}</span><span className="text-slate-500">{new Date(c.createdAt).toLocaleString("es-ES")}</span></div><p className="mt-1 text-slate-400">{c.targetTag} · {c.reason}</p></div>)}</div>}
+      {cases.length===0?<p className="mt-3 text-sm text-slate-500">No hay sanciones registradas.</p>:<div className="mt-4 space-y-2">{cases.map(c=><div key={c.id} className="rounded-xl border border-slate-800 bg-slate-950 p-3 text-xs"><div className="flex justify-between gap-3"><span className="font-bold text-white">#{c.caseNumber} · {c.action}</span><span className="text-slate-500">{new Date(c.createdAt).toLocaleString(getDashboardLocale())}</span></div><p className="mt-1 text-slate-400">{c.targetTag} · {c.reason}</p></div>)}</div>}
     </section>
-  </div>;
+  </div></TranslateTree>;
 }

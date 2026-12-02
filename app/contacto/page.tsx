@@ -1,4 +1,5 @@
 "use client";
+import { TranslateTree } from "@/components/language-provider";
 
 import React, { useState } from "react";
 import Link from "next/link";
@@ -56,6 +57,7 @@ export default function ContactoPage() {
   };
 
   return (
+    <TranslateTree>
     <div className="flex flex-col min-h-screen bg-[#0B1220]">
       <Navbar />
 
@@ -302,5 +304,6 @@ export default function ContactoPage() {
 
       <Footer />
     </div>
+  </TranslateTree>
   );
 }

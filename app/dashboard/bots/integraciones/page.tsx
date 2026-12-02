@@ -1,5 +1,6 @@
 "use client";
-import { useEffect, useState } from "react";
+
+import {TranslateTree} from "@/components/language-provider";import { useEffect, useState } from "react";
 import Link from "next/link";
 import {BotSocialPanel} from "@/components/dashboard/bot-social-panel";
 import { useSearchParams } from "next/navigation";
@@ -121,7 +122,7 @@ export default function IntegrationsPage() {
 
   const updateRule = (event: Rule["event"], patch: Partial<Rule>) =>
     setRules(current => current.map(rule => rule.event === event ? { ...rule, ...patch } : rule));
-  return <main className="mx-auto max-w-5xl p-6 text-white space-y-6">
+  return <TranslateTree><main className="mx-auto max-w-5xl p-6 text-white space-y-6">
     <Link href="/dashboard/bots" className="text-sm text-indigo-400">← Volver al panel</Link>
     <div className="flex flex-wrap gap-3">
       <Link href="/dashboard/bots/integraciones/historial" className="rounded-xl bg-slate-800 border border-slate-700 px-5 py-3 text-sm font-semibold">📦 Historial y reintentos</Link>
@@ -175,5 +176,5 @@ export default function IntegrationsPage() {
       <p className="text-xs text-slate-500">Los eventos se guardan en la cola y el host de Axyon los entrega a Discord. La entrega es al menos una vez; en circunstancias excepcionales puede repetirse un aviso.</p>
     </section>
     {botId && <BotSocialPanel key={botId} botId={botId}/>}
-  </main>;
+  </main></TranslateTree>;
 }

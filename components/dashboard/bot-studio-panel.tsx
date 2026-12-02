@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
+
+import {TranslateTree} from "@/components/language-provider";import { useEffect, useState } from "react";
 import { CheckCircle2, Plus, Save, Sparkles } from "lucide-react";
 
 type StudioEmbed = {
@@ -85,7 +86,7 @@ export function BotStudioPanel({ guildId }: { guildId: string }) {
     finally{setSaving(false)}
   }
 
-  return <div className="space-y-5">
+  return <TranslateTree><div className="space-y-5">
     <div className="flex flex-col lg:flex-row gap-3 lg:items-center justify-between rounded-2xl border border-slate-800 bg-[#111827] p-4">
       <div className="flex-1">
         <label className="text-xs text-slate-400">Diseño</label>
@@ -136,5 +137,5 @@ export function BotStudioPanel({ guildId }: { guildId: string }) {
         {loading&&<p className="mt-4 text-xs text-slate-500">Cargando diseños…</p>}
       </section>
     </div>
-  </div>;
+  </div></TranslateTree>;
 }

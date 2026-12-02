@@ -3,8 +3,8 @@ import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { getCurrentUser } from "@/lib/auth";
 import { OFFICIAL_CATALOG } from "@/lib/catalog";
-import { stripe } from "@/lib/stripe";
-import {paypalSettings} from "@/lib/paypal-settings";
+import { paypalSettings } from "@/lib/paypal-settings";
+
 import {randomUUID} from "node:crypto";
 
 export const dynamic = "force-dynamic";
@@ -15,7 +15,7 @@ const checkoutSchema = z.object({
   customerEmail: z.string().email("Correo electrónico no válido"),
   companyName: z.string().optional(),
   taxId: z.string().optional(),
-  paymentMethod: z.enum(["STRIPE", "PAYPAL"]),
+  paymentMethod: z.enum(["VENPAYR", "PAYPAL"]),
   notes: z.string().optional(),
 });
 
@@ -87,17 +87,21 @@ export async function POST(req: Request) {
     const vatRate = selectedPrice.vatRatePercent || 21.0;
     const baseAmountCents = Math.round(totalAmountCents / (1 + vatRate / 100));
     const vatAmountCents = totalAmountCents - baseAmountCents;
+    const paypal = validated.paymentMethod === "PAYPAL" ? await paypalSettings() : null;
+    if (paypal && !paypal.enabled) {
+      return NextResponse.json({ error: "PayPal no está disponible." }, { status: 503 });
+    }
+    if (paypal && !["price-bot-monthly", "price-bot-annual"].includes(selectedPrice.id)) {
+      return NextResponse.json({ error: "Plan no disponible mediante PayPal." }, { status: 400 });
+    }
 
-    const paypal=validated.paymentMethod==="PAYPAL"?await paypalSettings():null;
-    if(paypal&&!paypal.enabled)return NextResponse.json({error:"PayPal no está disponible."},{status:503});
-    if(paypal&&!["price-bot-monthly","price-bot-annual"].includes(selectedPrice.id))return NextResponse.json({error:"Plan no disponible mediante PayPal."},{status:400});
     const year = new Date().getFullYear();
     const randomSuffix = randomUUID().replace(/-/g,"").slice(0,16);
     const orderNumber = `AVX-${year}-${randomSuffix}`;
     const invoiceNumber = `FAC-${year}-${randomSuffix}`;
 
     // 3. Create Pending Order in Neon Database
-    // Note: The order stays PENDING and will NOT be activated until Stripe Webhook or PayPal IPN confirms payment!
+    // El pedido permanece pendiente hasta que VenPayr confirme el pago.
     const order = await prisma.$transaction(async tx=>{const created=await tx.order.create({
       data: {
         orderNumber,
@@ -109,10 +113,10 @@ export async function POST(req: Request) {
       },
     });
 
-    if(paypal)await tx.setting.create({data:{key:"paypal:order:"+created.id,value:JSON.stringify({receiver:paypal.email,planId:selectedPrice.id,amount:totalAmountCents,currency:"EUR"}),category:"PAYMENTS",isPublic:false}});
+    if (paypal) await tx.setting.create({ data: { key: "paypal:order:" + created.id, value: JSON.stringify({ receiver: paypal.email, planId: selectedPrice.id, amount: totalAmountCents, currency: "EUR" }), category: "PAYMENTS", isPublic: false } });
     return created;});
     // 4. Create Initial Invoice (status: ISSUED / Unpaid)
-    if(!paypal)await prisma.invoice.create({
+    if (!paypal) await prisma.invoice.create({
       data: {
         invoiceNumber,
         userId: currentUser.id,
@@ -126,104 +130,65 @@ export async function POST(req: Request) {
       },
     });
 
-    const baseUrl = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
+    // Use the canonical production origin for callbacks. NEXT_PUBLIC_APP_URL can
+    // be missing or accidentally set to localhost in Vercel production.
+    const configuredBaseUrl = process.env.NEXT_PUBLIC_APP_URL?.trim().replace(/\/+$/, "");
+    const baseUrl =
+      process.env.VERCEL_ENV === "production"
+        ? "https://www.axyon.es"
+        : process.env.VERCEL_URL
+          ? `https://${process.env.VERCEL_URL}`
+          : configuredBaseUrl || "http://localhost:3000";
 
-    // 5. Route to Gateway (Stripe or PayPal)
-    if (validated.paymentMethod === "STRIPE") {
-      const stripeKey = process.env.STRIPE_SECRET_KEY;
-      if (!stripeKey || stripeKey.includes("placeholder")) {
-        return NextResponse.json(
-          {
-            error:
-              "La pasarela de Stripe no está configurada aún en las variables de entorno del servidor. Por favor, configura STRIPE_SECRET_KEY o utiliza PayPal.",
-          },
-          { status: 400 }
-        );
-      }
-
-      const session = await stripe.checkout.sessions.create({
-        payment_method_types: ["card"],
-        mode: selectedPrice.billingType === "RECURRING" ? "subscription" : "payment",
-        customer_email: currentUser.email,
-        line_items: [
-          {
-            price_data: {
-              currency: "eur",
-              product_data: {
-                name: `${selectedProduct.name} — ${selectedPrice.name}`,
-                description: `Servicio oficial Avenix con soporte continuo. Ref: ${orderNumber}`,
-              },
-              unit_amount: totalAmountCents,
-              ...(selectedPrice.billingType === "RECURRING"
-                ? { recurring: { interval: selectedPrice.interval === "YEAR" ? "year" : "month" } }
-                : {}),
-            },
-            quantity: 1,
-          },
-        ],
-        success_url: `${baseUrl}/checkout/success?order=${orderNumber}&session_id={CHECKOUT_SESSION_ID}`,
-        cancel_url: `${baseUrl}/checkout?plan=${validated.planId}&cancelled=true`,
-        metadata: {
-          orderId: order.id,
-          orderNumber,
-          userId: currentUser.id,
-          priceId: selectedPrice.id,
-          productName: selectedProduct.name,
-        },
-        billing_address_collection: "required",
-      });
-
-      const response = NextResponse.json({
-        success: true,
-        orderNumber,
-        redirectUrl: session.url,
-      });
-
-
-
-      return response;
-    }
-
+    // PayPal hosted payment with IPN confirmation.
     if (validated.paymentMethod === "PAYPAL") {
-      const paypalBase = "https://www.paypal.com/cgi-bin/webscr";
-      const receiverEmail = paypal!.email;
       const paypalParams = new URLSearchParams({
         cmd: "_xclick",
-        business: receiverEmail,
+        business: paypal!.email,
         item_name: `${selectedProduct.name} - ${selectedPrice.name}`,
         item_number: orderNumber,
         amount: (totalAmountCents / 100).toFixed(2),
         currency_code: "EUR",
         no_shipping: "1",
-        custom: JSON.stringify({
-          orderId: order.id,
-          userId: currentUser.id,
-          orderNumber,
-        }),
-        notify_url: "https://www.axyon.es/api/webhooks/paypal",
+        custom: JSON.stringify({ orderId: order.id, userId: currentUser.id, orderNumber }),
+        notify_url: `${baseUrl}/api/webhooks/paypal`,
         return: `${baseUrl}/checkout/success?order=${orderNumber}&gateway=paypal`,
         cancel_return: `${baseUrl}/checkout?plan=${validated.planId}&cancelled=true`,
         rm: "1",
         charset: "utf-8",
       });
-
-      const paypalUrl = `${paypalBase}?${paypalParams.toString()}`;
-
-      const response = NextResponse.json({
+      return NextResponse.json({
         success: true,
         orderNumber,
-        redirectUrl: paypalUrl,
+        redirectUrl: `https://www.paypal.com/cgi-bin/webscr?${paypalParams.toString()}`,
       });
-
-
-
-      return response;
     }
 
-    return NextResponse.json(
-      { error: "Método de pago no válido." },
-      { status: 400 }
-    );
+    // 5. Checkout alojado de VenPayr (tarjeta y criptomonedas).
+    if (validated.paymentMethod === "VENPAYR") {
+      const apiKey = process.env.VENPAYR_API_KEY;
+      if (!apiKey) return NextResponse.json({ error: "VenPayr no está configurado. Falta VENPAYR_API_KEY." }, { status: 503 });
+      const checkout = await fetch("https://dash.venpayr.com/api/v1/checkout/init/product", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
+        body: JSON.stringify({
+          cart: [{ product: { name: `${selectedProduct.name} — ${selectedPrice.name}`, price: totalAmountCents / 100, external_id: orderNumber, delivery_type: "digital" }, quantity: 1 }],
+          customer: { email: currentUser.email, name: validated.customerName },
+          return_url: `${baseUrl}/checkout/success?order=${orderNumber}&gateway=venpayr`,
+          webhook_url: `${baseUrl}/api/webhooks/venpayr`,
+          metadata: { order_id: order.id, order_number: orderNumber, user_id: currentUser.id, plan_id: selectedPrice.id, amount_cents: String(totalAmountCents) },
+        }),
+      });
+      const result = await checkout.json();
+      if (!checkout.ok || !result.checkout_url || !result.pay_ref || !String(result.checkout_url).startsWith("https://")) {
+        console.error("VenPayr checkout initialization failed", result);
+        return NextResponse.json({ error: "No se pudo iniciar el pago con VenPayr." }, { status: 502 });
+      }
+      await prisma.setting.create({ data: { key: "venpayr:order:" + order.id, value: JSON.stringify({ payRef: result.pay_ref, amount: totalAmountCents, currency: "EUR" }), category: "PAYMENTS", isPublic: false } });
+      return NextResponse.json({ success: true, orderNumber, redirectUrl: result.checkout_url });
+    }
+
+
   } catch (err: any) {
     if (err instanceof z.ZodError) {
       return NextResponse.json(

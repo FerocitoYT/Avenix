@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+
+import {TranslateTree} from "@/components/language-provider";import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import {
   Layers,
@@ -44,7 +45,7 @@ export default function DashboardHomePage() {
   useEffect(() => { fetch("/api/customer/overview", { cache: "no-store" }).then(r => { if (!r.ok) throw new Error("Error"); return r.json(); }).then(d => setData(d.overview)).catch(() => console.error("No se pudo cargar el panel")); }, []);
 
   return (
-    <div className="p-6 md:p-10 space-y-8 max-w-7xl mx-auto">
+    <TranslateTree><div className="p-6 md:p-10 space-y-8 max-w-7xl mx-auto">
       {/* Header Greeting */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-slate-800">
         <div>
@@ -370,6 +371,6 @@ export default function DashboardHomePage() {
           </div>
         </div>
       </div>
-    </div>
+    </div></TranslateTree>
   );
 }

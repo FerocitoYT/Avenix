@@ -1,5 +1,7 @@
 "use client";
-import { BotGiveawaysPanel } from "@/components/dashboard/bot-giveaways-panel";
+
+
+import {getDashboardLocale} from "@/lib/utils";import {TranslateTree} from "@/components/language-provider";import { BotGiveawaysPanel } from "@/components/dashboard/bot-giveaways-panel";
 import {RestartBotButton} from "@/components/dashboard/restart-bot-button";
 
 import { useEffect, useMemo, useState } from "react";
@@ -89,9 +91,9 @@ export default function BotInstanceDashboardPage() {
 
   const selectedModule = modules.find(module => module.key === requestedSection) || modules[0];
 
-  if (loading) return <main className="p-6 md:p-10 text-slate-400">Cargando panel del bot…</main>;
+  if (loading) return <TranslateTree><main className="p-6 md:p-10 text-slate-400">Cargando panel del bot…</main></TranslateTree>;
 
-  if (!service || error) return <main className="mx-auto max-w-4xl p-6 md:p-10 text-white space-y-5">
+  if (!service || error) return <TranslateTree><main className="mx-auto max-w-4xl p-6 md:p-10 text-white space-y-5">
     <Link href="/dashboard/bots" className="text-sm text-blue-400">← Volver a Gestión de Bots</Link>
     <div className="rounded-2xl border border-amber-800 bg-amber-950/30 p-6">
       <div className="flex items-start gap-3"><AlertCircle className="w-5 h-5 text-amber-300 mt-0.5"/><div>
@@ -99,11 +101,11 @@ export default function BotInstanceDashboardPage() {
         <p className="mt-2 text-sm text-slate-300">{error || "No hay una suscripción activa asociada a esta instancia."}</p>
       </div></div>
     </div>
-  </main>;
+  </main></TranslateTree>;
 
   const observed = service.bot?.observedStatus || service.bot?.status || "OFFLINE";
   const connected = observed === "RUNNING";
-  return <main className="mx-auto w-full min-w-0 max-w-7xl p-4 md:p-10 text-white space-y-6">
+  return <TranslateTree><main className="mx-auto w-full min-w-0 max-w-7xl p-4 md:p-10 text-white space-y-6">
     {service.bot&&<BotTokenWarning botId={service.bot.id} health={service.bot.tokenHealth}/> }
     <div className="flex flex-col xl:flex-row xl:items-start justify-between gap-5 border-b border-slate-800 pb-6">
       <div className="flex items-start gap-4">
@@ -126,9 +128,9 @@ export default function BotInstanceDashboardPage() {
 
     {selectedModule.key==="overview"&&<section className="grid grid-cols-2 xl:grid-cols-4 gap-3">
       <div className="rounded-2xl border border-slate-800 bg-[#111827] p-5"><div className="flex items-center gap-2 text-xs text-slate-400"><Server className="w-4 h-4"/>Servidor</div><p className="mt-3 text-sm font-semibold break-all">{service.bot?.guildId || "Sin configurar"}</p></div>
-      <div className="rounded-2xl border border-slate-800 bg-[#111827] p-5"><div className="flex items-center gap-2 text-xs text-slate-400"><CreditCard className="w-4 h-4"/>Renovación</div><p className="mt-3 text-sm font-semibold">{service.expiresAt ? new Date(service.expiresAt).toLocaleDateString("es-ES") : "Sin fecha"}</p></div>
+      <div className="rounded-2xl border border-slate-800 bg-[#111827] p-5"><div className="flex items-center gap-2 text-xs text-slate-400"><CreditCard className="w-4 h-4"/>Renovación</div><p className="mt-3 text-sm font-semibold">{service.expiresAt ? new Date(service.expiresAt).toLocaleDateString(getDashboardLocale()) : "Sin fecha"}</p></div>
       <div className="rounded-2xl border border-slate-800 bg-[#111827] p-5"><div className="flex items-center gap-2 text-xs text-slate-400"><CheckCircle2 className="w-4 h-4"/>Token</div><p className="mt-3 text-sm font-semibold">{service.bot?.tokenHealth==="VALID"?"Válido":service.bot?.tokenHealth==="INVALID"?"Inválido":service.bot?.tokenHealth==="MISMATCH"?"Aplicación incorrecta":service.bot?.tokenHealth==="UNREADABLE"?"No disponible":service.bot?.tokenHealth==="UNAVAILABLE"?"Sin verificar":service.bot?.tokenConfigured?"Configurado":"Pendiente"}</p></div>
-      <div className="rounded-2xl border border-slate-800 bg-[#111827] p-5"><div className="flex items-center gap-2 text-xs text-slate-400"><Clock3 className="w-4 h-4"/>Heartbeat</div><p className="mt-3 text-sm font-semibold">{service.bot?.lastPingAt ? new Date(service.bot.lastPingAt).toLocaleString("es-ES") : "Sin datos"}</p></div>
+      <div className="rounded-2xl border border-slate-800 bg-[#111827] p-5"><div className="flex items-center gap-2 text-xs text-slate-400"><Clock3 className="w-4 h-4"/>Heartbeat</div><p className="mt-3 text-sm font-semibold">{service.bot?.lastPingAt ? new Date(service.bot.lastPingAt).toLocaleString(getDashboardLocale()) : "Sin datos"}</p></div>
     </section>}
 
     {selectedModule.key==="overview"&&<BotReviewPanel botId={botId}/>}
@@ -173,7 +175,7 @@ export default function BotInstanceDashboardPage() {
           ) : selectedModule.key === "employees" && service.bot?.guildId ? (
             <BotEmployeesPanel guildId={service.bot.guildId} />
           ) : selectedModule.key === "automations" && service.bot?.guildId ? (
-            <BotAutomationsPanel guildId={service.bot.guildId} />
+            <BotAutomationsPanel guildId={service.bot.guildId} botId={botId} />
           ) : selectedModule.key === "analytics" && service.bot?.guildId ? (
             <BotAnalyticsPanel guildId={service.bot.guildId} />
           ) : selectedModule.key === "scheduled-messages" && service.bot?.guildId ? (
@@ -210,5 +212,5 @@ export default function BotInstanceDashboardPage() {
         </div>
       )}
     </section>
-  </main>;
+  </main></TranslateTree>;
 }

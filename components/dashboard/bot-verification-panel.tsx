@@ -1,5 +1,6 @@
 "use client";
-import { useEffect,useState } from "react";
+
+import {TranslateTree} from "@/components/language-provider";import { useEffect,useState } from "react";
 import { CheckCircle2,Copy,RefreshCw,Save,Users } from "lucide-react";
 type Mode="REACTION"|"CAPTCHA"|"OAUTH";
 type Config={enabled:boolean;mode:Mode;channelId:string;verifiedRoleId:string;reactionEmoji:string;embedTitle:string;embedDescription:string;buttonLabel:string;targetGuildId:string;dmAfterVerify:boolean};
@@ -15,7 +16,7 @@ export function BotVerificationPanel({guildId}:{guildId:string}){
  const saveSecret=async()=>{if(clientSecret.trim().length<10){setError("Introduce el Client Secret OAuth2.");return}setSecretSaving(true);setError("");try{const r=await fetch(`/api/bot/guilds/${guildId}/verification`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"SAVE_OAUTH_SECRET",clientSecret})});const d=await r.json();if(!r.ok)throw new Error(d.error||"No se pudo guardar");setClientSecret("");setMessage(d.message);setData((p:any)=>({...p,oauthConfigured:true}))}catch(e){setError(e instanceof Error?e.message:"Error guardando Client Secret")}finally{setSecretSaving(false)}};
  if(loading&&!data)return <div className="rounded-2xl border border-slate-800 bg-[#111827] p-6 text-sm text-slate-400">Cargando verificación…</div>;
  const needsOAuth=config.mode==="CAPTCHA"||config.mode==="OAUTH";const targets=(data?.licensedGuilds||[]).filter((g:any)=>g.id!==guildId);
- return <div className="space-y-5">
+ return <TranslateTree><div className="space-y-5">
   <section className="rounded-2xl border border-slate-800 bg-[#111827] p-6"><h3 className="font-bold">Método de verificación</h3><div className="mt-4 grid md:grid-cols-3 gap-3">
    {([["REACTION","Emoji","Reacción en Discord. No requiere OAuth."],["CAPTCHA","Captcha","Identifica la cuenta y exige superar un reto web."],["OAUTH","OAuth","Discord OAuth2 + guilds.join y restauración de miembros."]] as const).map(([value,label,desc])=><button type="button" key={value} onClick={()=>setConfig({...config,mode:value})} className={`rounded-xl border p-4 text-left ${config.mode===value?"border-blue-500 bg-blue-500/10":"border-slate-800 bg-slate-950/50"}`}><strong>{label}</strong><span className="mt-1 block text-xs text-slate-400">{desc}</span></button>)}
   </div></section>
@@ -30,5 +31,5 @@ export function BotVerificationPanel({guildId}:{guildId:string}){
   </section>
   {config.mode==="OAUTH"&&<section className="rounded-2xl border border-slate-800 bg-[#111827] p-6 space-y-4"><div className="flex justify-between"><div className="flex items-center gap-2"><Users className="w-5 h-5 text-blue-400"/><h3 className="font-bold">Restaurar / redirigir miembros</h3></div><button onClick={()=>void load(false)} className="text-xs"><RefreshCw className={`inline w-4 h-4 ${refreshing?"animate-spin":""}`}/> Actualizar</button></div>{targets.length?<><select value={config.targetGuildId} onChange={e=>setConfig({...config,targetGuildId:e.target.value})} className="w-full rounded-xl border border-slate-700 bg-slate-950 p-3"><option value="">Selecciona servidor destino</option>{targets.map((g:any)=><option key={g.id} value={g.id}>{g.name} · {g.id}</option>)}</select><button onClick={()=>void restore()} disabled={!config.targetGuildId} className="rounded-xl bg-indigo-600 px-5 py-3 text-sm font-semibold disabled:opacity-50">Iniciar restauración</button></>:<p className="text-sm text-slate-400">Necesitas otro servidor licenciado para restaurar miembros.</p>}</section>}
   <section className="rounded-2xl border border-slate-800 bg-[#111827] p-6"><h3 className="font-bold">Usuarios verificados recientes</h3><div className="mt-4 space-y-2">{(data?.records||[]).map((u:any)=><div key={u.id} className="flex justify-between rounded-xl border border-slate-800 bg-slate-950 p-3 text-xs"><div><p className="font-semibold">{u.discordUsername||u.discordUserId}</p><p className="text-slate-500 font-mono">{u.discordUserId}</p></div><span className="text-slate-300">{u.method}</span></div>)}</div></section>
- </div>
+ </div></TranslateTree>
 }

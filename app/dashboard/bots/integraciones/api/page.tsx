@@ -1,9 +1,13 @@
 "use client";
-import { useEffect, useState } from "react";
+
+import {TranslateTree} from "@/components/language-provider";import { useEffect, useState } from "react";
 import Link from "next/link";
+import {useSearchParams} from "next/navigation";
 
 type Service = { id:string; name:string; subscriptionActive:boolean; bot?:{id:string}|null };
 export default function ApiIntegrationPage() {
+ const searchParams=useSearchParams();
+ const requestedBotId=searchParams.get("botId")||"";
  const [services,setServices]=useState<Service[]>([]);
  const [botId,setBotId]=useState("");
  const [name,setName]=useState("");
@@ -15,9 +19,9 @@ export default function ApiIntegrationPage() {
  const [message,setMessage]=useState("");
  const [saving,setSaving]=useState(false);
  useEffect(()=>{fetch("/api/client/bot-config").then(r=>r.json()).then(d=>{
-  const list=(d.services||[]).filter((s:Service)=>s.subscriptionActive&&s.bot?.id);
-  setServices(list);if(list.length)setBotId(list[0].bot!.id);
- }).catch(()=>setError("No se pudieron cargar los servicios"));},[]);
+  const list:Service[]=(d.services||[]).filter((s:Service)=>s.subscriptionActive&&s.bot?.id);
+  setServices(list);if(list.length)setBotId(list.find(s=>s.bot?.id===requestedBotId)?.bot?.id||list[0].bot!.id);
+ }).catch(()=>setError("No se pudieron cargar los servicios"));},[requestedBotId]);
  useEffect(()=>{if(!botId)return;setSecret("");fetch(`/api/bots/${botId}/integrations/api`,{cache:"no-store"}).then(r=>r.json()).then(d=>{
   setName(d.name||"");setEnabled(d.enabled??true);setPath(d.webhookPath?window.location.origin+d.webhookPath:"");
  }).catch(()=>setError("No se pudo cargar la integración"));},[botId]);
@@ -31,7 +35,7 @@ export default function ApiIntegrationPage() {
   }catch(e){setError(e instanceof Error?e.message:"Error");}
   finally{setSaving(false);}
  }
- return <main className="mx-auto max-w-4xl p-6 text-white space-y-6">
+ return <TranslateTree><main className="mx-auto max-w-4xl p-6 text-white space-y-6">
   <Link href="/dashboard/bots/integraciones" className="text-indigo-400 text-sm">← Volver a integraciones</Link>
   <h1 className="text-3xl font-bold">API personalizada → Discord</h1>
   <p className="text-slate-400">Recibe eventos de tu propia web, CRM o aplicación y publica un embed en Discord. No es necesario reiniciar el bot.</p>
@@ -51,5 +55,5 @@ export default function ApiIntegrationPage() {
    <p className="text-sm text-slate-400">Envía JSON por POST, añade <code>x-axyon-event-id</code> único y <code>x-axyon-signature</code> con HMAC-SHA256 hexadecimal calculado sobre los bytes exactos del cuerpo usando el secreto.</p>
    <pre className="overflow-auto text-xs bg-slate-950 rounded-lg p-4">{JSON.stringify({event:"order.paid",message:"Se ha recibido un nuevo pago",reference:"PED-123"},null,2)}</pre>
   </div>
- </main>;
+ </main></TranslateTree>;
 }
