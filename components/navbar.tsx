@@ -80,7 +80,7 @@ export function Navbar() {
     >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between">
         {/* Brand Logo */}
-        <AvenixLogo /><div className="ml-2"><LanguageSelector/></div>
+        <AvenixLogo />
 
         {/* Desktop Navigation */}
         <nav className="hidden md:flex items-center gap-1.5 lg:gap-2">
@@ -148,6 +148,10 @@ export function Navbar() {
               </Link>
             </div>
           )}
+        </div>
+
+        <div className="ml-auto shrink-0 md:ml-3">
+          <LanguageSelector />
         </div>
 
         {/* Mobile menu button */}
