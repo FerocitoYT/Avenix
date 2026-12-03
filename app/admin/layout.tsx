@@ -64,6 +64,7 @@ export default function AdminLayout({
     { label: "Presupuestos", href: "/admin/presupuestos", icon: FileCheck2 },
     { label: "Facturación", href: "/admin/facturacion", icon: Receipt },
     { label: "Suscripciones", href: "/admin/suscripciones", icon: RotateCw },
+    { label: "Chat en directo", href: "/admin/chat", icon: LifeBuoy },
     { label: "Soporte Tickets", href: "/admin/soporte", icon: LifeBuoy },
     { label: "Infraestructura", href: "/admin/infraestructura", icon: Server },
     { label: "Mantenimiento", href: "/admin/mantenimiento", icon: Settings },
@@ -153,6 +154,7 @@ export default function AdminLayout({
         </button>
       </div>
 
+      {mobileOpen && <nav className="md:hidden p-3 bg-[#0B1220] space-y-1">{navItems.map(item=><Link key={item.href} href={item.href} onClick={()=>setMobileOpen(false)} className="block rounded-lg p-3 text-sm hover:bg-slate-800">{item.label}</Link>)}</nav>}
       {/* Main Viewport */}
       <main className="flex-1 overflow-y-auto min-h-screen">
         {children}

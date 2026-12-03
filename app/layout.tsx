@@ -3,6 +3,7 @@ import {LanguageProvider} from "@/components/language-provider";
 import {CookieNotice} from "@/components/cookie-notice";
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
+import { LiveChat } from "@/components/live-chat";
 
 export const metadata: Metadata = {
   title: {
@@ -67,7 +68,7 @@ export default function RootLayout({
       <body className="font-sans antialiased bg-[#0B1220] text-[#F8FAFC] min-h-screen selection:bg-blue-500/30 selection:text-white">
         <div className="relative flex min-h-screen flex-col">
           <LanguageProvider initialLanguage={lang}>{children}
-          <CookieNotice /></LanguageProvider>
+          <CookieNotice /><LiveChat /></LanguageProvider>
         </div>
       </body>
     </html>

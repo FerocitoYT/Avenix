@@ -1396,3 +1396,22 @@ model InternalStockItem {
   @@index([sourceId, productKey, status])
   @@index([reservationKey])
 }
+
+model LiveChat {
+  id String @id @default(cuid())
+  tokenHash String @unique
+  closed Boolean @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  messages LiveChatMessage[]
+  @@index([updatedAt])
+}
+model LiveChatMessage {
+  id String @id @default(cuid())
+  chatId String
+  chat LiveChat @relation(fields: [chatId], references: [id], onDelete: Cascade)
+  staff Boolean @default(false)
+  body String @db.Text
+  createdAt DateTime @default(now())
+  @@index([chatId, createdAt])
+}
