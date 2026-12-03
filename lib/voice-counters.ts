@@ -1,9 +1,10 @@
+import {discordId} from "@/lib/voice-validation";
 import {licensedBot} from "@/lib/licensed-bot";
 import {prisma} from "@/lib/prisma";
 import {decryptSecret} from "@/lib/crypto";
 import {z} from "zod";
 import {clockValues,validZone} from "@/lib/voice-clock";
-export const counterSchema=z.object({channelId:z.string().regex(/^\d{17,22}$/),template:z.string().trim().min(1).max(100),custom:z.string().max(40),enabled:z.boolean(),timezone:z.string().max(100).refine(validZone,"Zona horaria inválida").default("UTC"),hour12:z.boolean().default(false),roleId:z.string().regex(/^\d{17,22}$/).optional().or(z.literal(""))});
+export const counterSchema=z.object({channelId:z.string().transform(discordId).pipe(z.string().regex(/^\d{17,22}$/,"Selecciona o crea un canal de voz válido")),template:z.string().trim().min(1,"Introduce un nombre").max(100,"Máximo 100 caracteres"),custom:z.string().max(40,"Máximo 40 caracteres").default(""),enabled:z.boolean(),timezone:z.string().trim().max(100).transform(v=>/^(?:UTC|GMT|UMT)(?:\s*\+?0{1,2}(?::00)?)?$/i.test(v)||!v?"UTC":v).refine(validZone,"Usa UTC o una zona como Europe/Madrid").default("UTC"),hour12:z.boolean().default(false),roleId:z.string().transform(discordId).pipe(z.string().regex(/^(\d{17,22})?$/,"Selecciona un rol válido")).default("")});
 export const countersSchema=z.array(counterSchema).max(10).refine(a=>new Set(a.map(x=>x.channelId)).size===a.length,"Canales duplicados");
 export type Counter=z.infer<typeof counterSchema>;
 export const counterKey=(id:string)=>"voice:counters:"+id;
