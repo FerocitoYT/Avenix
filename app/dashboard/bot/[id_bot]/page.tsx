@@ -24,6 +24,7 @@ import { BotAutomationsPanel } from "@/components/dashboard/bot-automations-pane
 import { BotAnalyticsPanel } from "@/components/dashboard/bot-analytics-panel";
 import { BotScheduledMessagesPanel } from "@/components/dashboard/bot-scheduled-messages-panel";
 import { BotInvitesPanel } from "@/components/dashboard/bot-invites-panel";
+import { BotTranslationPanel } from "@/components/dashboard/bot-translation-panel";
 import { BotEventsPanel } from "@/components/dashboard/bot-events-panel";
 import { BotPollsPanel } from "@/components/dashboard/bot-polls-panel";
 import { BotVoicePanel } from "@/components/dashboard/bot-voice-panel";
@@ -181,8 +182,12 @@ export default function BotInstanceDashboardPage() {
             <BotScheduledMessagesPanel guildId={service.bot.guildId} />
           ) : selectedModule.key === "invites" && service.bot?.guildId ? (
             <BotInvitesPanel guildId={service.bot.guildId} />
+          ) : selectedModule.key === "appointments" && service.bot?.guildId ? (
+            <BotEventsPanel key="appointments" guildId={service.bot.guildId} kind="APPOINTMENT" />
+          ) : selectedModule.key === "translation" && service.bot?.guildId ? (
+            <BotTranslationPanel guildId={service.bot.guildId} />
           ) : selectedModule.key === "events" && service.bot?.guildId ? (
-            <BotEventsPanel guildId={service.bot.guildId} />
+            <BotEventsPanel key="events" guildId={service.bot.guildId} />
           ) : selectedModule.key === "giveaways" && service.bot?.guildId ? (
             <BotGiveawaysPanel botId={botId} guildId={service.bot.guildId} guildIcon={service.bot.guildIcon} guildName={service.bot.guildName}/>
           ) : selectedModule.key === "polls" && service.bot?.guildId ? (

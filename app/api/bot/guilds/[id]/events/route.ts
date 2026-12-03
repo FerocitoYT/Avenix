@@ -7,7 +7,8 @@ import {randomUUID} from "node:crypto";
 export const dynamic="force-dynamic";
 type C={params:{id:string}};
 const prefix=(id:string)=>"events:config:"+id+":";
-const schema=z.object({id:z.string().uuid().optional(),title:z.string().trim().min(1).max(100),description:z.string().max(1000),channelId:z.string().regex(/^\d{17,22}$/),startsAt:z.number().int().positive(),reminderMinutes:z.number().int().min(0).max(10080),enabled:z.boolean()});
+const buttonSchema=z.object({action:z.enum(["YES","MAYBE","NO","CLEAR","INFO"]),label:z.string().trim().min(1).max(80),style:z.enum(["PRIMARY","SECONDARY","SUCCESS","DANGER"]),enabled:z.boolean(),reply:z.string().max(500).default("")});
+const schema=z.object({id:z.string().uuid().optional(),title:z.string().trim().min(1).max(100),description:z.string().max(1000),channelId:z.string().regex(/^\d{17,22}$/),startsAt:z.number().int().positive(),reminderMinutes:z.number().int().min(0).max(10080),enabled:z.boolean(),kind:z.enum(["EVENT","APPOINTMENT"]).default("EVENT"),buttons:z.array(buttonSchema).min(1).max(5).refine(b=>new Set(b.map(x=>x.action)).size===b.length,"Acciones duplicadas").optional(),info:z.string().max(500).default("")});
 export async function GET(_r:Request,{params}:C){
  const a=await authorizeGuild(params.id);if(!a.ok)return NextResponse.json({error:a.error},{status:a.status});
  const [rows,attendance]=await Promise.all([prisma.setting.findMany({where:{category:"GUILD_EVENT",key:{startsWith:prefix(params.id)}},take:100,orderBy:{updatedAt:"desc"}}),prisma.setting.findMany({where:{category:"EVENT_RSVP",key:{startsWith:"events:rsvp:"+params.id+":"}},take:5000})]);
@@ -16,11 +17,12 @@ export async function GET(_r:Request,{params}:C){
 }
 async function handlePUT(r:Request,{params}:C){
  const a=await authorizeGuild(params.id);if(!a.ok)return NextResponse.json({error:a.error},{status:a.status});
- const p=schema.safeParse(await r.json().catch(()=>null));if(!p.success)return NextResponse.json({error:"Evento inválido"},{status:400});
+ const p=schema.safeParse(await r.json().catch(()=>null));if(!p.success)return NextResponse.json({error:p.error.issues.map(i=>i.path.join(".")+": "+i.message).join("; ")},{status:400});
  const d=p.data;if(d.enabled&&d.startsAt<=Date.now())return NextResponse.json({error:"Selecciona una fecha futura"},{status:400});
  const id=d.id||randomUUID(),key=prefix(params.id)+id,old=await prisma.setting.findUnique({where:{key}});
  if(d.id&&!old)return NextResponse.json({error:"Evento no encontrado"},{status:404});
  const previous=old?JSON.parse(old.value):null;
+ if(previous&&((previous.kind||"EVENT")!==d.kind))return NextResponse.json({error:"No se puede cambiar el tipo de evento"},{status:400});
  if(previous?.processing)return NextResponse.json({error:"Operación en curso"},{status:409});
  if(previous?.messageId&&previous.channelId!==d.channelId)return NextResponse.json({error:"No puedes cambiar el canal de un evento publicado; crea otro."},{status:400});
  if(!old&&await prisma.setting.count({where:{category:"GUILD_EVENT",key:{startsWith:prefix(params.id)}}})>=100)return NextResponse.json({error:"Máximo 100 eventos"},{status:409});
