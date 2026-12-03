@@ -19,7 +19,7 @@ export async function GET(req:Request,{params}:{params:{id:string}}){const a=awa
 export async function POST(req:Request,{params}:{params:{id:string}}){const id=params.id;const a=await authorizeGuild(id);if(!a.ok)return fail(a.status,a.error);const origin=req.headers.get("origin");if(!origin||(origin!==new URL(req.url).origin&&origin!==process.env.AXYON_PUBLIC_URL?.replace(/\/$/,"")&&origin!=="https://axyon.es"&&origin!=="https://www.axyon.es"))return fail(403,"Origen no permitido");try{const b=await req.json();if(b.action==="SCHEDULE"){if(typeof b.enabled!=="boolean"||![6,12,24].includes(b.hours))return fail(400,"Horario inválido");const key="backup:schedule:"+id,value=JSON.stringify({enabled:b.enabled,hours:b.hours});await prisma.setting.upsert({where:{key},create:{key,value,category:"BOT_BACKUP_SCHEDULE",isPublic:false},update:{value}});return NextResponse.json({ok:true});}const {call,instance}=await context(id);if(b.action==="CREATE"){const count=await prisma.setting.count({where:{key:{startsWith:prefix(id)},category:"BOT_BACKUP"}});if(count>=30)return fail(409,"Límite de 30 copias alcanzado");const key=await store(id,await capture(id,call));return NextResponse.json({key});}
 if(typeof b.key!=="string"||!b.key.startsWith(prefix(id)))return fail(400,"Copia inválida");const row=await prisma.setting.findUnique({where:{key:b.key}});if(!row||row.category!=="BOT_BACKUP"||row.isPublic)return fail(404,"Copia no encontrada");const snapshot=JSON.parse(row.value) as Snapshot;
 const mapKey="backup:map:"+row.key;const mapRow=await prisma.setting.findUnique({where:{key:mapKey}});const restored:Record<string,string>=mapRow?JSON.parse(mapRow.value):{};
-async function record(oldId:string,newId:string){restored[oldId]=newId;const value=JSON.stringify(restored);await prisma.setting.upsert({where:{key:mapKey},create:{key:mapKey,value,category:"BOT_BACKUP_MAP",isPublic:false},update:{value}});}
+const record=async(oldId:string,newId:string)=>{restored[oldId]=newId;const value=JSON.stringify(restored);await prisma.setting.upsert({where:{key:mapKey},create:{key:mapKey,value,category:"BOT_BACKUP_MAP",isPublic:false},update:{value}});};
 if(b.action==="DELETE"){await prisma.setting.deleteMany({where:{key:{in:[row.key,mapKey]}}});return NextResponse.json({ok:true});}
 const current=await capture(id,call);const missingRoles=snapshot.roles.filter(r=>!r.managed&&r.id!==id&&!current.roles.some(x=>x.id===r.id||x.id===restored[r.id]));const missing=snapshot.channels.filter(c=>supported.includes(c.type)&&!current.channels.some(x=>x.id===c.id||x.id===restored[c.id]));const skipped=snapshot.channels.filter(c=>!supported.includes(c.type)).length;
 if(b.action==="PREVIEW")return NextResponse.json({missing:missing.map(c=>({id:c.id,name:c.name,type:c.type})),unsupported:skipped,memberRolesCount:snapshot.memberRoles?.length||0,permissionRoles:snapshot.roles.filter(r=>!r.managed&&r.id!==id&&current.roles.some(x=>x.id===restored[r.id]&&x.permissions!==r.permissions)).map(r=>({id:r.id,name:r.name})),missingRoles:missingRoles.map(r=>({id:r.id,name:r.name}))});
@@ -29,11 +29,11 @@ if(b.action==="RESTORE_PERMISSIONS"||b.action==="RESTORE_MEMBER_ROLES"){
  const me=await call("/guilds/"+id+"/members/"+self.id);
  const own=current.roles.filter(r=>me.roles.includes(r.id)||r.id===id);
  const highest=Math.max(0,...own.map(r=>r.position));
- const botPerm=own.reduce((n,r)=>n|BigInt(r.permissions),0n);
- const admin=8n,manageRoles=1n<<28n;
+ const botPerm=own.reduce((n,r)=>n|BigInt(r.permissions),BigInt(0));
+ const admin=BigInt(8),manageRoles=BigInt(1)<<BigInt(28);
  if(!(botPerm&(admin|manageRoles)))return fail(403,"Falta Gestionar roles");
  // Restore only explicitly selected, non-privileged roles recreated by this backup.
- const safeMask=[6,10,11,12,14,15,16,17,18,20,21,25,26,31,34,35,36,37,38,39,42,45,46,49,50,51].reduce((n,b)=>n|(1n<<BigInt(b)),0n);
+ const safeMask=[6,10,11,12,14,15,16,17,18,20,21,25,26,31,34,35,36,37,38,39,42,45,46,49,50,51].reduce((n,b)=>n|(BigInt(1)<<BigInt(b)),BigInt(0));
  const targets=snapshot.roles.filter(r=>b.roleIds.includes(r.id)&&!r.managed&&r.id!==id).map(r=>({saved:r,live:current.roles.find(x=>x.id===restored[r.id])}));
  if(!targets.length)return fail(400,"No hay roles recreados seleccionados");
  const results:{name:string;ok:boolean;reason?:string}[]=[];
@@ -41,7 +41,7 @@ if(b.action==="RESTORE_PERMISSIONS"||b.action==="RESTORE_MEMBER_ROLES"){
  for(const {saved,live} of targets){try{
  if(!live||live.managed||live.position>=highest||me.roles.includes(live.id))throw Error("Rol no gestionable");
  const permissions=BigInt(saved.permissions);
- if((permissions&~safeMask)!==0n||(!(botPerm&admin)&&(permissions&~botPerm)!==0n))throw Error("Permisos privilegiados o no disponibles: revisión manual");
+ if((permissions&~safeMask)!==BigInt(0)||(!(botPerm&admin)&&(permissions&~botPerm)!==BigInt(0)))throw Error("Permisos privilegiados o no disponibles: revisión manual");
  if(b.action==="RESTORE_PERMISSIONS"){await call("/guilds/"+id+"/roles/"+live.id,{permissions:saved.permissions},"PATCH");results.push({name:saved.name,ok:true});continue;}
  if(live.permissions!==saved.permissions)throw Error("Restaura primero los permisos del rol");
  if(!snapshot.memberRoles)throw Error("La copia no incluye asignaciones");
