@@ -15,6 +15,7 @@ import {
 import { orderedBotDashboardModules } from "@/lib/bot-dashboard-modules";
 import { BotDeliveriesPanel } from "@/components/dashboard/bot-deliveries-panel";
 import { BotStudioPanel } from "@/components/dashboard/bot-studio-panel";
+import { BotBackupPanel } from "@/components/dashboard/bot-backup-panel";
 import { BotVerificationPanel } from "@/components/dashboard/bot-verification-panel";
 import { BotAbsencePanel } from "@/components/dashboard/bot-absence-panel";
 import { BotRecruitmentPanel } from "@/components/dashboard/bot-recruitment-panel";
@@ -192,6 +193,8 @@ export default function BotInstanceDashboardPage() {
             <BotPerformancePanel guildId={service.bot.guildId} />
           ) : selectedModule.key === "security" && service.bot?.guildId ? (
             <BotSecurityPanel guildId={service.bot.guildId} />
+          ) : selectedModule.key === "backups" && service.bot?.guildId ? (
+            <BotBackupPanel guildId={service.bot.guildId} botId={botId}/>
           ) : selectedModule.key === "verification" && service.bot?.guildId ? (
             <BotVerificationPanel guildId={service.bot.guildId} />
           ) : selectedModule.key === "logs" && service.bot?.guildId ? (
