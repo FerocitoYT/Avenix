@@ -9,6 +9,6 @@ export async function GET(_req:Request,{params}:{params:{id:string}}){
  const token=decryptSecret(bot.configuration.tokenSecretRef);
  const get=async(path:string)=>{const r=await fetch("https://discord.com/api/v10/guilds/"+params.id+path,{headers:{Authorization:"Bot "+token},cache:"no-store",signal:AbortSignal.timeout(7000)});if(!r.ok)throw Error("Discord: "+r.status);return r.json();};
  const [channels,roles]=await Promise.all([get("/channels"),get("/roles")]);
- return NextResponse.json({channels:channels.filter((c:{type:number})=>[2,4].includes(c.type)).map((c:{id:string;name:string;type:number})=>({id:c.id,name:c.name,type:c.type})),roles:roles.map((r:{id:string;name:string})=>({id:r.id,name:r.name}))});
+ return NextResponse.json({channels:channels.filter((c:{type:number})=>[2,4].includes(c.type)).map((c:{id:string;name:string;type:number;parent_id?:string|null})=>({id:c.id,name:c.name,type:c.type,parentId:c.parent_id??null})),roles:roles.map((r:{id:string;name:string})=>({id:r.id,name:r.name}))});
  }catch{return NextResponse.json({error:"No se pudieron consultar los canales y roles del bot"},{status:502});}
 }
