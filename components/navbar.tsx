@@ -150,7 +150,7 @@ export function Navbar() {
           )}
         </div>
 
-        <div className="ml-auto shrink-0 md:ml-3">
+        <div className="hidden shrink-0 md:ml-3 md:block">
           <LanguageSelector />
         </div>
 
@@ -194,6 +194,11 @@ export function Navbar() {
                 </Link>
               );
             })}
+
+            <div className="flex items-center justify-between gap-3 px-3.5 py-2.5 mt-2 border-t border-slate-800/80">
+              <span className="text-sm font-medium text-slate-300">{t("Idioma", "Language")}</span>
+              <LanguageSelector />
+            </div>
 
             <div className="pt-4 mt-2 border-t border-slate-800/80 flex flex-col gap-2">
               {user ? (
