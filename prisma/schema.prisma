@@ -1415,3 +1415,9 @@ model LiveChatMessage {
   createdAt DateTime @default(now())
   @@index([chatId, createdAt])
 }
+
+model BotDocumentation {
+  id String @id
+  articles Json
+  updatedAt DateTime @updatedAt
+}

@@ -56,6 +56,7 @@ export default function AdminLayout({
   }, [router]);
 
   const navItems = [
+    { label: "Documentación", href: "/admin/documentacion", icon: FileCheck2 },
     { label: "Dashboard", href: "/admin", icon: LayoutDashboard },
     { label: "Comunicaciones", href: "/admin/comunicaciones", icon: Users },
     { label: "Clientes", href: "/admin/clientes", icon: Users },

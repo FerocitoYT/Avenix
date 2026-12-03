@@ -66,6 +66,7 @@ export function Navbar() {
     { label: t("Servicios","Services"), href: "/servicios" },
     { label: t("Precios","Pricing"), href: "/precios" },
     { label: t("Proyectos","Projects"), href: "/proyectos" },
+    { label: t("Documentación","Docs"), href: "/documentacion" },
     { label: t("Contacto","Contact"), href: "/contacto" },
     { label: t("Presupuesto","Get a quote"), href: "/presupuesto", highlight: true },
   ];
@@ -83,7 +84,7 @@ export function Navbar() {
         <AvenixLogo />
 
         {/* Desktop Navigation */}
-        <nav className="hidden md:flex items-center gap-1.5 lg:gap-2">
+        <nav className="hidden lg:flex items-center gap-1.5 lg:gap-2">
           {navLinks.map((link) => {
             const isActive = pathname === link.href;
             return (
@@ -108,7 +109,7 @@ export function Navbar() {
         </nav>
 
         {/* Actions / User session */}
-        <div className="hidden md:flex items-center gap-3">
+        <div className="hidden lg:flex items-center gap-3">
           {user ? (
             <div className="flex items-center gap-2.5">
               {user.role === "ADMIN" && (
@@ -160,7 +161,7 @@ export function Navbar() {
           onClick={() => setMobileMenuOpen((open) => !open)}
           aria-expanded={mobileMenuOpen}
           aria-controls="avenix-mobile-menu"
-          className="relative z-[110] md:hidden p-3 min-w-11 min-h-11 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800/60 focus:outline-none focus:ring-2 focus:ring-blue-500"
+          className="relative z-[110] lg:hidden p-3 min-w-11 min-h-11 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800/60 focus:outline-none focus:ring-2 focus:ring-blue-500"
           aria-label={mobileMenuOpen ? "Cerrar menú" : "Abrir menú"}
         >
           {mobileMenuOpen ? (
@@ -174,8 +175,8 @@ export function Navbar() {
       {/* Mobile drawer: fixed above page content, with a tappable backdrop */}
       {mobileMenuOpen && (
         <>
-        <button type="button" aria-label="Cerrar menú de navegación" onClick={() => setMobileMenuOpen(false)} className="fixed inset-0 top-[72px] z-[101] bg-black/60 md:hidden" />
-        <div id="avenix-mobile-menu" className="fixed left-0 right-0 top-[72px] z-[102] max-h-[calc(100dvh-72px)] overflow-y-auto md:hidden border-b border-blue-500/20 bg-[#0B1220] shadow-2xl px-4 pt-3 pb-6">
+        <button type="button" aria-label="Cerrar menú de navegación" onClick={() => setMobileMenuOpen(false)} className="fixed inset-0 top-[72px] z-[101] bg-black/60 lg:hidden" />
+        <div id="avenix-mobile-menu" className="fixed left-0 right-0 top-[72px] z-[102] max-h-[calc(100dvh-72px)] overflow-y-auto lg:hidden border-b border-blue-500/20 bg-[#0B1220] shadow-2xl px-4 pt-3 pb-6">
           <nav aria-label="Navegación móvil" className="flex flex-col gap-1.5" onClick={(event) => { if ((event.target as HTMLElement).closest("a")) setMobileMenuOpen(false); }}>
             {navLinks.map((link) => {
               const isActive = pathname === link.href;
