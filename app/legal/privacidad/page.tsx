@@ -25,7 +25,7 @@ export default function PrivacidadPage() {
               1. Responsable del tratamiento
             </h2>
             <p>
-              El responsable del tratamiento de los datos recabados en este sitio web es <strong>Avenix</strong>. Puedes contactar con nuestro delegado de privacidad en: <strong>contacto@avenix.dev</strong>.
+              El responsable del tratamiento de los datos recabados en este sitio web es <strong>Axyon</strong>. Puedes contactar con nuestro delegado de privacidad en: <strong>contacto@avenix.dev</strong>.
             </p>
           </section>
 
@@ -36,7 +36,7 @@ export default function PrivacidadPage() {
             <p>Tratamos los datos facilitados por los usuarios con las siguientes finalidades:</p>
             <ul className="list-disc pl-5 space-y-1 text-slate-400">
               <li>Gestión de solicitudes de presupuesto, contratación y emisión de facturas oficiales.</li>
-              <li>Creación y mantenimiento de cuentas de usuario en el panel de control <em>Avenix Control</em>.</li>
+              <li>Creación y mantenimiento de cuentas de usuario en el panel de control <em>Axyon Control</em>.</li>
               <li>Ejecución técnica y entrega de los servicios de desarrollo web y bots de Discord.</li>
               <li>Atención de tickets de soporte e incidencias técnicas.</li>
             </ul>

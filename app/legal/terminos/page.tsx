@@ -25,7 +25,7 @@ export default function TerminosPage() {
               1. Aceptación de los términos
             </h2>
             <p>
-              La contratación de cualquier servicio o producto (incluyendo bots de Discord, webs, hosting o suscripciones) a través de Avenix implica la aceptación íntegra de las presentes condiciones contractuales.
+              La contratación de cualquier servicio o producto (incluyendo bots de Discord, webs, hosting o suscripciones) a través de Axyon implica la aceptación íntegra de las presentes condiciones contractuales.
             </p>
           </section>
 
@@ -52,7 +52,7 @@ export default function TerminosPage() {
               4. Suscripciones y cancelaciones
             </h2>
             <p>
-              Las suscripciones mensuales de hosting o bots se renuevan de forma recurrente al término de cada periodo mensual a través de Stripe. El cliente puede cancelar la renovación en cualquier momento antes de la fecha de corte desde su panel de facturación en Avenix Control, manteniendo el servicio activo hasta el fin del ciclo ya abonado.
+              Las suscripciones mensuales de hosting o bots se renuevan de forma recurrente al término de cada periodo mensual a través de Stripe. El cliente puede cancelar la renovación en cualquier momento antes de la fecha de corte desde su panel de facturación en Axyon Control, manteniendo el servicio activo hasta el fin del ciclo ya abonado.
             </p>
           </section>
 

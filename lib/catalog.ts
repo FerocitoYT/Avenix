@@ -40,7 +40,7 @@ export const OFFICIAL_CATALOG: ProductDefinition[] = [
       "Soporte para bases de datos PostgreSQL o Redis",
       "Despliegue y configuración en tus propios servidores o en nuestro Cloud",
     ],
-    badge: "Especialidad Avenix",
+    badge: "Especialidad Axyon",
     isAvailable: true,
     isFeatured: true,
     prices: [
@@ -67,18 +67,18 @@ export const OFFICIAL_CATALOG: ProductDefinition[] = [
     ],
   },
 
-  // 2. Suscripciones Bot Saas (Avenix Bot Starter, Pro, Business)
+  // 2. Suscripciones Bot Saas (Axyon Bot Starter, Pro, Business)
   {
     id: "prod-bot-subscription",
     slug: "suscripcion-bot",
-    name: "Avenix Bot Multiuso (Suscripción)",
+    name: "Axyon Bot Multiuso (Suscripción)",
     tagline: "El bot todo-en-uno definitivo para tu servidor.",
     description:
       "Automatiza y gestiona tu comunidad sin complicaciones técnicas. Incluye módulos de moderación activa, tickets de soporte personalizables, logs de auditoría y copias de seguridad continuas.",
     category: "DISCORD_BOT",
     features: [
       "99.9% de uptime garantizado en infraestructura dedicada",
-      "Panel de control Avenix Control intuitivo",
+      "Panel de control Axyon Control intuitivo",
       "Logs en tiempo real y métricas del servidor",
       "Soporte prioritario 24/7",
     ],

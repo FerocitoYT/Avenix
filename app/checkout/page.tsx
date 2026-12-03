@@ -64,7 +64,7 @@ function CheckoutContent() {
   const plans = [
     {
       id: "price-bot-monthly",
-      name: "Avenix Bot Mensual",
+      name: "Axyon Bot Mensual",
       priceCents: 900, // 9,00 €
       intervalLabel: "/ mes",
       description: "Flexibilidad mes a mes. Cancela cuando quieras sin permanencia.",
@@ -73,7 +73,7 @@ function CheckoutContent() {
     },
     {
       id: "price-bot-annual",
-      name: "Avenix Bot Anual",
+      name: "Axyon Bot Anual",
       priceCents: 7000, // 70,00 €
       intervalLabel: "/ año",
       description: "Equivalente a solo ~5,83 €/mes. Soporte prioritario VIP continuo.",
@@ -415,7 +415,7 @@ function CheckoutContent() {
                   Resumen del Pedido
                 </h3>
                 <span className="text-[11px] text-blue-400 font-semibold">
-                  Avenix Cloud
+                  Axyon Cloud
                 </span>
               </div>
 
@@ -440,7 +440,7 @@ function CheckoutContent() {
                 </div>
                 <div className="flex items-center gap-2">
                   <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-                  <span>Acceso inmediato a Avenix Control (/dashboard/bots)</span>
+                  <span>Acceso inmediato a Axyon Control (/dashboard/bots)</span>
                 </div>
                 <div className="flex items-center gap-2">
                   <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
@@ -474,7 +474,7 @@ function CheckoutContent() {
               <div className="p-4 rounded-2xl bg-[#0B1220] border border-slate-800/80 text-[11px] text-slate-400 space-y-1">
                 <div className="flex items-center gap-1.5 text-slate-200 font-semibold mb-1">
                   <ShieldCheck className="w-4 h-4 text-blue-400" />
-                  <span>Garantía Oficial Avenix</span>
+                  <span>Garantía Oficial Axyon</span>
                 </div>
                 <p>
                   Servidor operativo de forma inmediata tras el pago. Sin permanencias en planes mensuales. Facturación transparente y soporte técnico dedicado.

@@ -124,7 +124,7 @@ export default function SetupAdminPage() {
                     required
                     value={form.name}
                     onChange={(e) => setForm({ ...form, name: e.target.value })}
-                    placeholder="Ej. Administrador Principal Avenix"
+                    placeholder="Ej. Administrador Principal Axyon"
                     className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-[#0B1220] border border-slate-800 text-white text-xs placeholder:text-slate-500 focus:outline-none focus:border-blue-500"
                   />
                   <User className="w-4 h-4 text-slate-500 absolute left-3.5 top-3" />

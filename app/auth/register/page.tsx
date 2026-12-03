@@ -192,7 +192,7 @@ export default function RegisterPage() {
         </div>
 
         <div className="mt-6 text-center text-xs text-slate-400">
-          {t("¿Ya tienes cuenta en Avenix?","Already have an Axyon account?")}{" "}
+          {t("¿Ya tienes cuenta en Axyon?","Already have an Axyon account?")}{" "}
           <Link href="/auth/login" className="text-blue-400 hover:underline font-semibold">
             {t("Iniciar sesión","Sign in")}
           </Link>

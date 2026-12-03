@@ -63,7 +63,7 @@ export default function LoginPage() {
         <div className="text-center mb-8">
           <AvenixLogo size="lg" className="justify-center" /><div className="mt-3"><LanguageSelector/></div>
           <h1 className="text-2xl font-bold text-white mt-6 font-display">
-            {t("Acceso a Avenix Control","Sign in to Axyon Control")}
+            {t("Acceso a Axyon Control","Sign in to Axyon Control")}
           </h1>
           <p className="text-xs text-slate-400 mt-1">
             {t("Plataforma de gestión de bots, servicios y facturación.","Manage your bots, services and billing.")}
@@ -133,7 +133,7 @@ export default function LoginPage() {
                 </>
               ) : (
                 <>
-                  <span>{t("Entrar a Avenix Control","Sign in to Axyon Control")}</span>
+                  <span>{t("Entrar a Axyon Control","Sign in to Axyon Control")}</span>
                   <ArrowRight className="w-4 h-4" />
                 </>
               )}
@@ -165,7 +165,7 @@ export default function LoginPage() {
         </div>
 
         <div className="mt-6 text-center text-xs text-slate-400">
-          {t("¿Aún no tienes cuenta en Avenix?","Don't have an Axyon account yet?")}{" "}
+          {t("¿Aún no tienes cuenta en Axyon?","Don't have an Axyon account yet?")}{" "}
           <Link href="/auth/register" className="text-blue-400 hover:underline font-semibold">
             Crear cuenta de cliente
           </Link>

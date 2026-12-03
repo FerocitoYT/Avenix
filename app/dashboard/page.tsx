@@ -49,7 +49,7 @@ export default function DashboardHomePage() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-slate-800">
         <div>
           <h1 className="text-2xl sm:text-3xl font-extrabold text-white font-display">
-            Avenix Control — Panel de Cliente
+            Axyon Control — Panel de Cliente
           </h1>
           <p className="text-xs text-slate-400 mt-1">
             Supervisa en tiempo real tus bots, servicios contratados, facturación y soporte.
@@ -190,7 +190,7 @@ export default function DashboardHomePage() {
                     <div>
                       <h4 className="text-xs font-bold text-white">{service.name}</h4>
                       <p className="text-[11px] text-slate-400">
-                        {service.node || "eu-node-01.avenix.dev"} • {service.planName || "Avenix Bot"}
+                        {service.node || "eu-node-01.avenix.dev"} • {service.planName || "Axyon Bot"}
                       </p>
                     </div>
                   </div>
@@ -228,7 +228,7 @@ export default function DashboardHomePage() {
                 <div>
                   <h4 className="text-sm font-bold text-white">No tienes ninguna instancia de bot activa</h4>
                   <p className="text-xs text-slate-400 max-w-md mx-auto mt-1">
-                    Activa tu Avenix Bot por <span className="text-blue-400 font-semibold">9 €/mes</span> o <span className="text-blue-400 font-semibold">70 €/año</span>, o solicita un bot personalizado para comenzar a supervisarlo en tiempo real.
+                    Activa tu Axyon Bot por <span className="text-blue-400 font-semibold">9 €/mes</span> o <span className="text-blue-400 font-semibold">70 €/año</span>, o solicita un bot personalizado para comenzar a supervisarlo en tiempo real.
                   </p>
                 </div>
                 <div className="flex items-center justify-center gap-3 pt-2">
@@ -236,7 +236,7 @@ export default function DashboardHomePage() {
                     href="/checkout?plan=price-bot-monthly"
                     className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold shadow-md shadow-blue-500/20 transition-all flex items-center gap-1.5"
                   >
-                    <span>Contratar Avenix Bot</span>
+                    <span>Contratar Axyon Bot</span>
                     <ArrowRight className="w-3.5 h-3.5" />
                   </Link>
                   <Link

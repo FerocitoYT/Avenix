@@ -25,13 +25,13 @@ export default function CookiesPage() {
               1. ¿Qué son las cookies?
             </h2>
             <p>
-              Una cookie es un pequeño archivo que se descarga en tu navegador web al acceder a determinadas páginas. Permiten a una web, entre otras cosas, recordar tu sesión activa y mantener la seguridad del panel Avenix Control.
+              Una cookie es un pequeño archivo que se descarga en tu navegador web al acceder a determinadas páginas. Permiten a una web, entre otras cosas, recordar tu sesión activa y mantener la seguridad del panel Axyon Control.
             </p>
           </section>
 
           <section className="space-y-2">
             <h2 className="text-lg font-bold text-white font-display">
-              2. Cookies utilizadas en Avenix
+              2. Cookies utilizadas en Axyon
             </h2>
             <p>
               En nuestra plataforma priorizamos la mínima recopilación de datos y la privacidad del usuario:
@@ -55,7 +55,7 @@ export default function CookiesPage() {
               3. Configuración y desactivación en el navegador
             </h2>
             <p>
-              Puedes permitir, bloquear o eliminar las cookies instaladas en tu equipo mediante la configuración de las opciones de tu navegador web (Chrome, Firefox, Safari, Edge). Ten en cuenta que si bloqueas las cookies técnicas esenciales, el acceso a tu área privada de cliente en Avenix Control no podrá funcionar.
+              Puedes permitir, bloquear o eliminar las cookies instaladas en tu equipo mediante la configuración de las opciones de tu navegador web (Chrome, Firefox, Safari, Edge). Ten en cuenta que si bloqueas las cookies técnicas esenciales, el acceso a tu área privada de cliente en Axyon Control no podrá funcionar.
             </p>
           </section>
         </div>

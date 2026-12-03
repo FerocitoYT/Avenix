@@ -90,7 +90,7 @@ function CheckoutSuccessContent() {
             href="/dashboard"
             className="text-xs font-semibold text-blue-400 hover:underline flex items-center gap-1"
           >
-            <span>Ir a Avenix Control</span>
+            <span>Ir a Axyon Control</span>
             <ArrowRight className="w-3.5 h-3.5" />
           </Link>
         </div>
