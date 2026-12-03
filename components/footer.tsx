@@ -118,7 +118,7 @@ export function Footer() {
                   href="/dashboard"
                   className="hover:text-blue-400 transition-colors"
                 >
-                  Avenix Control
+                  Axyon Control
                 </Link>
               </li>
               <li>

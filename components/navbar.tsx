@@ -66,8 +66,8 @@ export function Navbar() {
     { label: t("Servicios","Services"), href: "/servicios" },
     { label: t("Precios","Pricing"), href: "/precios" },
     { label: t("Proyectos","Projects"), href: "/proyectos" },
-    { label: t("Presupuesto","Get a quote"), href: "/presupuesto", highlight: true },
     { label: t("Contacto","Contact"), href: "/contacto" },
+    { label: t("Presupuesto","Get a quote"), href: "/presupuesto", highlight: true },
   ];
 
   return (
@@ -126,7 +126,7 @@ export function Navbar() {
                 className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold bg-gradient-to-r from-blue-600 to-blue-500 hover:from-blue-500 hover:to-blue-400 text-white shadow-md shadow-blue-500/20 transition-all hover:shadow-blue-500/30 hover:scale-[1.02]"
               >
                 <LayoutDashboard className="w-4 h-4" />
-                <span>Avenix Control</span>
+                <span>Axyon Control</span>
               </Link>
             </div>
           ) : (

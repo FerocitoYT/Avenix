@@ -130,7 +130,7 @@ export default function ContactoPage() {
               <p className="text-slate-300">
                 Para incidencias técnicas o soporte de tus bots contratados, utiliza el sistema de tickets dentro de{" "}
                 <Link href="/dashboard" className="text-blue-400 underline font-semibold">
-                  Avenix Control
+                  Axyon Control
                 </Link>{" "}
                 para obtener soporte prioritario inmediato.
               </p>
@@ -288,7 +288,7 @@ export default function ContactoPage() {
                       ) : (
                         <>
                           <Send className="w-4 h-4" />
-                          <span>Enviar mensaje a Avenix</span>
+                          <span>Enviar mensaje a Axyon</span>
                         </>
                       )}
                     </button>

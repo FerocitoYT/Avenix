@@ -72,7 +72,7 @@ export default function PresupuestoPage() {
       { id: "tickets_system", label: "Sistema de tickets con transcripción HTML" },
       { id: "database_storage", label: "Base de datos persistente (PostgreSQL / Redis)" },
       { id: "stripe_roles", label: "Asignación automática de roles tras pago" },
-      { id: "web_dashboard", label: "Panel web de administración Avenix Control" },
+      { id: "web_dashboard", label: "Panel web de administración Axyon Control" },
       { id: "moderation_auto", label: "Sistema anti-raid y automoderación inteligente" },
     ],
     desarrollo_web: [
@@ -86,7 +86,7 @@ export default function PresupuestoPage() {
     hosting_cloud: [
       { id: "docker_isolation", label: "Aislamiento por contenedor Docker" },
       { id: "auto_restart", label: "Reinicio automático 24/7 en caso de fallo" },
-      { id: "realtime_logs", label: "Consola de logs interactiva en Avenix Control" },
+      { id: "realtime_logs", label: "Consola de logs interactiva en Axyon Control" },
       { id: "backup_daily", label: "Copias de seguridad diarias en nodo externo" },
       { id: "anti_ddos", label: "Protección Anti-DDoS europea mitigada" },
     ],
@@ -529,7 +529,7 @@ export default function PresupuestoPage() {
                 <p className="font-semibold text-white mb-1">Próximos pasos:</p>
                 <p>1. Revisión técnica de requerimientos en menos de 24 horas laborables.</p>
                 <p>2. Envío de presupuesto formal cerrado con desglose de IVA.</p>
-                <p>3. En caso de aprobación, creación de pedido en tu panel Avenix Control.</p>
+                <p>3. En caso de aprobación, creación de pedido en tu panel Axyon Control.</p>
               </div>
 
               <div className="pt-4 flex flex-col sm:flex-row items-center justify-center gap-3">
@@ -543,7 +543,7 @@ export default function PresupuestoPage() {
                   href="/auth/register"
                   className="px-6 py-2.5 rounded-xl bg-slate-800 text-slate-300 hover:text-white border border-slate-700 text-xs font-semibold transition-all"
                 >
-                  Crear cuenta en Avenix Control
+                  Crear cuenta en Axyon Control
                 </Link>
               </div>
             </div>

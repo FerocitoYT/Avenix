@@ -52,7 +52,7 @@ export default async function ProjectsPage() {
             Portfolio de Proyectos
           </h1>
           <p className="mt-4 text-base sm:text-lg text-slate-300 max-w-2xl mx-auto">
-            Explora las plataformas web, bots e integraciones desarrolladas por el equipo de Avenix que cuentan con autorización pública.
+            Explora las plataformas web, bots e integraciones desarrolladas por el equipo de Axyon que cuentan con autorización pública.
           </p>
         </div>
       </section>
@@ -147,7 +147,7 @@ export default async function ProjectsPage() {
             </h3>
 
             <p className="text-slate-300 text-sm leading-relaxed">
-              En Avenix trabajamos bajo estrictos Acuerdos de Confidencialidad (NDA).
+              En Axyon trabajamos bajo estrictos Acuerdos de Confidencialidad (NDA).
               Únicamente exponemos públicamente proyectos que cuentan con el consentimiento expreso de sus propietarios.
             </p>
 

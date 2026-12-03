@@ -39,7 +39,7 @@ export default function ServicesPage() {
         "Sistema de tickets privado con transcript HTML descargable",
         "Integración de pagos con asignación automática de rangos mediante Stripe/PayPal",
         "Conexión con bases de datos PostgreSQL o Redis para persistencia inquebrantable",
-        "Panel web de administración opcional conectado a Avenix Control",
+        "Panel web de administración opcional conectado a Axyon Control",
       ],
       deliverables: [
         "Código fuente completo y documentado",
@@ -50,7 +50,7 @@ export default function ServicesPage() {
       faqs: [
         {
           q: "¿Puedo alojar el bot en mis propios servidores?",
-          a: "Sí. Te entregamos el código listo con variables de entorno y soporte para Docker. Si lo prefieres, también podemos alojarlo en nuestros servidores dedicados con Avenix Cloud.",
+          a: "Sí. Te entregamos el código listo con variables de entorno y soporte para Docker. Si lo prefieres, también podemos alojarlo en nuestros servidores dedicados con Axyon Cloud.",
         },
         {
           q: "¿Qué sucede si Discord actualiza su API?",
@@ -106,19 +106,19 @@ export default function ServicesPage() {
       features: [
         "Aislamiento total mediante contenedores Docker dedicados",
         "Monitorización activa de uso de memoria RAM, CPU y ping",
-        "Consola de logs en tiempo real accesible desde Avenix Control",
+        "Consola de logs en tiempo real accesible desde Axyon Control",
         "Reinicio automático inmediato en caso de interrupción del proceso",
         "Copias de seguridad diarias automatizadas en nodos secundarios",
         "Protección contra ataques volumétricos L4 y L7",
       ],
       deliverables: [
-        "Acceso directo a Avenix Control para reiniciar o apagar tus instancias",
+        "Acceso directo a Axyon Control para reiniciar o apagar tus instancias",
         "SLA de disponibilidad del 99.9%",
         "Soporte técnico prioritario en caso de incidencias",
       ],
       faqs: [
         {
-          q: "¿Dónde están situados los servidores de Avenix?",
+          q: "¿Dónde están situados los servidores de Axyon?",
           a: "Nuestros nodos residen en centros de datos Tier III en Frankfurt (Alemania) y Madrid (España), garantizando la latencia más baja posible para Europa y España.",
         },
         {
@@ -176,7 +176,7 @@ export default function ServicesPage() {
             Catálogo de Servicios
           </span>
           <h1 className="text-4xl sm:text-5xl lg:text-6xl font-extrabold text-white mt-4 font-display">
-            Servicios Tecnológicos Avenix
+            Servicios Tecnológicos Axyon
           </h1>
           <p className="mt-4 text-base sm:text-lg text-slate-300 max-w-2xl mx-auto">
             Soluciones integrales de software desarrolladas bajo especificaciones técnicas exigentes. 

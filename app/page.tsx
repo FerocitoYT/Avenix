@@ -51,7 +51,7 @@ export default function HomePage() {
     },
     {
       icon: Terminal,
-      title: "Panel Web Avenix Control",
+      title: "Panel Web Axyon Control",
       description:
         "Gestiona la configuración de tu bot, consulta logs en tiempo real, reinicia la instancia y ajusta colores de embeds desde tu navegador.",
     },
@@ -73,12 +73,12 @@ export default function HomePage() {
     {
       question: "¿Cómo se añade el bot a mi servidor de Discord?",
       answer:
-        "Tras completar la suscripción, recibirás un enlace de invitación oficial de Avenix Control para vincular el bot a tu servidor con los permisos necesarios en menos de un minuto.",
+        "Tras completar la suscripción, recibirás un enlace de invitación oficial de Axyon Control para vincular el bot a tu servidor con los permisos necesarios en menos de un minuto.",
     },
     {
       question: "¿Puedo personalizar el nombre, foto de perfil y colores del bot?",
       answer:
-        "Sí. A través del panel Avenix Control puedes personalizar los colores hexadecimales de los mensajes embeds, prefijos y textos de bienvenida para adaptarlos a la identidad de tu servidor.",
+        "Sí. A través del panel Axyon Control puedes personalizar los colores hexadecimales de los mensajes embeds, prefijos y textos de bienvenida para adaptarlos a la identidad de tu servidor.",
     },
     {
       question: "¿Qué diferencia hay entre el pago mensual de 9 € y el anual de 70 €?",
@@ -93,7 +93,7 @@ export default function HomePage() {
     {
       question: "¿Puedo cancelar la suscripción en cualquier momento?",
       answer:
-        "Sí. Puedes cancelar la renovación automática en cualquier momento desde tu panel de facturación de Stripe en Avenix Control sin penalizaciones.",
+        "Sí. Puedes cancelar la renovación automática en cualquier momento desde tu panel de facturación de Stripe en Axyon Control sin penalizaciones.",
     },
   ];
 
@@ -109,7 +109,7 @@ export default function HomePage() {
           {/* Badge */}
           <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-blue-500/10 border border-blue-500/25 text-blue-400 text-xs font-semibold uppercase tracking-wider mb-8 shadow-sm">
             <Bot className="w-4 h-4 text-blue-400 animate-pulse" />
-            <span>Avenix Bot Platform — Build beyond limits</span>
+            <span>Axyon Bot Platform — Build beyond limits</span>
           </div>
 
           {/* Main Title */}
@@ -144,7 +144,7 @@ export default function HomePage() {
               href="#tarifas"
               className="w-full sm:w-auto px-8 py-3.5 rounded-xl font-semibold text-white bg-blue-600 hover:bg-blue-500 shadow-lg shadow-blue-500/25 transition-all hover:scale-[1.02] flex items-center justify-center gap-2"
             >
-              <span>Contratar Avenix Bot</span>
+              <span>Contratar Axyon Bot</span>
               <ArrowRight className="w-4 h-4 text-blue-200" />
             </a>
 
@@ -153,7 +153,7 @@ export default function HomePage() {
               className="w-full sm:w-auto px-8 py-3.5 rounded-xl font-semibold text-slate-200 bg-slate-900/80 hover:bg-slate-800 border border-slate-700/80 hover:text-white transition-all flex items-center justify-center gap-2"
             >
               <Terminal className="w-4 h-4 text-blue-400" />
-              <span>Ver Avenix Control</span>
+              <span>Ver Axyon Control</span>
             </Link>
           </div>
 
@@ -262,7 +262,7 @@ export default function HomePage() {
             >
               <div>
                 <div className="flex items-center justify-between mb-2">
-                  <h3 className="text-xl font-bold text-white font-display">Avenix Bot Mensual</h3>
+                  <h3 className="text-xl font-bold text-white font-display">Axyon Bot Mensual</h3>
                   <span className="text-[10px] uppercase font-bold px-2.5 py-0.5 rounded-full bg-blue-500/10 text-blue-400 border border-blue-500/20">
                     Flexibilidad
                   </span>
@@ -291,7 +291,7 @@ export default function HomePage() {
                   </li>
                   <li className="flex items-center gap-2.5">
                     <Check className="w-4 h-4 text-blue-400 shrink-0" />
-                    <span>Acceso completo a Avenix Control</span>
+                    <span>Acceso completo a Axyon Control</span>
                   </li>
                   <li className="flex items-center gap-2.5">
                     <Check className="w-4 h-4 text-blue-400 shrink-0" />
@@ -323,7 +323,7 @@ export default function HomePage() {
 
               <div>
                 <div className="flex items-center justify-between mb-2">
-                  <h3 className="text-xl font-bold text-white font-display">Avenix Bot Anual</h3>
+                  <h3 className="text-xl font-bold text-white font-display">Axyon Bot Anual</h3>
                   <span className="text-[10px] uppercase font-bold px-2.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
                     Recomendado
                   </span>
@@ -384,7 +384,7 @@ export default function HomePage() {
               Todo lo que tu servidor necesita en un solo bot
             </h2>
             <p className="text-slate-400 mt-3 text-base">
-              Olvídate de tener 5 bots diferentes de procedencia dudosa. Avenix Bot unifica toda la gestión de tu comunidad.
+              Olvídate de tener 5 bots diferentes de procedencia dudosa. Axyon Bot unifica toda la gestión de tu comunidad.
             </p>
           </div>
 
@@ -420,7 +420,7 @@ export default function HomePage() {
               Preguntas Frecuentes
             </span>
             <h2 className="text-3xl sm:text-4xl font-extrabold text-white mt-4 font-display">
-              Dudas sobre Avenix Bot
+              Dudas sobre Axyon Bot
             </h2>
             <p className="text-slate-400 mt-2 text-sm">
               Todo lo que necesitas saber antes de contratar el bot para tu servidor.
@@ -457,7 +457,7 @@ export default function HomePage() {
             Lleva tu servidor de Discord al siguiente nivel
           </h2>
           <p className="mt-4 text-base sm:text-lg text-slate-300 max-w-xl mx-auto">
-            Únete a las comunidades que confían en Avenix para su moderación, soporte y automatización.
+            Únete a las comunidades que confían en Axyon para su moderación, soporte y automatización.
           </p>
 
           <div className="mt-8 flex flex-col sm:flex-row items-center justify-center gap-4">
