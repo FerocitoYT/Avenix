@@ -2,7 +2,7 @@ import {prisma} from "@/lib/prisma";
 import {decryptSecret} from "@/lib/crypto";
 import {z} from "zod";
 import {clockValues,validZone} from "@/lib/voice-clock";
-export const counterSchema=z.object({channelId:z.string().regex(/^\d{17,22}$/),template:z.string().trim().min(1).max(100),custom:z.string().max(40),enabled:z.boolean(),timezone:z.string().max(100).refine(validZone,"Zona horaria inválida").default("UTC"),hour12:z.boolean().default(false)});
+export const counterSchema=z.object({channelId:z.string().regex(/^\d{17,22}$/),template:z.string().trim().min(1).max(100),custom:z.string().max(40),enabled:z.boolean(),timezone:z.string().max(100).refine(validZone,"Zona horaria inválida").default("UTC"),hour12:z.boolean().default(false),roleId:z.string().regex(/^\d{17,22}$/).optional().or(z.literal(""))});
 export const countersSchema=z.array(counterSchema).max(10).refine(a=>new Set(a.map(x=>x.channelId)).size===a.length,"Canales duplicados");
 export type Counter=z.infer<typeof counterSchema>;
 export const counterKey=(id:string)=>"voice:counters:"+id;
@@ -18,7 +18,7 @@ export async function syncCounters(id:string,counters:Counter[]){
  for(const c of counters.filter(x=>x.enabled)){
  const channel=channels.find((x:{id:string;type:number})=>x.id===c.channelId&&x.type===2);
  if(!channel){results.push({channelId:c.channelId,status:"Canal de voz no encontrado"});continue;}
- const clock=clockValues(c.timezone,c.hour12); const dynamic:Record<string,string|number>={...values,...clock};
+ const clock=clockValues(c.timezone,c.hour12); const dynamic:Record<string,string|number>={...values,...clock,invoice:"N/D",rolemembers:"N/D",bots:"N/D"};
  const name=c.template.replace(/\{([a-z]+)\}/g,(match,key)=>key==="custom"?c.custom:String(dynamic[key]??match)).trim();
  if(!name||name.length>100){results.push({channelId:c.channelId,status:"Nombre inválido (1–100 caracteres)"});continue;}
  if(name===channel.name){results.push({channelId:c.channelId,status:"Sin cambios"});continue;}
