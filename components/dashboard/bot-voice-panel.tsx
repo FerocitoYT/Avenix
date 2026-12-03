@@ -1,5 +1,6 @@
 "use client";
 import {useEffect,useState} from "react";
+import {VoiceCountersPanel} from "./voice-counters-panel";
 type Config={enabled:boolean;triggerId:string;categoryId:string;name:string;userLimit:number;private:boolean};
 type Room={channelId:string;ownerId:string;name:string;createdAt:number;private:boolean;userLimit:number};
 const initial:Config={enabled:false,triggerId:"",categoryId:"",name:"Sala de {user}",userLimit:0,private:false};
@@ -12,6 +13,7 @@ export function BotVoicePanel({guildId}:{guildId:string}){
  useEffect(()=>{setLoaded(false);setConfig(initial);setRooms([]);void load(true).catch(e=>setNotice(e.message))},[url]);
  async function save(){setBusy(true);setNotice("");try{const r=await fetch(url,{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify(config)});const d=await r.json();if(!r.ok)throw Error(d.error||"No se pudo guardar");setNotice("Configuración guardada. Se aplicará a las nuevas salas.");}catch(e){setNotice(e instanceof Error?e.message:"Error")}finally{setBusy(false)}}
  return <div className="min-w-0 space-y-4">
+ <VoiceCountersPanel key={guildId} guildId={guildId}/>
  {notice&&<p role="status" className="break-words rounded-xl border border-slate-700 p-3">{notice}</p>}
  <section className={section}><h3 className="font-bold">Canales de voz temporales</h3><p className="text-sm text-slate-400">Crea primero un canal de voz en Discord y copia su ID. Cuando alguien entre, el bot creará su sala y lo moverá automáticamente.</p>
  <label className="flex items-center gap-3"><input type="checkbox" checked={config.enabled} onChange={e=>setConfig({...config,enabled:e.target.checked})}/>Activar creación automática</label>
