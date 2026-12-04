@@ -45,7 +45,7 @@ export async function creemLiveRequest(path:string,body?:Record<string,unknown>)
  return r.json();
 }
 export function trustedCreemUrl(value:string){
- const u=new URL(value);if(u.protocol!=="https:"||!(u.hostname==="creem.io"||u.hostname.endsWith(".creem.io"))||u.username||u.password)throw Error("CREEM_URL");return u.href;
+ const u=new URL(value);if(u.protocol!=="https:"||!(u.hostname==="pay.axyon.es"||u.hostname==="creem.io"||u.hostname.endsWith(".creem.io"))||u.username||u.password)throw Error("CREEM_URL");return u.href;
 }
 
 export async function inspectCreemProduct(plan:string){
