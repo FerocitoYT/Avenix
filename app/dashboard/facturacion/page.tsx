@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
+import {downloadInvoice} from "@/lib/download-invoice";
 import {
   CreditCard,
   FileText,
@@ -22,6 +23,9 @@ export default function FacturacionPage() {
 
   useEffect(() => { fetch("/api/customer/overview", { cache: "no-store" }).then(r => { if (!r.ok) throw new Error("Error"); return r.json(); }).then(d => { setSubscriptions(d.subscriptions || []); setInvoices(d.invoices || []); }).catch(() => console.error("No se pudo cargar la facturación")); }, []);
 
+  const [downloading,setDownloading]=useState<string|null>(null);
+  const [downloadError,setDownloadError]=useState("");
+  async function download(inv:any){setDownloading(inv.id);setDownloadError("");try{await downloadInvoice(inv.id,inv.invoiceNumber);}catch(e){setDownloadError(e instanceof Error?e.message:"Error de descarga");}finally{setDownloading(null);}}
   const [loadingPortal, setLoadingPortal] = useState(false);
 
   const handleOpenStripePortal = async () => {
@@ -130,6 +134,7 @@ export default function FacturacionPage() {
           <span className="text-xs text-slate-400">Impuestos según factura</span>
         </div>
 
+        {downloadError&&<p role="alert" className="rounded-xl border border-amber-700 bg-amber-950/30 p-3 text-sm text-amber-300">{downloadError}</p>}
         {invoices.length > 0 ? (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
@@ -165,11 +170,12 @@ export default function FacturacionPage() {
                     </td>
                     <td className="py-3.5 pr-2 text-right">
                       <button
-                        onClick={() => window.open("/api/customer/invoices/"+encodeURIComponent(inv.id),"_blank","noopener,noreferrer")}
+                        disabled={downloading!==null||!["Pagada","ISSUED","UNCOLLECTIBLE","Emitida","Impagada"].includes(inv.statusLabel)}
+                        onClick={() => void download(inv)}
                         className="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white transition-colors"
-                        title="Descargar PDF de Factura"
+                        title="Descargar PDF de Factura" aria-label="Descargar factura"
                       >
-                        <Download className="w-3.5 h-3.5" />
+                        {downloading===inv.id?<RotateCw className="w-3.5 h-3.5 animate-spin"/>:<Download className="w-3.5 h-3.5" />}
                       </button>
                     </td>
                   </tr>

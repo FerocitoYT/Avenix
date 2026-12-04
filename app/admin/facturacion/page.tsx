@@ -1,5 +1,6 @@
 "use client";
 
+import {downloadInvoice} from "@/lib/download-invoice";
 import React, { useState, useEffect } from "react";
 import {
   Receipt,
@@ -31,6 +32,9 @@ interface InvoiceRecord {
 export default function AdminFacturacionPage() {
   const [invoices, setInvoices] = useState<InvoiceRecord[]>([]);
   const [loading, setLoading] = useState(true);
+  const [downloading,setDownloading]=useState<string|null>(null);
+  const [downloadError,setDownloadError]=useState("");
+  async function download(inv:InvoiceRecord){setDownloading(inv.id);setDownloadError("");try{await downloadInvoice(inv.id,inv.invoiceNumber);}catch(e){setDownloadError(e instanceof Error?e.message:"Error de descarga");}finally{setDownloading(null);}}
   const [toast, setToast] = useState<string | null>(null);
 
   useEffect(() => {
@@ -64,6 +68,7 @@ export default function AdminFacturacionPage() {
         </div>
       </div>
 
+      {downloadError&&<p role="alert" className="rounded-xl border border-amber-700 bg-amber-950/30 p-3 text-sm text-amber-300">{downloadError}</p>}
       {toast && (
         <div className="p-3.5 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-xs flex items-center gap-2">
           <CheckCircle2 className="w-4 h-4 shrink-0" />
@@ -120,10 +125,10 @@ export default function AdminFacturacionPage() {
                       <div className="flex items-center justify-end gap-2">
                         
                         <button
-                          disabled={inv.status !== "PAID"}
-                          onClick={() => window.open("/api/customer/invoices/"+encodeURIComponent(inv.id),"_blank","noopener,noreferrer")}
+                          disabled={downloading!==null||!["PAID","ISSUED","UNCOLLECTIBLE"].includes(inv.status)}
+                          onClick={() => void download(inv)}
                           className="disabled:opacity-40 p-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-slate-300 hover:text-white border border-slate-800"
-                          title="Descargar PDF"
+                          title="Descargar PDF" aria-label="Descargar factura"
                         >
                           <Download className="w-3.5 h-3.5" />
                         </button>
