@@ -62,7 +62,7 @@ export default function RootLayout({
   const spanish=new Set(["ES","MX","AR","BO","CL","CO","CR","CU","DO","EC","SV","GQ","GT","HN","NI","PA","PY","PE","PR","UY","VE"]);
   const english=new Set(["US","GB","IE","AU","NZ","CA","JM","TT","BB","BS","BZ","GY","AG","DM","GD","KN","LC","VC"]);
   const preferred=(h.get("accept-language")||"").split(",").map(s=>{const [tag,...params]=s.trim().split(";");const q=params.find(p=>p.trim().startsWith("q="));return {lang:tag.toLowerCase().split("-")[0],q:q?Number(q.trim().slice(2)):1}}).filter(x=>x.q>0&&["es","en"].includes(x.lang)).sort((a,b)=>b.q-a.q)[0]?.lang;
-  const lang=saved==="es"||saved==="en"?saved:spanish.has(country)?"es":english.has(country)?"en":preferred==="es"?"es":"en";
+  const lang=saved==="es"||saved==="en"?saved:preferred==="es"||preferred==="en"?preferred:spanish.has(country)?"es":english.has(country)?"en":"en";
   return (
     <html lang={lang} className="dark">
       <body className="font-sans antialiased bg-[#0B1220] text-[#F8FAFC] min-h-screen selection:bg-blue-500/30 selection:text-white">

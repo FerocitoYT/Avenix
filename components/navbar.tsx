@@ -116,7 +116,7 @@ export function Navbar() {
                 <Link
                   href="/admin"
                   className="inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1.5 rounded-lg bg-indigo-500/15 text-indigo-300 border border-indigo-500/30 hover:bg-indigo-500/25 transition-all"
-                  title="Panel de Administración"
+                  title={t("Panel de Administración","Administration dashboard")}
                 >
                   <ShieldCheck className="w-3.5 h-3.5 text-indigo-400" />
                   Admin
@@ -162,7 +162,7 @@ export function Navbar() {
           aria-expanded={mobileMenuOpen}
           aria-controls="avenix-mobile-menu"
           className="relative z-[110] lg:hidden p-3 min-w-11 min-h-11 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800/60 focus:outline-none focus:ring-2 focus:ring-blue-500"
-          aria-label={mobileMenuOpen ? "Cerrar menú" : "Abrir menú"}
+          aria-label={mobileMenuOpen ? t("Cerrar menú","Close menu") : t("Abrir menú","Open menu")}
         >
           {mobileMenuOpen ? (
             <X className="w-6 h-6 text-blue-400" />
@@ -175,9 +175,9 @@ export function Navbar() {
       {/* Mobile drawer: fixed above page content, with a tappable backdrop */}
       {mobileMenuOpen && (
         <>
-        <button type="button" aria-label="Cerrar menú de navegación" onClick={() => setMobileMenuOpen(false)} className="fixed inset-0 top-[72px] z-[101] bg-black/60 lg:hidden" />
+        <button type="button" aria-label={t("Cerrar menú de navegación","Close navigation menu")} onClick={() => setMobileMenuOpen(false)} className="fixed inset-0 top-[72px] z-[101] bg-black/60 lg:hidden" />
         <div id="avenix-mobile-menu" className="fixed left-0 right-0 top-[72px] z-[102] max-h-[calc(100dvh-72px)] overflow-y-auto lg:hidden border-b border-blue-500/20 bg-[#0B1220] shadow-2xl px-4 pt-3 pb-6">
-          <nav aria-label="Navegación móvil" className="flex flex-col gap-1.5" onClick={(event) => { if ((event.target as HTMLElement).closest("a")) setMobileMenuOpen(false); }}>
+          <nav aria-label={t("Navegación móvil","Mobile navigation")} className="flex flex-col gap-1.5" onClick={(event) => { if ((event.target as HTMLElement).closest("a")) setMobileMenuOpen(false); }}>
             {navLinks.map((link) => {
               const isActive = pathname === link.href;
               return (
