@@ -27,7 +27,7 @@ function CheckoutContent() {
   const planParam = searchParams.get("plan") || "price-bot-monthly";
 
   const [selectedPlanId, setSelectedPlanId] = useState<string>(
-    planParam === "bot_anual_70" || planParam === "price-bot-annual"
+    planParam==="price-axyon-premium-monthly"?"price-axyon-premium-monthly":planParam === "bot_anual_70" || planParam === "price-bot-annual"
       ? "price-bot-annual"
       : "price-bot-monthly"
   );
@@ -41,7 +41,7 @@ function CheckoutContent() {
     acceptTerms: true,
   });
 
-  const [creem,setCreem]=useState<{configured:boolean;ready:boolean;monthly:boolean;annual:boolean}|null>(null);
+  const [creem,setCreem]=useState<{configured:boolean;ready:boolean;monthly:boolean;annual:boolean;premium:boolean}|null>(null);
   useEffect(()=>{fetch("/api/checkout/methods",{cache:"no-store"}).then(r=>r.ok?r.json():null).then(d=>{if(d?.creem)setCreem(d.creem);}).catch(()=>{});},[]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -64,6 +64,7 @@ function CheckoutContent() {
   }, []);
 
   const plans = [
+    ...(creem?.premium||planParam==="price-axyon-premium-monthly"?[{id:"price-axyon-premium-monthly",name:"Axyon Premium",priceCents:200,intervalLabel:"/ mes",description:"Bot oficial compartido. Un servidor, sin token propio.",badge:"Premium",badgeColor:"bg-indigo-500/10 text-indigo-300 border-indigo-500/20"}]:[]),
     {
       id: "price-bot-monthly",
       name: "Axyon Bot Mensual",
@@ -86,8 +87,10 @@ function CheckoutContent() {
 
   const currentPlan = plans.find((p) => p.id === selectedPlanId) || plans[0];
 
-  const creemAvailable=!!(creem?.ready&&(currentPlan.id==="price-bot-annual"?creem.annual:creem.monthly));
+  const creemAvailable=!!(creem?.ready&&(currentPlan.id==="price-axyon-premium-monthly"?creem.premium:currentPlan.id==="price-bot-annual"?creem.annual:creem.monthly));
   useEffect(()=>{if(!creemAvailable)setForm(prev=>prev.paymentMethod==="CREEM"?{...prev,paymentMethod:"STRIPE"}:prev);},[creemAvailable]);
+  const premium=currentPlan.id==="price-axyon-premium-monthly";
+  useEffect(()=>{if(premium&&creemAvailable)setForm(prev=>({...prev,paymentMethod:"CREEM"}));},[premium,creemAvailable]);
   const totalAmountCents = currentPlan.priceCents;
   const baseAmountCents = Math.round(totalAmountCents / 1.21);
   const vatAmountCents = totalAmountCents - baseAmountCents;
@@ -96,6 +99,7 @@ function CheckoutContent() {
     e.preventDefault();
     setError(null);
 
+    if(premium&&form.paymentMethod!=="CREEM"){setError("Premium requiere Creem.");return;}
     if(form.paymentMethod==="CREEM"&&!creemAvailable){setError("Creem todavía no está disponible para este plan.");return;}
     if (!form.acceptTerms) {
       setError("Debes aceptar las condiciones de contratación y la política de privacidad.");
@@ -317,7 +321,7 @@ function CheckoutContent() {
                       <input
                         type="radio"
                         name="paymentMethod"
-                        checked={form.paymentMethod === "STRIPE"}
+                        disabled={premium} checked={form.paymentMethod === "STRIPE"}
                         onChange={() => setForm({ ...form, paymentMethod: "STRIPE" })}
                         className="text-blue-600 focus:ring-0"
                       />
@@ -348,7 +352,7 @@ function CheckoutContent() {
                       <input
                         type="radio"
                         name="paymentMethod"
-                        checked={form.paymentMethod === "PAYPAL"}
+                        disabled={premium} checked={form.paymentMethod === "PAYPAL"}
                         onChange={() => setForm({ ...form, paymentMethod: "PAYPAL" })}
                         className="text-blue-600 focus:ring-0"
                       />

@@ -5,7 +5,7 @@ import { getCurrentUser } from "@/lib/auth";
 import { OFFICIAL_CATALOG } from "@/lib/catalog";
 import { stripe } from "@/lib/stripe";
 import {paypalSettings} from "@/lib/paypal-settings";
-import {creemLiveReady} from "@/lib/creem";
+import {creemLiveReady,premiumCreemReady} from "@/lib/creem";
 import {startCreemLiveCheckout} from "@/lib/creem-live";
 import {randomUUID} from "node:crypto";
 
@@ -85,7 +85,9 @@ export async function POST(req: Request) {
       }
     }
 
-    if(selectedProduct.isAvailable===false||selectedPrice.isAvailable===false)return NextResponse.json({error:"Este plan todavía no está disponible para contratar."},{status:409});
+    const premium=selectedPrice.id==="price-axyon-premium-monthly";
+    if(premium&&(validated.paymentMethod!=="CREEM"||!premiumCreemReady()))return NextResponse.json({error:"Premium todavía no disponible."},{status:409});
+    if(!premium&&(selectedProduct.isAvailable===false||selectedPrice.isAvailable===false))return NextResponse.json({error:"Este plan todavía no está disponible para contratar."},{status:409});
     const totalAmountCents = selectedPrice.priceCents;
     if(validated.paymentMethod==="CREEM"){if(!creemLiveReady())return NextResponse.json({error:"Creem todavía no está disponible."},{status:503});return NextResponse.json(await startCreemLiveCheckout(currentUser,selectedPrice.id,totalAmountCents));}
     const vatRate = selectedPrice.vatRatePercent || 21.0;

@@ -1,7 +1,7 @@
 import {createHmac,timingSafeEqual} from "node:crypto";
 export const creemMode=()=>process.env.CREEM_MODE==="live"?"live":"test";
 export function creemProduct(plan:string){
- return plan==="price-bot-monthly"?process.env.CREEM_PRODUCT_MONTHLY:plan==="price-bot-annual"?process.env.CREEM_PRODUCT_ANNUAL:undefined;
+ return plan==="price-bot-monthly"?process.env.CREEM_PRODUCT_MONTHLY:plan==="price-bot-annual"?process.env.CREEM_PRODUCT_ANNUAL:plan==="price-axyon-premium-monthly"?process.env.CREEM_PRODUCT_PREMIUM:undefined;
 }
 export function creemReady(){
  return process.env.CREEM_ENABLED==="true"&&creemMode()==="test"&&!!process.env.CREEM_API_KEY&&!!process.env.CREEM_WEBHOOK_SECRET;
@@ -39,7 +39,7 @@ export function creemLiveReady(){
  return process.env.CREEM_ENABLED==="true"&&creemMode()==="live"&&process.env.CREEM_LIVE_APPROVED==="true"&&!!process.env.CREEM_API_KEY&&!!process.env.CREEM_WEBHOOK_SECRET;
 }
 export async function creemLiveRequest(path:string,body?:Record<string,unknown>){
- if(!creemLiveReady())throw Error("CREEM_LIVE_DISABLED");
+ if(creemMode()!=="live"||!process.env.CREEM_API_KEY)throw Error("CREEM_LIVE_DISABLED");
  const r=await fetch("https://api.creem.io/v1/"+path,{method:body?"POST":"GET",headers:{"x-api-key":process.env.CREEM_API_KEY!,"Content-Type":"application/json"},...(body?{body:JSON.stringify(body)}:{}),signal:AbortSignal.timeout(12000),cache:"no-store"});
  if(!r.ok)throw Error("CREEM_API_FAILED");
  return r.json();
@@ -47,3 +47,14 @@ export async function creemLiveRequest(path:string,body?:Record<string,unknown>)
 export function trustedCreemUrl(value:string){
  const u=new URL(value);if(u.protocol!=="https:"||!(u.hostname==="creem.io"||u.hostname.endsWith(".creem.io"))||u.username||u.password)throw Error("CREEM_URL");return u.href;
 }
+
+export async function inspectCreemProduct(plan:string){
+ const productId=creemProduct(plan);
+ const amount=plan==="price-bot-monthly"?900:plan==="price-bot-annual"?7000:plan==="price-axyon-premium-monthly"?200:0;
+ if(!productId||!/^prod_[A-Za-z0-9]+$/.test(productId)||!amount)return {ok:false,reason:"PRODUCT_NOT_CONFIGURED"};
+ try{const p=await creemLiveRequest("products?product_id="+encodeURIComponent(productId));
+ const ok=p.id===productId&&p.mode==="live"&&p.price===amount&&p.currency==="EUR"&&p.tax_mode==="inclusive"&&p.billing_type==="recurring"&&p.billing_period===(plan==="price-bot-annual"?"every-year":"every-month")&&p.status==="active";
+ return {ok,reason:ok?"OK":"PRODUCT_MISMATCH",price:p.price,currency:p.currency,taxMode:p.tax_mode,period:p.billing_period,status:p.status};
+ }catch{return {ok:false,reason:"API_FAILED"};}
+}
+export const premiumCreemReady=()=>creemLiveReady()&&process.env.AXYON_SHARED_PREMIUM_ENABLED==="true"&&!!process.env.AXYON_OFFICIAL_BOT_TOKEN&&!!creemProduct("price-axyon-premium-monthly");

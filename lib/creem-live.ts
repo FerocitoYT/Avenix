@@ -1,14 +1,14 @@
 import {prisma} from "@/lib/prisma";
-import {creemLiveRequest,creemProduct,trustedCreemUrl} from "@/lib/creem";
+import {creemLiveRequest,creemProduct,trustedCreemUrl,inspectCreemProduct,creemLiveReady,premiumCreemReady} from "@/lib/creem";
 import {randomUUID,createHash} from "node:crypto";
 const hash=(v:string)=>createHash("sha256").update(v).digest("hex");
 const id=(v:any,prefix:string):string=>{const s=typeof v==="string"?v:v?.id;return typeof s==="string"&&s.startsWith(prefix)&&/^[A-Za-z0-9_]{5,100}$/.test(s)?s:"";};
-const amountFor=(plan:string)=>plan==="price-bot-monthly"?900:plan==="price-bot-annual"?7000:0;
+const amountFor=(plan:string)=>plan==="price-bot-monthly"?900:plan==="price-bot-annual"?7000:plan==="price-axyon-premium-monthly"?200:0;
 export async function startCreemLiveCheckout(user:{id:string;email:string},plan:string,amount:number){
+ if(!creemLiveReady()||(plan==="price-axyon-premium-monthly"&&!premiumCreemReady()))throw Error("CREEM_DISABLED");
  const productId=creemProduct(plan);
  if(!productId||!id(productId,"prod_")||amount!==amountFor(plan)||!amount)throw Error("INVALID_PLAN");
- const product=await creemLiveRequest("products?product_id="+encodeURIComponent(productId));
- if(product.id!==productId||product.mode!=="live"||product.price!==amount||product.currency!=="EUR"||product.tax_mode!=="inclusive"||product.billing_type!=="recurring"||product.billing_period!==(plan==="price-bot-monthly"?"every-month":"every-year"))throw Error("PRODUCT_MISMATCH");
+ const product=await inspectCreemProduct(plan);if(!product.ok)throw Error(product.reason);
  const order=await prisma.$transaction(async tx=>{
  const order=await tx.order.create({data:{orderNumber:"AVX-C-"+randomUUID(),userId:user.id,status:"PENDING",totalAmountCents:amount,currency:"EUR",notes:"Creem merchant of record"}});
  await tx.setting.create({data:{key:"creem:live:order:"+order.id,category:"PAYMENTS",isPublic:false,value:JSON.stringify({userId:user.id,productId,plan,amount})}});
@@ -65,12 +65,13 @@ export async function processCreemLiveEvent(e:any){
  if(order.status!=="PENDING"||await tx.service.findFirst({where:{orderId:order.id}}))throw Error("ORDER_ALREADY_USED");
  const user=await tx.user.findFirst({where:{id:next.userId,isActive:true}});if(!user)throw Error("ACCOUNT_INACTIVE");
  if(end<=Date.now()||next.review||next.lastEventAt>eventAt)throw Error("STALE_PAYMENT");
- const annual=next.plan==="price-bot-annual",name=annual?"Axyon Bot Anual":"Axyon Bot Mensual";
+ const annual=next.plan==="price-bot-annual",premium=next.plan==="price-axyon-premium-monthly",name=premium?"Axyon Premium":annual?"Axyon Bot Anual":"Axyon Bot Mensual";
  const service=await tx.service.create({data:{userId:next.userId,orderId:order.id,name,serviceType:"DISCORD_BOT",status:"ACTIVE",planName:name,renewalDate:new Date(end),monthlyCostCents:next.amount}});
- const bot=await tx.botInstance.create({data:{serviceId:service.id,name,status:"STOPPED"}});
+ const bot=await tx.botInstance.create({data:{serviceId:service.id,name,status:"STOPPED",...(premium?{botClientId:"1574356743125729351"}:{})}});
  await tx.botConfiguration.create({data:{botInstanceId:bot.id,prefix:"!",embedColorHex:"#3B82F6",modulesEnabled:["moderation","tickets","utility"]}});
  const sub=await tx.subscription.create({data:{userId:next.userId,serviceId:service.id,planName:name,amountCents:next.amount,currency:"EUR",interval:annual?"YEAR":"MONTH",status:"ACTIVE",currentPeriodStart:new Date(start),currentPeriodEnd:new Date(end)}});
  next.localSubscriptionId=sub.id;next.serviceId=service.id;
+ if(premium)await tx.setting.create({data:{key:"axyon:premium:seat:"+sub.id,category:"BOT_PREMIUM_SEAT",isPublic:false,value:JSON.stringify({userId:next.userId,botId:bot.id,subscriptionId:sub.id,serviceId:service.id})}});
  await tx.setting.create({data:{key:"creem:local:"+sub.id,category:"PAYMENTS",isPublic:false,value:remoteId}});
  await tx.order.update({where:{id:order.id},data:{status:"COMPLETED"}});
  }else if(!next.review&&eventAt>=Number(next.lastEventAt||0)&&end>=Number(next.periodEnd||0)){
@@ -84,10 +85,21 @@ export async function processCreemLiveEvent(e:any){
  }
  }else if(financial||eventAt>=Number(next.lastEventAt||0)){
  if(financial){next.review=true;next.state="REVIEW";if(next.localSubscriptionId)await tx.subscription.updateMany({where:{id:next.localSubscriptionId,userId:next.userId},data:{status:"PAST_DUE"}});}
- else if(kind==="subscription.canceled"){next.state="CANCELED";if(next.localSubscriptionId)await tx.subscription.updateMany({where:{id:next.localSubscriptionId,userId:next.userId},data:{cancelAtPeriodEnd:true}});}
- else if(kind==="subscription.expired"||kind==="subscription.paused"){next.state=kind;if(next.localSubscriptionId)await tx.subscription.updateMany({where:{id:next.localSubscriptionId,userId:next.userId},data:{status:"PAST_DUE"}});}
- if(financial||["subscription.canceled","subscription.expired","subscription.paused"].includes(kind))next.lastEventAt=Math.max(eventAt,Number(next.lastEventAt||0));
+ else if(kind==="subscription.canceled"||kind==="subscription.scheduled_cancel"){next.state="CANCELED";if(next.localSubscriptionId)await tx.subscription.updateMany({where:{id:next.localSubscriptionId,userId:next.userId},data:{cancelAtPeriodEnd:true}});}
+ else if(kind==="subscription.expired"||kind==="subscription.paused"||kind==="subscription.unpaid"||kind==="subscription.past_due"){next.state=kind;if(next.localSubscriptionId)await tx.subscription.updateMany({where:{id:next.localSubscriptionId,userId:next.userId},data:{status:"PAST_DUE"}});}
+ if(financial||["subscription.canceled","subscription.scheduled_cancel","subscription.expired","subscription.paused","subscription.unpaid","subscription.past_due"].includes(kind))next.lastEventAt=Math.max(eventAt,Number(next.lastEventAt||0));
  }
+ if(next.localSubscriptionId&&next.plan==="price-axyon-premium-monthly"){
+ const seat=await tx.setting.findUnique({where:{key:"axyon:premium:seat:"+next.localSubscriptionId}});
+ if(seat&&!seat.isPublic&&seat.category==="BOT_PREMIUM_SEAT"){
+ const s=JSON.parse(seat.value);if(s.guildId){
+ const grantKey="axyon:shared:grant:"+s.guildId;const grant=await tx.setting.findUnique({where:{key:grantKey}});
+ if(!grant||grant.isPublic||grant.category!=="BOT_SHARED_GRANT")throw Error("GRANT_MISSING");
+ const g=JSON.parse(grant.value);if(g.botId!==s.botId||g.userId!==next.userId||g.plan!=="PREMIUM")throw Error("GRANT_MISMATCH");
+ const local=await tx.subscription.findUnique({where:{id:next.localSubscriptionId}});
+ const active=local?.status==="ACTIVE"&&local.currentPeriodEnd>new Date();
+ await tx.setting.update({where:{key:grantKey},data:{value:JSON.stringify({...g,status:active?"ACTIVE":"SUSPENDED",expiresAt:local?.currentPeriodEnd.getTime()||g.expiresAt})}});
+ }}}
  await tx.setting.upsert({where:{key},create:{key,category:"CREEM_LIVE_SUBSCRIPTION",isPublic:false,value:JSON.stringify(next)},update:{value:JSON.stringify(next)}});
  await tx.setting.create({data:{key:eventKey,category:"CREEM_LIVE_EVENT",isPublic:false,value:JSON.stringify({kind,remoteId,at:eventAt})}});
  });
