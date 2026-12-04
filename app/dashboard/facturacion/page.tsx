@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
+import {useLanguage} from "@/components/language-provider";
 import {downloadInvoice} from "@/lib/download-invoice";
 import {
   CreditCard,
@@ -18,6 +19,10 @@ import {
 import { formatCurrency, formatDate } from "@/lib/utils";
 
 export default function FacturacionPage() {
+  const {t,lang}=useLanguage();
+  const [cancelBusy,setCancelBusy]=useState<string|null>(null);
+  const [cancelError,setCancelError]=useState("");
+  async function cancelSubscription(id:string){setCancelBusy(id);setCancelError("");try{const r=await fetch("/api/stripe/cancel",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({subscriptionId:id,locale:lang})});const d=await r.json();if(!r.ok||!d.url){setCancelError(d.error==="NO_STRIPE"?t("Esta suscripción no está vinculada a Stripe. Contacta con soporte para cancelarla.","This subscription is not linked to Stripe. Contact support to cancel it."):t("No se pudo abrir la cancelación. Inténtalo de nuevo o contacta con soporte.","Could not open cancellation. Try again or contact support."));return;}window.location.assign(d.url);}catch{setCancelError(t("Error de conexión. Contacta con soporte si persiste.","Connection error. Contact support if it persists."));}finally{setCancelBusy(null);}}
   const [invoices, setInvoices] = useState<any[]>([]);
   const [subscriptions, setSubscriptions] = useState<any[]>([]);
 
@@ -76,6 +81,7 @@ export default function FacturacionPage() {
           <span>Suscripciones Recurrentes Activas</span>
         </h2>
 
+        {cancelError&&<p role="alert" className="text-sm text-red-300">{cancelError}</p>}
         {subscriptions.length > 0 ? (
           <div className="space-y-3">
             {subscriptions.map((sub) => (
@@ -102,10 +108,11 @@ export default function FacturacionPage() {
                   </span>
 
                   <button
-                    onClick={handleOpenStripePortal}
+                    onClick={()=>void cancelSubscription(sub.id)}
+                    disabled={cancelBusy!==null||!sub.isActive||sub.cancelAtPeriodEnd}
                     className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-white text-xs font-semibold border border-slate-700"
                   >
-                    Cancelar o Modificar
+                    {cancelBusy===sub.id?t("Abriendo…","Opening…"):sub.cancelAtPeriodEnd?t("Cancelación programada","Cancellation scheduled"):t("Cancelar suscripción","Cancel subscription")}
                   </button>
                 </div>
               </div>

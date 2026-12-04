@@ -116,6 +116,12 @@ export async function POST(req: Request) {
         break;
       }
 
+      case "customer.subscription.updated": {
+        const id=event.data.object.id;
+        const remote=await stripe.subscriptions.retrieve(id);
+        await prisma.subscription.updateMany({where:{stripeSubscriptionId:id},data:{cancelAtPeriodEnd:remote.cancel_at_period_end}});
+        break;
+      }
       case "customer.subscription.deleted": {
         const subscription = event.data.object;
         // Manage cancellation
