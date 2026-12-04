@@ -1,0 +1,5 @@
+# Creem rollout
+Phase 1: administrator-only sandbox checkout. No real Order, Invoice, Subscription or Service creation. Existing gateways unchanged.
+Configure CREEM_MODE=test, CREEM_ENABLED=true, CREEM_API_KEY, CREEM_WEBHOOK_SECRET, CREEM_PRODUCT_MONTHLY, CREEM_PRODUCT_ANNUAL. Products must be recurring EUR 9/month and EUR 70/year; verify tax-inclusive pricing in dashboard. Register https://www.axyon.es/api/webhooks/creem in test mode.
+POST /api/admin/creem with {"plan":"price-bot-monthly"} or annual; GET shows readiness. Test checkout success currently returns to checkout success route without a real order; replace with dedicated sandbox receipt before live release.
+Release blockers: merchant approval, signed live events, atomic entitlement provisioning and unique provider mapping, verified payment amounts and tax handling, subscription renewals/cancellation/refund/dispute reconciliation, customer portal, retention discounts, invoice ownership (Creem is merchant of record), separate test/live secrets and tests. Do not copy Stripe subscriptions or issue duplicate invoices. Keep existing gateway renewals until customers explicitly migrate.

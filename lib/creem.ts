@@ -1,0 +1,22 @@
+import {createHmac,timingSafeEqual} from "node:crypto";
+export const creemMode=()=>process.env.CREEM_MODE==="live"?"live":"test";
+export function creemProduct(plan:string){
+ return plan==="price-bot-monthly"?process.env.CREEM_PRODUCT_MONTHLY:plan==="price-bot-annual"?process.env.CREEM_PRODUCT_ANNUAL:undefined;
+}
+export function creemReady(){
+ return process.env.CREEM_ENABLED==="true"&&creemMode()==="test"&&!!process.env.CREEM_API_KEY&&!!process.env.CREEM_WEBHOOK_SECRET;
+}
+// Initial rollout intentionally test-only. Live fulfillment is a separate release gate.
+export async function createCreemCheckout(input:{productId:string;orderId:string;orderNumber:string;userId:string;email:string}){
+ if(!creemReady()||!/^prod_[A-Za-z0-9]+$/.test(input.productId))throw Error("CREEM_NOT_READY");
+ const res=await fetch("https://test-api.creem.io/v1/checkouts",{method:"POST",headers:{"x-api-key":process.env.CREEM_API_KEY!,"Content-Type":"application/json"},body:JSON.stringify({product_id:input.productId,request_id:input.orderId,units:1,customer:{email:input.email},success_url:"https://www.axyon.es/checkout/success?gateway=creem&order="+encodeURIComponent(input.orderNumber),metadata:{orderId:input.orderId,userId:input.userId}}),signal:AbortSignal.timeout(12000),cache:"no-store"});
+ if(!res.ok)throw Error("CREEM_CHECKOUT_FAILED");
+ const data=await res.json();const url=new URL(data.checkout_url);
+ if(url.protocol!=="https:"||!["checkout.creem.io","test-checkout.creem.io"].includes(url.hostname)||url.username||url.password||data.mode!=="test"||typeof data.id!=="string")throw Error("CREEM_RESPONSE_INVALID");
+ return {id:data.id,url:url.href};
+}
+export function verifyCreemSignature(raw:string,signature:string|null){
+ const secret=process.env.CREEM_WEBHOOK_SECRET;
+ if(!secret||!signature||! /^[a-fA-F0-9]{64}$/.test(signature))return false;
+ return timingSafeEqual(createHmac("sha256",secret).update(raw).digest(),Buffer.from(signature,"hex"));
+}
