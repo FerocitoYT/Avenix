@@ -45,11 +45,13 @@ export async function GET() {
   const guildMap = new Map(guilds.map(g => [g.id,g]));
   const sharedRows=await prisma.setting.findMany({where:{key:{in:guildIds.map(sharedGrantKey)},category:"BOT_SHARED_GRANT",isPublic:false}});
   const shared=new Map(sharedRows.flatMap(row=>{const g=parseSharedGrant(row.value);return g&&g.userId===user.id?[[g.botId,g] as const]:[]}));
+  const seats=await prisma.setting.findMany({where:{key:{in:services.flatMap(s=>s.subscriptions.map(sub=>"axyon:premium:seat:"+sub.id))},category:"BOT_PREMIUM_SEAT",isPublic:false}});
+  const premium=new Set(seats.flatMap(r=>{try{const v=JSON.parse(r.value);return v.userId===user.id?[v.botId]:[];}catch{return [];}}));
   const health = new Map<string,TokenHealth>();
-  await Promise.all(services.filter(s=>s.botInstance&&!shared.has(s.botInstance.id)&&s.subscriptions.some(active)).map(async s=>{const b=s.botInstance!;health.set(b.id,await checkToken(b.configuration?.tokenSecretRef,b.botClientId));}));
+  await Promise.all(services.filter(s=>s.botInstance&&!shared.has(s.botInstance.id)&&!premium.has(s.botInstance.id)&&s.subscriptions.some(active)).map(async s=>{const b=s.botInstance!;health.set(b.id,await checkToken(b.configuration?.tokenSecretRef,b.botClientId));}));
   return NextResponse.json({success:true,services:services.map(s=>({
     id:s.id,name:s.name,planName:s.planName,
-    sharedPlan:s.botInstance?shared.get(s.botInstance.id)?.plan??null:null,
+    sharedPlan:s.botInstance?shared.get(s.botInstance.id)?.plan??(premium.has(s.botInstance.id)?"PREMIUM":null):null,
     subscriptionActive:s.botInstance&&shared.has(s.botInstance.id)?grantActive(shared.get(s.botInstance.id)!):s.subscriptions.some(active),
     expiresAt:s.subscriptions.filter(active).sort((a,b)=>b.currentPeriodEnd.getTime()-a.currentPeriodEnd.getTime())[0]?.currentPeriodEnd ?? null,
     bot:s.botInstance?{
@@ -62,7 +64,7 @@ export async function GET() {
       serverLimit:1+s.botInstance.additionalGuildSlots,
       oauthConfigured:!!s.botInstance.configuration?.oauthClientSecretRef,
       tokenHealth:health.get(s.botInstance.id)??null,
-      tokenConfigured:shared.has(s.botInstance.id)||!!s.botInstance.configuration?.tokenSecretRef
+      tokenConfigured:premium.has(s.botInstance.id)||shared.has(s.botInstance.id)||!!s.botInstance.configuration?.tokenSecretRef
     }:null
   }))});
 }
@@ -78,6 +80,7 @@ export async function POST(req:Request) {
     where:{id:serviceId,userId:user.id,serviceType:"DISCORD_BOT"},
     include:{subscriptions:true,botInstance:{include:{configuration:true}}}
   });
+  if(applicationId==="1574356743125729351"||service?.botInstance?.botClientId==="1574356743125729351")return NextResponse.json({error:"Credenciales gestionadas por Axyon"},{status:403});
   if(!service) return NextResponse.json({error:"Servicio no encontrado"},{status:404});
   if(service.botInstance?.guildId&&await prisma.setting.findUnique({where:{key:sharedGrantKey(service.botInstance.guildId)}}))return NextResponse.json({error:"El bot oficial tiene credenciales gestionadas por Axyon."},{status:403});
   if(!service.subscriptions.some(active)) return NextResponse.json({error:"Suscripción no vigente"},{status:403});

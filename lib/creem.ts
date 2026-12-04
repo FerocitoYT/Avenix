@@ -53,7 +53,7 @@ export async function inspectCreemProduct(plan:string){
  const amount=plan==="price-bot-monthly"?900:plan==="price-bot-annual"?7000:plan==="price-axyon-premium-monthly"?200:0;
  if(!productId||!/^prod_[A-Za-z0-9]+$/.test(productId)||!amount)return {ok:false,reason:"PRODUCT_NOT_CONFIGURED"};
  try{const p=await creemLiveRequest("products?product_id="+encodeURIComponent(productId));
- const ok=p.id===productId&&p.mode==="live"&&p.price===amount&&p.currency==="EUR"&&p.tax_mode==="inclusive"&&p.billing_type==="recurring"&&p.billing_period===(plan==="price-bot-annual"?"every-year":"every-month")&&p.status==="active";
+ const ok=p.id===productId&&["prod","live"].includes(p.mode)&&p.price===amount&&p.currency==="EUR"&&p.tax_mode==="inclusive"&&p.billing_type==="recurring"&&p.billing_period===(plan==="price-bot-annual"?"every-year":"every-month")&&p.status==="active";
  return {ok,reason:ok?"OK":"PRODUCT_MISMATCH",price:p.price,currency:p.currency,taxMode:p.tax_mode,period:p.billing_period,status:p.status};
  }catch{return {ok:false,reason:"API_FAILED"};}
 }

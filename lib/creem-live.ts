@@ -15,7 +15,7 @@ export async function startCreemLiveCheckout(user:{id:string;email:string},plan:
  return order;
  });
  const checkout=await creemLiveRequest("checkouts",{product_id:productId,request_id:order.id,units:1,customer:{email:user.email},success_url:"https://www.axyon.es/checkout/success?gateway=creem&order="+encodeURIComponent(order.orderNumber),metadata:{orderId:order.id,userId:user.id}});
- if(checkout.mode!=="live"||!id(checkout,"ch_"))throw Error("CHECKOUT_MISMATCH");
+ if(!["prod","live"].includes(checkout.mode)||!id(checkout,"ch_"))throw Error("CHECKOUT_MISMATCH");
  const url=trustedCreemUrl(checkout.checkout_url);
  await prisma.setting.update({where:{key:"creem:live:order:"+order.id},data:{value:JSON.stringify({userId:user.id,productId,plan,amount,checkoutId:checkout.id})}});
  return {success:true,orderNumber:order.orderNumber,redirectUrl:url};
@@ -35,7 +35,7 @@ export async function processCreemLiveEvent(e:any){
  const row=await prisma.setting.findUnique({where:{key:"creem:live:order:"+orderId}});
  if(!row||row.isPublic||row.category!=="PAYMENTS")throw Error("UNBOUND_ORDER");
  const v=JSON.parse(row.value);
- if(v.checkoutId!==o.id||o.metadata?.orderId!==orderId||o.metadata?.userId!==v.userId||id(o.product,"prod_")!==v.productId||o.order?.status!=="paid"||o.order?.currency!=="EUR"||id(o.order.product,"prod_")!==v.productId||(o.order.amount_paid??o.order.amount)!==v.amount||v.amount!==amountFor(v.plan)||!id(o.customer,"cust_"))throw Error("CHECKOUT_MISMATCH");
+ if(v.checkoutId!==o.id||o.metadata?.orderId!==orderId||o.metadata?.userId!==v.userId||id(o.product,"prod_")!==v.productId||o.order?.status!=="paid"||o.order?.currency!=="EUR"||id(o.order.product,"prod_")!==v.productId||o.order.amount_paid!==v.amount||v.amount!==amountFor(v.plan)||!id(o.customer,"cust_"))throw Error("CHECKOUT_MISMATCH");
  binding={...v,orderId,remoteId,customerId:id(o.customer,"cust_")};
  }
  if(!binding){if(kind==="subscription.paid")throw Error("UNBOUND_SUBSCRIPTION");return;}
@@ -45,7 +45,7 @@ export async function processCreemLiveEvent(e:any){
  const txnId=id(o.last_transaction_id,"tran_");if(!txnId)throw Error("MISSING_TRANSACTION");
  payment=await creemLiveRequest("transactions?transaction_id="+encodeURIComponent(txnId));
  start=Date.parse(o.current_period_start_date);end=Date.parse(o.current_period_end_date);
- if(payment.id!==txnId||payment.mode!=="live"||payment.status!=="paid"||payment.currency!=="EUR"||payment.amount_paid!==binding.amount||id(payment.subscription,"sub_")!==remoteId||id(payment.customer,"cust_")!==binding.customerId||!Number.isFinite(start)||!Number.isFinite(end)||end<=start||Number(payment.period_start)!==start||Number(payment.period_end)!==end)throw Error("PAYMENT_MISMATCH");
+ if(payment.id!==txnId||!["prod","live"].includes(payment.mode)||payment.status!=="paid"||payment.currency!=="EUR"||payment.amount_paid!==binding.amount||id(payment.subscription,"sub_")!==remoteId||id(payment.customer,"cust_")!==binding.customerId||!Number.isFinite(start)||!Number.isFinite(end)||end<=start||Number(payment.period_start)!==start||Number(payment.period_end)!==end)throw Error("PAYMENT_MISMATCH");
  }
  const eventAt=Number(e.created_at)||Date.parse(e.created_at);if(!Number.isFinite(eventAt)||eventAt<=0)throw Error("INVALID_EVENT_TIME");
  await prisma.$transaction(async tx=>{

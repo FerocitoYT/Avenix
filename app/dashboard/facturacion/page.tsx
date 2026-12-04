@@ -24,6 +24,7 @@ export default function FacturacionPage() {
   const [cancelError,setCancelError]=useState("");
   const [paypalOffer,setPaypalOffer]=useState<{id:string;eligible:boolean;remaining:number}|null>(null);
   async function paypalAction(id:string,action:string){setCancelBusy(id);setCancelError("");try{const r=await fetch("/api/customer/paypal-retention",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({subscriptionId:id,action})});const d=await r.json();if(!r.ok)throw Error("FAILED");if(d.url){window.location.assign(d.url);return;}if(d.cancelled){setPaypalOffer(null);setSubscriptions(old=>old.map(s=>s.id===id?{...s,cancelAtPeriodEnd:true}:s));return;}setPaypalOffer({id,eligible:d.eligible,remaining:d.remaining});}catch{setCancelError(t("No se pudo gestionar este pago. Contacta con soporte.","Could not manage this payment. Contact support."));}finally{setCancelBusy(null);}}
+  async function creemPortal(id:string){setCancelBusy(id);setCancelError("");try{const r=await fetch("/api/customer/creem-portal",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({subscriptionId:id})});const d=await r.json();if(!r.ok||!d.url)throw Error();location.assign(d.url);}catch{setCancelError(t("No se pudo abrir el portal de Creem.","Could not open Creem portal."));}finally{setCancelBusy(null);}}
   async function cancelSubscription(id:string){setCancelBusy(id);setCancelError("");try{const r=await fetch("/api/stripe/cancel",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({subscriptionId:id,locale:lang})});const d=await r.json();if(!r.ok||!d.url){setCancelError(d.error==="NO_STRIPE"?t("Esta suscripción no está vinculada a Stripe. Contacta con soporte para cancelarla.","This subscription is not linked to Stripe. Contact support to cancel it."):t("No se pudo abrir la cancelación. Inténtalo de nuevo o contacta con soporte.","Could not open cancellation. Try again or contact support."));return;}window.location.assign(d.url);}catch{setCancelError(t("Error de conexión. Contacta con soporte si persiste.","Connection error. Contact support if it persists."));}finally{setCancelBusy(null);}}
   const [invoices, setInvoices] = useState<any[]>([]);
   const [subscriptions, setSubscriptions] = useState<any[]>([]);
@@ -111,11 +112,11 @@ export default function FacturacionPage() {
                   </span>
 
                   <button
-                    onClick={()=>void (sub.paymentGateway==="STRIPE"?cancelSubscription(sub.id):paypalAction(sub.id,"quote"))}
-                    disabled={cancelBusy!==null||!sub.isActive||sub.cancelAtPeriodEnd}
+                    onClick={()=>void (sub.paymentGateway==="CREEM"?creemPortal(sub.id):sub.paymentGateway==="STRIPE"?cancelSubscription(sub.id):paypalAction(sub.id,"quote"))}
+                    disabled={cancelBusy!==null||(sub.paymentGateway!=="CREEM"&&(!sub.isActive||sub.cancelAtPeriodEnd))}
                     className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-white text-xs font-semibold border border-slate-700"
                   >
-                    {cancelBusy===sub.id?t("Abriendo…","Opening…"):sub.cancelAtPeriodEnd?t("Cancelación programada","Cancellation scheduled"):t("Cancelar suscripción","Cancel subscription")}
+                    {cancelBusy===sub.id?t("Abriendo…","Opening…"):sub.paymentGateway==="CREEM"?t("Gestionar en Creem","Manage in Creem"):sub.cancelAtPeriodEnd?t("Cancelación programada","Cancellation scheduled"):t("Cancelar suscripción","Cancel subscription")}
                   </button>
                 </div>
               </div>

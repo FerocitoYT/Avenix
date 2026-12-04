@@ -15,10 +15,11 @@ export async function GET() {
    prisma.supportTicket.count({where:{userId:user.id,status:{in:["OPEN","IN_PROGRESS","WAITING_CLIENT"]}}}),
    prisma.notification.findMany({where:{userId:user.id},orderBy:{createdAt:"desc"},take:5})
   ]);
+  const creemRows=await prisma.setting.findMany({where:{key:{in:subscriptions.map(s=>"creem:local:"+s.id)},category:"PAYMENTS",isPublic:false},select:{key:true}});const creemIds=new Set(creemRows.map(r=>r.key.slice("creem:local:".length)));
   const activeSubscriptions=subscriptions.filter(s=>["ACTIVE","TRIALING"].includes(s.status)&&s.currentPeriodEnd>now);
   const activeIds=new Set(activeSubscriptions.map(s=>s.serviceId).filter(Boolean));
   return NextResponse.json({
-   subscriptions:subscriptions.map(s=>({id:s.id,paymentGateway:s.stripeSubscriptionId?"STRIPE":"OTHER",planName:s.planName,status:s.status,statusLabel:s.currentPeriodEnd<=now?"Caducada":s.status==="ACTIVE"?"Activa":s.status,renewalDate:s.currentPeriodEnd,amountCents:s.amountCents,interval:s.interval==="MONTH"?"mes":"año",cancelAtPeriodEnd:s.cancelAtPeriodEnd,isActive:activeSubscriptions.some(a=>a.id===s.id)})),
+   subscriptions:subscriptions.map(s=>({id:s.id,paymentGateway:creemIds.has(s.id)?"CREEM":s.stripeSubscriptionId?"STRIPE":"OTHER",planName:s.planName,status:s.status,statusLabel:s.currentPeriodEnd<=now?"Caducada":s.status==="ACTIVE"?"Activa":s.status,renewalDate:s.currentPeriodEnd,amountCents:s.amountCents,interval:s.interval==="MONTH"?"mes":"año",cancelAtPeriodEnd:s.cancelAtPeriodEnd,isActive:activeSubscriptions.some(a=>a.id===s.id)})),
    services:services.map(s=>{
     const relatedSubs=subscriptions.filter(sub=>sub.serviceId===s.id).sort((a,b)=>b.currentPeriodEnd.getTime()-a.currentPeriodEnd.getTime());
     const latestSub=relatedSubs[0]||null;
