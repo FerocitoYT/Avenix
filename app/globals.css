@@ -97,3 +97,114 @@ body {
 .bg-radial-glow {
   background: radial-gradient(circle at 50% 0%, rgba(59, 130, 246, 0.15) 0%, transparent 60%);
 }
+
+
+/* Shared visual system for every Bot Manager module. Scoped to the workspace;
+   Discord embed previews retain their own colors and native proportions. */
+.axyon-module-workspace {
+  --module-surface: #111827;
+  --module-border: #29364b;
+  --module-input: #0b1220;
+  --module-accent: #60a5fa;
+  accent-color: #2563eb;
+}
+.axyon-module-workspace :where(main) { max-width: 1600px; }
+.axyon-module-workspace :where(h1,h2,h3,h4) {
+  letter-spacing: -0.02em;
+  line-height: 1.35;
+}
+.axyon-module-workspace :where(label) {
+  font-size: .875rem;
+  font-weight: 500;
+  color: #cbd5e1;
+  line-height: 1.5;
+}
+.axyon-module-workspace :where(label:has(> input:not([type=checkbox],[type=radio],[type=color],[type=range],[type=hidden])),label:has(> select),label:has(> textarea)) {
+  display: block;
+  min-width: 0;
+}
+.axyon-module-workspace :where(label > input:not([type=checkbox],[type=radio],[type=color],[type=range],[type=hidden]),label > select,label > textarea) {
+  margin-top: .375rem;
+  max-width: 100%;
+}
+.axyon-module-workspace :where(input:not([type=checkbox],[type=radio],[type=color],[type=range],[type=hidden],[type=button],[type=submit]),select,textarea) {
+  color: #f1f5f9;
+  background-color: var(--module-input);
+  border: 1px solid var(--module-border);
+  border-radius: .75rem;
+  padding: .65rem .85rem;
+  font-size: .875rem;
+  line-height: 1.5;
+  min-width: 0;
+  max-width: 100%;
+  transition: border-color .15s, box-shadow .15s;
+}
+.axyon-module-workspace :where(input,textarea)::placeholder { color: #64748b; }
+.axyon-module-workspace :where(input,select,textarea):focus-visible {
+  outline: 2px solid #60a5fa;
+  outline-offset: 2px;
+}
+.axyon-module-workspace :where(input[type=checkbox],input[type=radio]) {
+  width: 1rem;
+  height: 1rem;
+  flex-shrink: 0;
+  margin: 0;
+  vertical-align: middle;
+}
+.axyon-module-workspace :where(label:has(> input[type=checkbox]),label:has(> input[type=radio])) {
+  display: flex;
+  align-items: flex-start;
+  gap: .65rem;
+}
+.axyon-module-workspace :where(label > input[type=checkbox],label > input[type=radio]) { margin-top: .2rem; }
+.axyon-module-workspace :where(button) { transition: background-color .15s, border-color .15s, color .15s, box-shadow .15s; }
+.axyon-module-workspace :where(button:focus-visible,a:focus-visible,summary:focus-visible) { outline: 2px solid #60a5fa; outline-offset: 3px; }
+.axyon-module-workspace :where(button:disabled) { cursor: not-allowed; }
+.axyon-module-workspace :where(button[class*="bg-blue-600"],button[class*="bg-indigo-600"],a[class*="bg-blue-600"]) {
+  border-radius: .75rem;
+  font-weight: 600;
+  box-shadow: 0 2px 6px #0002;
+}
+.axyon-module-workspace :where(section[class*="border-slate-800"],div[class*="border-slate-800"][class*="rounded-2xl"]) {
+  border-color: var(--module-border);
+}
+.axyon-module-workspace :where(section[class*="bg-slate-900"],section[class*="bg-[#111827]"]) {
+  background-color: var(--module-surface);
+}
+.axyon-module-workspace :where(table) { border-collapse: separate; border-spacing: 0; }
+.axyon-module-workspace :where(thead th) {
+  text-align: left;
+  font-size: .7rem;
+  font-weight: 600;
+  letter-spacing: .045em;
+  color: #94a3b8;
+  background: #0d1525;
+}
+.axyon-module-workspace :where(tbody tr:hover) { background: #ffffff04; }
+.axyon-module-workspace :where(th,td) { overflow-wrap: anywhere; }
+.axyon-module-workspace :where(details > summary) { cursor: pointer; }
+.axyon-module-workspace :where([role=alert]) { overflow-wrap: anywhere; }
+.axyon-module-workspace :where(img) { max-width: 100%; }
+.axyon-module-workspace :where(.axyon-settings-card) {
+  background: var(--module-surface);
+  border: 1px solid var(--module-border);
+  border-radius: 1rem;
+  padding: clamp(1rem, 2vw, 1.5rem);
+}
+.axyon-module-workspace :where(.axyon-section-heading) {
+  display: flex;
+  align-items: flex-start;
+  gap: .75rem;
+  margin-bottom: 1rem;
+  padding-bottom: .85rem;
+  border-bottom: 1px solid #29364b;
+}
+.axyon-module-workspace :where(.axyon-section-heading h3) { font-size: 1rem; font-weight: 650; color: #f8fafc; }
+.axyon-module-workspace :where(.axyon-section-heading p) { margin-top: .3rem; font-size: .8rem; line-height: 1.6; color: #94a3b8; }
+@media (max-width: 640px) {
+  .axyon-module-workspace :where(input:not([type=checkbox],[type=radio],[type=color],[type=range],[type=hidden]),select,textarea) { font-size: 16px; }
+  .axyon-module-workspace :where(button[class*="px-4"],button[class*="px-5"]) { min-height: 40px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .axyon-module-workspace :where(button,input,select,textarea) { transition: none; }
+}
