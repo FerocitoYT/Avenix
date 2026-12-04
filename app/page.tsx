@@ -1,4 +1,5 @@
 "use client";
+import {useLanguage} from "@/components/language-provider";
 
 import React, { useState } from "react";
 import Link from "next/link";
@@ -26,72 +27,62 @@ import {
 } from "lucide-react";
 
 export default function HomePage() {
+ const {t}=useLanguage();
   const [billingCycle, setBillingCycle] = useState<"MONTHLY" | "ANNUAL">("MONTHLY");
 
   const botFeatures = [
     {
       icon: ShieldCheck,
-      title: "Moderación & Sistema Anti-Raid",
-      description:
-        "Filtros de spam automáticos, detección de links maliciosos, protección contra entradas masivas (anti-raid) y registro de sanciones en base de datos.",
+      title:t("Moderación & Sistema Anti-Raid","Moderation & anti-raid system"),
+      description:t("Filtros de spam automáticos, detección de links maliciosos, protección contra entradas masivas (anti-raid) y registro de sanciones en base de datos.","Automatic spam filters, malicious link detection, raid protection and moderation records."),
     },
     {
       icon: Ticket,
-      title: "Sistema de Tickets Profesional",
-      description:
-        "Creación de canales de soporte privados con botones interactivos, asignación de moderadores y generación automática de transcripciones en HTML.",
+      title:t("Sistema de Tickets Profesional","Professional ticket system"),
+      description:t("Creación de canales de soporte privados con botones interactivos, asignación de moderadores y generación automática de transcripciones en HTML.","Create private support channels with interactive buttons, moderator assignments and automatic HTML transcripts."),
     },
     {
       icon: Zap,
-      title: "Verificación y Roles Automáticos",
-      description:
-        "Sistemas de bienvenida interactivos, botones de selección de roles por reacción y validación para evitar cuentas falsas o bots atacantes.",
+      title:t("Verificación y Roles Automáticos","Verification & automatic roles"),
+      description:t("Sistemas de bienvenida interactivos, botones de selección de roles por reacción y validación para evitar cuentas falsas o bots atacantes.","Interactive welcome systems, reaction-based role selection and verification to help prevent fake accounts and malicious bots."),
     },
     {
       icon: Terminal,
-      title: "Panel Web Axyon Control",
-      description:
-        "Gestiona la configuración de tu bot, consulta logs en tiempo real, reinicia la instancia y ajusta colores de embeds desde tu navegador.",
+      title:t("Panel Web Axyon Control","Axyon Control web dashboard"),
+      description:t("Gestiona la configuración de tu bot, consulta logs en tiempo real, reinicia la instancia y ajusta colores de embeds desde tu navegador.","Manage your bot settings, view real-time logs, restart the instance and customize embed colors from your browser."),
     },
     {
       icon: Server,
-      title: "Infraestructura Cloud Europea Dedicada",
-      description:
-        "Tu bot opera en contenedores aislados de alto rendimiento en Alemania y España con 99.9% de disponibilidad garantizada y protección Anti-DDoS.",
+      title:t("Infraestructura Cloud Europea Dedicada","Dedicated European cloud infrastructure"),
+      description:t("Tu bot opera en contenedores aislados de alto rendimiento en Alemania y España con 99.9% de disponibilidad garantizada y protección Anti-DDoS.","Your bot runs in isolated high-performance containers in Germany and Spain, with 99.9% guaranteed availability and DDoS protection."),
     },
     {
       icon: Headphones,
-      title: "Soporte Técnico Directo 24/7",
-      description:
-        "Atención técnica prioritaria por parte de desarrolladores especializados para resolver cualquier duda o configuración de tu servidor.",
+      title:t("Soporte Técnico Directo 24/7","Direct 24/7 technical support"),
+      description:t("Atención técnica prioritaria por parte de desarrolladores especializados para resolver cualquier duda o configuración de tu servidor.","Priority technical support from specialist developers to help with questions and server configuration."),
     },
   ];
 
   const botFaqs = [
     {
-      question: "¿Cómo se añade el bot a mi servidor de Discord?",
-      answer:
-        "Tras completar la suscripción, recibirás un enlace de invitación oficial de Axyon Control para vincular el bot a tu servidor con los permisos necesarios en menos de un minuto.",
+      question:t("¿Cómo se añade el bot a mi servidor de Discord?","How do I add the bot to my Discord server?"),
+      answer:t("Tras completar la suscripción, recibirás un enlace de invitación oficial de Axyon Control para vincular el bot a tu servidor con los permisos necesarios en menos de un minuto.","After subscribing, you will receive an official Axyon Control invitation link to connect the bot to your server with the necessary permissions in under a minute."),
     },
     {
-      question: "¿Puedo personalizar el nombre, foto de perfil y colores del bot?",
-      answer:
-        "Sí. A través del panel Axyon Control puedes personalizar los colores hexadecimales de los mensajes embeds, prefijos y textos de bienvenida para adaptarlos a la identidad de tu servidor.",
+      question:t("¿Puedo personalizar el nombre, foto de perfil y colores del bot?","Can I customize the bot's name, profile picture and colors?"),
+      answer:t("Sí. A través del panel Axyon Control puedes personalizar los colores hexadecimales de los mensajes embeds, prefijos y textos de bienvenida para adaptarlos a la identidad de tu servidor.","Yes. Axyon Control lets you customize embed colors, prefixes and welcome messages to match your server's identity."),
     },
     {
-      question: "¿Qué diferencia hay entre el pago mensual de 9 € y el anual de 70 €?",
-      answer:
-        "El plan mensual tiene un coste de 9,00 € al mes facturado periódicamente. El plan anual ofrece un descuento especial costando solo 70,00 € al año (equivalente a ~5,83 €/mes), lo que supone un ahorro directo de 38,00 € al año.",
+      question:t("¿Qué diferencia hay entre el pago mensual de 9 € y el anual de 70 €?","What is the difference between the €9 monthly and €70 annual plans?"),
+      answer:t("El plan mensual tiene un coste de 9,00 € al mes facturado periódicamente. El plan anual ofrece un descuento especial costando solo 70,00 € al año (equivalente a ~5,83 €/mes), lo que supone un ahorro directo de 38,00 € al año.","The monthly plan costs €9 per month. The annual plan costs €70 per year (about €5.83 per month), saving €38 annually."),
     },
     {
-      question: "¿Hay límite de miembros, canales o mensajes en mi servidor?",
-      answer:
-        "No. Tu bot cuenta con recursos garantizados en servidor y no tiene restricciones en el número de miembros de tu comunidad ni en el volumen de comandos ejecutados.",
+      question:t("¿Hay límite de miembros, canales o mensajes en mi servidor?","Is there a limit on server members, channels or messages?"),
+      answer:t("No. Tu bot cuenta con recursos garantizados en servidor y no tiene restricciones en el número de miembros de tu comunidad ni en el volumen de comandos ejecutados.","No. Your bot has guaranteed server resources and no restrictions on community member counts or command volume."),
     },
     {
-      question: "¿Puedo cancelar la suscripción en cualquier momento?",
-      answer:
-        "Sí. Puedes cancelar la renovación automática en cualquier momento desde tu panel de facturación de Stripe en Axyon Control sin penalizaciones.",
+      question:t("¿Puedo cancelar la suscripción en cualquier momento?","Can I cancel my subscription at any time?"),
+      answer:t("Sí. Puedes cancelar la renovación automática en cualquier momento desde tu panel de facturación de Stripe en Axyon Control sin penalizaciones.","Yes. You can cancel automatic renewal at any time through your Stripe billing dashboard in Axyon Control without penalties."),
     },
   ];
 
@@ -106,59 +97,59 @@ export default function HomePage() {
           <div className="grid items-center gap-12 lg:grid-cols-2 lg:gap-16">
             <div>
               <p className="inline-flex items-center gap-2 rounded-full border border-blue-400/25 bg-blue-500/10 px-4 py-2 text-xs font-semibold tracking-wider text-blue-300"><Sparkles className="h-4 w-4" /> AXYON · BUILD BEYOND LIMITS</p>
-              <h1 className="mt-7 max-w-2xl font-display text-4xl font-extrabold leading-tight tracking-tight text-white sm:text-6xl">Tu comunidad.<br/><span className="bg-gradient-to-r from-blue-400 to-indigo-300 bg-clip-text text-transparent">Todo bajo control.</span></h1>
-              <p className="mt-6 max-w-xl text-lg leading-relaxed text-slate-300">Potencia tu servidor de Discord con Axyon Bot. Automatiza tareas, protege a tus miembros y centraliza el soporte desde un único panel: Axyon Control.</p>
+              <h1 className="mt-7 max-w-2xl font-display text-4xl font-extrabold leading-tight tracking-tight text-white sm:text-6xl">{t("Tu comunidad.","Your community.")}<br/><span className="bg-gradient-to-r from-blue-400 to-indigo-300 bg-clip-text text-transparent">{t("Todo bajo control.","Everything under control.")}</span></h1>
+              <p className="mt-6 max-w-xl text-lg leading-relaxed text-slate-300">{t("Potencia tu servidor de Discord con Axyon Bot. Automatiza tareas, protege a tus miembros y centraliza el soporte desde un único panel: Axyon Control.","Power up your Discord server with Axyon Bot. Automate tasks, protect your members and centralize support in Axyon Control.")}</p>
               <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-                <a href="#tarifas" className="inline-flex items-center justify-center gap-2 rounded-xl bg-blue-600 px-6 py-4 font-semibold text-white shadow-lg shadow-blue-600/25 transition hover:bg-blue-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-300">Empezar desde 9 €/mes <ArrowRight className="h-5 w-5" /></a>
+                <a href="#tarifas" className="inline-flex items-center justify-center gap-2 rounded-xl bg-blue-600 px-6 py-4 font-semibold text-white shadow-lg shadow-blue-600/25 transition hover:bg-blue-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-300">{t("Empezar desde 9 €/mes","Get started from €9/month")} <ArrowRight className="h-5 w-5" /></a>
                 <Link href="/dashboard" className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-600 bg-slate-900/70 px-6 py-4 font-semibold text-white transition hover:border-blue-400"><Terminal className="h-5 w-5 text-blue-400" /> Axyon Control</Link>
               </div>
-              <p className="mt-5 text-sm text-slate-400">Plan anual por 70 € · Ahorra 38 € al año</p>
+              <p className="mt-5 text-sm text-slate-400">{t("Plan anual por 70 € · Ahorra 38 € al año","Annual plan for €70 · Save €38 per year")}</p>
             </div>
             <div className="relative rounded-3xl border border-blue-400/20 bg-[#111827] p-3 shadow-2xl shadow-blue-950/60 sm:p-5">
               <div className="flex items-center justify-between border-b border-slate-700/70 pb-4">
-                <div className="flex items-center gap-3"><div className="rounded-xl bg-blue-600/20 p-3 text-blue-300"><Bot className="h-6 w-6" /></div><div><p className="font-bold text-white">Axyon Control</p><p className="text-xs text-slate-400">Vista ilustrativa del panel</p></div></div>
+                <div className="flex items-center gap-3"><div className="rounded-xl bg-blue-600/20 p-3 text-blue-300"><Bot className="h-6 w-6" /></div><div><p className="font-bold text-white">Axyon Control</p><p className="text-xs text-slate-400">{t("Vista ilustrativa del panel","Illustrative dashboard preview")}</p></div></div>
                 <span className="rounded-full bg-blue-500/10 px-3 py-1 text-xs text-blue-300">Dashboard</span>
               </div>
               <div className="mt-5 grid grid-cols-2 gap-3">
                 {[
-                  { icon: ShieldCheck, title: "Protección", detail: "Moderación y anti-raid" },
-                  { icon: Ticket, title: "Soporte", detail: "Tickets y transcripciones" },
-                  { icon: Zap, title: "Automatización", detail: "Roles y bienvenida" },
-                  { icon: Activity, title: "Actividad", detail: "Registros y gestión" },
+                  { icon: ShieldCheck, title:t("Protección","Protection"), detail:t("Moderación y anti-raid","Moderation and raid protection") },
+                  { icon: Ticket, title:t("Soporte","Support"), detail:t("Tickets y transcripciones","Tickets and transcripts") },
+                  { icon: Zap, title:t("Automatización","Automation"), detail:t("Roles y bienvenida","Roles and welcome messages") },
+                  { icon: Activity, title:t("Actividad","Activity"), detail:t("Registros y gestión","Logs and management") },
                 ].map(({icon: Icon,title,detail}) => <div key={title} className="rounded-2xl border border-slate-700/70 bg-[#0B1220] p-4"><Icon className="mb-3 h-5 w-5 text-blue-400"/><p className="text-sm font-semibold text-white">{title}</p><p className="mt-1 text-xs leading-relaxed text-slate-400">{detail}</p></div>)}
               </div>
-              <div className="mt-4 flex items-center gap-3 rounded-xl border border-slate-700/70 bg-slate-800/40 p-4"><Sliders className="h-5 w-5 shrink-0 text-blue-400"/><p className="text-sm text-slate-300">Configura tu bot desde el navegador, sin complicaciones.</p></div>
+              <div className="mt-4 flex items-center gap-3 rounded-xl border border-slate-700/70 bg-slate-800/40 p-4"><Sliders className="h-5 w-5 shrink-0 text-blue-400"/><p className="text-sm text-slate-300">{t("Configura tu bot desde el navegador, sin complicaciones.","Configure your bot directly from your browser.")}</p></div>
             </div>
           </div>
           <div className="mt-14 grid grid-cols-2 gap-4 border-t border-slate-700/70 pt-8 lg:grid-cols-4">
-            {[{icon:Server,title:"Cloud europeo",detail:"Infraestructura dedicada"},{icon:Lock,title:"Sin publicidad",detail:"Una experiencia limpia"},{icon:Headphones,title:"Soporte técnico",detail:"Atención especializada"},{icon:Layers,title:"Todo integrado",detail:"Un único ecosistema"}].map(({icon:Icon,title,detail})=><div key={title} className="flex items-start gap-3"><Icon className="mt-1 h-5 w-5 shrink-0 text-blue-400"/><div><p className="text-sm font-semibold text-white">{title}</p><p className="mt-1 text-xs text-slate-400">{detail}</p></div></div>)}
+            {[{icon:Server,title:t("Cloud europeo","European cloud"),detail:t("Infraestructura dedicada","Dedicated infrastructure")},{icon:Lock,title:t("Sin publicidad","Ad-free"),detail:t("Una experiencia limpia","A clean experience")},{icon:Headphones,title:t("Soporte técnico","Technical support"),detail:t("Atención especializada","Specialist assistance")},{icon:Layers,title:t("Todo integrado","Fully integrated"),detail:t("Un único ecosistema","One ecosystem")}].map(({icon:Icon,title,detail})=><div key={title} className="flex items-start gap-3"><Icon className="mt-1 h-5 w-5 shrink-0 text-blue-400"/><div><p className="text-sm font-semibold text-white">{title}</p><p className="mt-1 text-xs text-slate-400">{detail}</p></div></div>)}
           </div>
         </div>
       </section>
       <section className="mx-auto max-w-7xl px-5 py-12 sm:px-8">
         <div className="grid gap-5 md:grid-cols-2">
-          <Link href="/servicios" className="group rounded-2xl border border-slate-800 bg-[#111827] p-7 transition hover:border-blue-500/60"><Cpu className="mb-4 h-7 w-7 text-blue-400"/><h2 className="text-xl font-bold text-white">Soluciones a medida</h2><p className="mt-2 text-sm leading-relaxed text-slate-400">Descubre los servicios de desarrollo y automatización de Axyon.</p><span className="mt-5 inline-flex items-center gap-2 text-sm font-semibold text-blue-300">Explorar servicios <ArrowRight className="h-4 w-4 transition group-hover:translate-x-1"/></span></Link>
-          <Link href="/presupuesto" className="group rounded-2xl border border-slate-800 bg-[#111827] p-7 transition hover:border-blue-500/60"><Users className="mb-4 h-7 w-7 text-blue-400"/><h2 className="text-xl font-bold text-white">¿Tienes un proyecto en mente?</h2><p className="mt-2 text-sm leading-relaxed text-slate-400">Cuéntanos qué necesitas y solicita un presupuesto personalizado.</p><span className="mt-5 inline-flex items-center gap-2 text-sm font-semibold text-blue-300">Solicitar presupuesto <ArrowRight className="h-4 w-4 transition group-hover:translate-x-1"/></span></Link>
+          <Link href="/servicios" className="group rounded-2xl border border-slate-800 bg-[#111827] p-7 transition hover:border-blue-500/60"><Cpu className="mb-4 h-7 w-7 text-blue-400"/><h2 className="text-xl font-bold text-white">{t("Soluciones a medida","Custom solutions")}</h2><p className="mt-2 text-sm leading-relaxed text-slate-400">{t("Descubre los servicios de desarrollo y automatización de Axyon.","Explore Axyon's development and automation services.")}</p><span className="mt-5 inline-flex items-center gap-2 text-sm font-semibold text-blue-300">{t("Explorar servicios","Explore services")} <ArrowRight className="h-4 w-4 transition group-hover:translate-x-1"/></span></Link>
+          <Link href="/presupuesto" className="group rounded-2xl border border-slate-800 bg-[#111827] p-7 transition hover:border-blue-500/60"><Users className="mb-4 h-7 w-7 text-blue-400"/><h2 className="text-xl font-bold text-white">{t("¿Tienes un proyecto en mente?","Have a project in mind?")}</h2><p className="mt-2 text-sm leading-relaxed text-slate-400">{t("Cuéntanos qué necesitas y solicita un presupuesto personalizado.","Tell us what you need and request a custom quote.")}</p><span className="mt-5 inline-flex items-center gap-2 text-sm font-semibold text-blue-300">{t("Solicitar presupuesto","Request a quote")} <ArrowRight className="h-4 w-4 transition group-hover:translate-x-1"/></span></Link>
         </div>
       </section>
 
-      <section aria-label="Información de facturación" className="mx-auto w-full max-w-5xl px-4 pb-8">
+      <section aria-label={t("Información de facturación","Billing information")} className="mx-auto w-full max-w-5xl px-4 pb-8">
         <div className="rounded-2xl border border-slate-700 bg-[#111827] p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="flex gap-3 items-start"><DollarSign className="w-5 h-5 text-blue-400 shrink-0 mt-1"/><div><h2 className="font-semibold text-white">Información de facturación y suscripciones</h2><p className="text-sm text-slate-400 mt-1">Consulta el historial de facturas disponibles y gestiona tus pagos y renovaciones desde tu área de cliente. Los precios y los impuestos aplicables se muestran antes de contratar.</p><Link href="/legal/terminos" className="text-xs text-blue-400 underline">Condiciones de contratación</Link></div></div>
-          <Link href="/dashboard/facturacion" className="shrink-0 text-center rounded-xl bg-slate-800 border border-slate-700 px-4 py-3 text-sm font-semibold text-white">Ver facturación</Link>
+          <div className="flex gap-3 items-start"><DollarSign className="w-5 h-5 text-blue-400 shrink-0 mt-1"/><div><h2 className="font-semibold text-white">{t("Información de facturación y suscripciones","Billing and subscription information")}</h2><p className="text-sm text-slate-400 mt-1">{t("Consulta el historial de facturas disponibles y gestiona tus pagos y renovaciones desde tu área de cliente. Los precios y los impuestos aplicables se muestran antes de contratar.","View available invoices and manage payments and renewals in your customer area. Prices and applicable taxes are shown before purchase.")}</p><Link href="/legal/terminos" className="text-xs text-blue-400 underline">{t("Condiciones de contratación","Purchase terms")}</Link></div></div>
+          <Link href="/dashboard/facturacion" className="shrink-0 text-center rounded-xl bg-slate-800 border border-slate-700 px-4 py-3 text-sm font-semibold text-white">{t("Ver facturación","View billing")}</Link>
         </div>
       </section>
       <section aria-labelledby="topgg-heading" className="mx-auto w-full max-w-5xl px-4 pb-8">
         <div className="flex flex-col items-center justify-between gap-6 rounded-2xl border border-slate-700 bg-[#111827] p-6 sm:flex-row sm:p-8">
           <div className="max-w-md">
-            <p className="mb-2 text-xs font-semibold uppercase tracking-widest text-blue-400">Axyon en Top.gg</p>
-            <h2 id="topgg-heading" className="text-xl font-bold text-white">Descubre y apoya al bot oficial</h2>
-            <p className="mt-2 text-sm leading-relaxed text-slate-400">Consulta nuestra ficha, estadísticas y valoraciones en Top.gg y apoya a la comunidad de Axyon con tu voto.</p>
-            <a href="https://top.gg/bot/1574356743125729351" target="_blank" rel="noopener noreferrer" className="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-blue-300 hover:text-blue-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-400">Ver Axyon en Top.gg <ArrowRight className="h-4 w-4"/></a>
+            <p className="mb-2 text-xs font-semibold uppercase tracking-widest text-blue-400">{t("Axyon en Top.gg","Axyon on Top.gg")}</p>
+            <h2 id="topgg-heading" className="text-xl font-bold text-white">{t("Descubre y apoya al bot oficial","Discover and support the official bot")}</h2>
+            <p className="mt-2 text-sm leading-relaxed text-slate-400">{t("Consulta nuestra ficha, estadísticas y valoraciones en Top.gg y apoya a la comunidad de Axyon con tu voto.","Explore our listing, statistics and reviews on Top.gg and support Axyon with your vote.")}</p>
+            <a href="https://top.gg/bot/1574356743125729351" target="_blank" rel="noopener noreferrer" className="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-blue-300 hover:text-blue-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-400">{t("Ver Axyon en Top.gg","View Axyon on Top.gg")} <ArrowRight className="h-4 w-4"/></a>
           </div>
-          <a href="https://top.gg/bot/1574356743125729351" target="_blank" rel="noopener noreferrer" aria-label="Abrir la ficha oficial de Axyon en Top.gg" className="block max-w-full shrink-0 rounded-xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-400">
+          <a href="https://top.gg/bot/1574356743125729351" target="_blank" rel="noopener noreferrer" aria-label={t("Abrir la ficha oficial de Axyon en Top.gg","Open Axyon's official Top.gg listing")} className="block max-w-full shrink-0 rounded-xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-400">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="https://top.gg/api/widget/1574356743125729351.svg" alt="Widget oficial de Axyon en Top.gg" loading="lazy" decoding="async" referrerPolicy="no-referrer" className="h-auto max-w-full rounded-xl"/>
+            <img src="https://top.gg/api/widget/1574356743125729351.svg" alt={t("Widget oficial de Axyon en Top.gg","Official Axyon Top.gg widget")} loading="lazy" decoding="async" referrerPolicy="no-referrer" className="h-auto max-w-full rounded-xl"/>
           </a>
         </div>
       </section>
@@ -167,13 +158,13 @@ export default function HomePage() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center max-w-3xl mx-auto mb-16">
             <span className="text-xs uppercase font-bold tracking-widest text-blue-400 bg-blue-500/10 border border-blue-500/20 px-3 py-1 rounded-full">
-              Características Incluidas
+              {t("Características Incluidas","Included features")}
             </span>
             <h2 className="text-3xl sm:text-4xl font-extrabold text-white mt-4 font-display">
-              Todo lo que tu servidor necesita en un solo bot
+              {t("Todo lo que tu servidor necesita en un solo bot","Everything your server needs in one bot")}
             </h2>
             <p className="text-slate-400 mt-3 text-base">
-              Centraliza la gestión de tu comunidad con las herramientas de Axyon Bot.
+              {t("Centraliza la gestión de tu comunidad con las herramientas de Axyon Bot.","Centralize community management with Axyon Bot tools.")}
             </p>
           </div>
 
@@ -206,13 +197,13 @@ export default function HomePage() {
         <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center max-w-2xl mx-auto mb-12">
             <span className="text-xs uppercase font-bold tracking-widest text-blue-400 bg-blue-500/10 border border-blue-500/20 px-3 py-1 rounded-full">
-              Tarifas Oficiales
+              {t("Tarifas Oficiales","Official pricing")}
             </span>
             <h2 className="text-3xl sm:text-4xl font-extrabold text-white mt-4 font-display">
-              Un precio simple, todo incluido
+              {t("Un precio simple, todo incluido","One simple price, everything included")}
             </h2>
             <p className="text-slate-400 mt-2 text-sm">
-              Sin funciones bloqueadas ni planes confusos. Todos los módulos y el panel web incluidos.
+              {t("Sin funciones bloqueadas ni planes confusos. Todos los módulos y el panel web incluidos.","No locked features or confusing plans. All modules and the web dashboard included.")}
             </p>
 
             {/* Billing Toggle (Mensual vs Anual) */}
@@ -225,7 +216,7 @@ export default function HomePage() {
                     : "text-slate-400 hover:text-white"
                 }`}
               >
-                Facturación Mensual
+                {t("Facturación Mensual","Monthly billing")}
               </button>
               <button
                 type="button" aria-pressed={billingCycle === "ANNUAL"} onClick={() => setBillingCycle("ANNUAL")}
@@ -235,9 +226,9 @@ export default function HomePage() {
                     : "text-slate-400 hover:text-white"
                 }`}
               >
-                <span>Facturación Anual</span>
+                <span>{t("Facturación Anual","Annual billing")}</span>
                 <span className="bg-emerald-500/20 text-emerald-400 text-[10px] px-2 py-0.5 rounded-full font-bold">
-                  Ahorra 38 €
+                  {t("Ahorra 38 €","Save €38")}
                 </span>
               </button>
             </div>
@@ -255,40 +246,40 @@ export default function HomePage() {
             >
               <div>
                 <div className="flex items-center justify-between mb-2">
-                  <h3 className="text-xl font-bold text-white font-display">Axyon Bot Mensual</h3>
+                  <h3 className="text-xl font-bold text-white font-display">{t("Axyon Bot Mensual","Axyon Bot Monthly")}</h3>
                   <span className="text-[10px] uppercase font-bold px-2.5 py-0.5 rounded-full bg-blue-500/10 text-blue-400 border border-blue-500/20">
-                    Flexibilidad
+                    {t("Flexibilidad","Flexibility")}
                   </span>
                 </div>
                 <p className="text-xs text-slate-400 mb-6">
-                  Ideal para probar todas las funciones o servidores con necesidades mensuales.
+                  {t("Ideal para probar todas las funciones o servidores con necesidades mensuales.","Ideal for trying all features or servers with monthly needs.")}
                 </p>
 
                 <div className="mb-6 flex items-baseline gap-1">
-                  <span className="text-5xl font-extrabold text-white font-display">9,00 €</span>
-                  <span className="text-xs text-slate-400">/ mes (21% IVA inc.)</span>
+                  <span className="text-5xl font-extrabold text-white font-display">{t("9,00 €","€9.00")}</span>
+                  <span className="text-xs text-slate-400">{t("/ mes (21% IVA inc.)","/ month (21% VAT incl.)")}</span>
                 </div>
 
                 <ul className="space-y-3 text-xs text-slate-300 mb-8 pt-4 border-t border-slate-800">
                   <li className="flex items-center gap-2.5">
                     <Check className="w-4 h-4 text-blue-400 shrink-0" />
-                    <span>Uptime garantizado del 99.9% en servidor europeo</span>
+                    <span>{t("Uptime garantizado del 99.9% en servidor europeo","99.9% guaranteed uptime on European servers")}</span>
                   </li>
                   <li className="flex items-center gap-2.5">
                     <Check className="w-4 h-4 text-blue-400 shrink-0" />
-                    <span>Módulo de tickets con transcripción HTML</span>
+                    <span>{t("Módulo de tickets con transcripción HTML","Ticket module with HTML transcripts")}</span>
                   </li>
                   <li className="flex items-center gap-2.5">
                     <Check className="w-4 h-4 text-blue-400 shrink-0" />
-                    <span>Moderación automática y filtros anti-raid</span>
+                    <span>{t("Moderación automática y filtros anti-raid","Automatic moderation and anti-raid filters")}</span>
                   </li>
                   <li className="flex items-center gap-2.5">
                     <Check className="w-4 h-4 text-blue-400 shrink-0" />
-                    <span>Acceso completo a Axyon Control</span>
+                    <span>{t("Acceso completo a Axyon Control","Full access to Axyon Control")}</span>
                   </li>
                   <li className="flex items-center gap-2.5">
                     <Check className="w-4 h-4 text-blue-400 shrink-0" />
-                    <span>Cancela en cualquier momento sin compromiso</span>
+                    <span>{t("Cancela en cualquier momento sin compromiso","Cancel anytime without commitment")}</span>
                   </li>
                 </ul>
               </div>
@@ -297,7 +288,7 @@ export default function HomePage() {
                 href="/checkout?plan=price-bot-monthly"
                 className="w-full text-center py-3.5 px-6 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold shadow-md shadow-blue-500/20 transition-all flex items-center justify-center gap-2"
               >
-                <span>Contratar por 9 € / mes</span>
+                <span>{t("Contratar por 9 € / mes","Subscribe for €9/month")}</span>
                 <ArrowRight className="w-4 h-4" />
               </Link>
             </div>
@@ -311,45 +302,45 @@ export default function HomePage() {
               }`}
             >
               <div className="absolute -top-3 right-6 px-3 py-1 rounded-full bg-gradient-to-r from-emerald-500 to-blue-600 text-white text-[10px] font-bold uppercase tracking-wider shadow-md">
-                Mejor Oferta (Ahorra 38 €)
+                {t("Mejor Oferta (Ahorra 38 €)","Best value (Save €38)")}
               </div>
 
               <div>
                 <div className="flex items-center justify-between mb-2">
-                  <h3 className="text-xl font-bold text-white font-display">Axyon Bot Anual</h3>
+                  <h3 className="text-xl font-bold text-white font-display">{t("Axyon Bot Anual","Axyon Bot Annual")}</h3>
                   <span className="text-[10px] uppercase font-bold px-2.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-                    Recomendado
+                    {t("Recomendado","Recommended")}
                   </span>
                 </div>
                 <p className="text-xs text-slate-400 mb-6">
-                  Pago único anual equivalente a tan solo ~5,83 € al mes con soporte prioritario continuo.
+                  {t("Pago único anual equivalente a tan solo ~5,83 € al mes con soporte prioritario continuo.","Annual payment equivalent to about €5.83 per month with ongoing priority support.")}
                 </p>
 
                 <div className="mb-6 flex items-baseline gap-1">
-                  <span className="text-5xl font-extrabold text-white font-display">70,00 €</span>
-                  <span className="text-xs text-slate-400">/ año (21% IVA inc.)</span>
+                  <span className="text-5xl font-extrabold text-white font-display">{t("70,00 €","€70.00")}</span>
+                  <span className="text-xs text-slate-400">{t("/ año (21% IVA inc.)","/ year (21% VAT incl.)")}</span>
                 </div>
 
                 <ul className="space-y-3 text-xs text-slate-300 mb-8 pt-4 border-t border-slate-800">
                   <li className="flex items-center gap-2.5">
                     <Check className="w-4 h-4 text-emerald-400 shrink-0" />
-                    <span>Todas las funciones del plan mensual</span>
+                    <span>{t("Todas las funciones del plan mensual","All monthly plan features")}</span>
                   </li>
                   <li className="flex items-center gap-2.5">
                     <Check className="w-4 h-4 text-emerald-400 shrink-0" />
-                    <span>Ahorro directo de más del 35% frente al pago mensual</span>
+                    <span>{t("Ahorro directo de más del 35% frente al pago mensual","Save over 35% compared with monthly billing")}</span>
                   </li>
                   <li className="flex items-center gap-2.5">
                     <Check className="w-4 h-4 text-emerald-400 shrink-0" />
-                    <span>Soporte técnico VIP con respuesta rápida</span>
+                    <span>{t("Soporte técnico VIP con respuesta rápida","VIP technical support with quick responses")}</span>
                   </li>
                   <li className="flex items-center gap-2.5">
                     <Check className="w-4 h-4 text-emerald-400 shrink-0" />
-                    <span>Copia de seguridad y persistencia anual garantizada</span>
+                    <span>{t("Copia de seguridad y persistencia anual garantizada","Guaranteed annual backup and persistence")}</span>
                   </li>
                   <li className="flex items-center gap-2.5">
                     <Check className="w-4 h-4 text-emerald-400 shrink-0" />
-                    <span>Factura oficial correlativa descargable en PDF</span>
+                    <span>{t("Factura oficial correlativa descargable en PDF","Downloadable official PDF invoice")}</span>
                   </li>
                 </ul>
               </div>
@@ -358,7 +349,7 @@ export default function HomePage() {
                 href="/checkout?plan=price-bot-annual"
                 className="w-full text-center py-3.5 px-6 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white text-xs font-semibold shadow-md shadow-blue-500/20 transition-all flex items-center justify-center gap-2 hover:scale-[1.01]"
               >
-                <span>Contratar por 70 € / año</span>
+                <span>{t("Contratar por 70 € / año","Subscribe for €70/year")}</span>
                 <ArrowRight className="w-4 h-4" />
               </Link>
             </div>
@@ -371,13 +362,13 @@ export default function HomePage() {
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center mb-16">
             <span className="text-xs uppercase font-bold tracking-widest text-blue-400 bg-blue-500/10 border border-blue-500/20 px-3 py-1 rounded-full">
-              Preguntas Frecuentes
+              {t("Preguntas Frecuentes","Frequently asked questions")}
             </span>
             <h2 className="text-3xl sm:text-4xl font-extrabold text-white mt-4 font-display">
-              Dudas sobre Axyon Bot
+              {t("Dudas sobre Axyon Bot","Questions about Axyon Bot")}
             </h2>
             <p className="text-slate-400 mt-2 text-sm">
-              Todo lo que necesitas saber antes de contratar el bot para tu servidor.
+              {t("Todo lo que necesitas saber antes de contratar el bot para tu servidor.","Everything you need to know before subscribing for your server.")}
             </p>
           </div>
 
@@ -408,10 +399,10 @@ export default function HomePage() {
 
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center relative z-10">
           <h2 className="text-3xl sm:text-5xl font-extrabold text-white tracking-tight font-display">
-            Lleva tu servidor de Discord al siguiente nivel
+            {t("Lleva tu servidor de Discord al siguiente nivel","Take your Discord server to the next level")}
           </h2>
           <p className="mt-4 text-base sm:text-lg text-slate-300 max-w-xl mx-auto">
-            Únete a las comunidades que confían en Axyon para su moderación, soporte y automatización.
+            {t("Únete a las comunidades que confían en Axyon para su moderación, soporte y automatización.","Join communities that trust Axyon for moderation, support and automation.")}
           </p>
 
           <div className="mt-8 flex flex-col sm:flex-row items-center justify-center gap-4">
@@ -419,7 +410,7 @@ export default function HomePage() {
               href="#tarifas"
               className="w-full sm:w-auto px-8 py-3.5 rounded-xl font-semibold text-white bg-blue-600 hover:bg-blue-500 shadow-lg shadow-blue-500/25 transition-all hover:scale-[1.02] flex items-center justify-center gap-2"
             >
-              <span>Empezar por 9 €/mes o 70 €/año</span>
+              <span>{t("Empezar por 9 €/mes o 70 €/año","Get started for €9/month or €70/year")}</span>
               <ArrowRight className="w-4 h-4" />
             </a>
 
@@ -427,7 +418,7 @@ export default function HomePage() {
               href="/contacto"
               className="w-full sm:w-auto px-8 py-3.5 rounded-xl font-semibold text-slate-300 bg-slate-900 border border-slate-800 hover:bg-slate-800 hover:text-white transition-all flex items-center justify-center gap-2"
             >
-              <span>Consultar con un desarrollador</span>
+              <span>{t("Consultar con un desarrollador","Talk to a developer")}</span>
             </Link>
           </div>
         </div>
