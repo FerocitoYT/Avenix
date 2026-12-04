@@ -115,9 +115,8 @@ function DashboardLayoutInner({
   const currentBot = currentBotId ? activeBots.find(bot => bot.id === currentBotId) : null;
 
   const navItems = [
-    { label: "Visión General", href: "/dashboard", icon: LayoutDashboard },
+    { label: "Mis servidores", href: "/dashboard/bots", icon: Bot },
     { label: "Mis Servicios", href: "/dashboard/servicios", icon: Layers },
-    { label: "Gestión de Bots", href: "/dashboard/bots", icon: Bot },
     { label: "Mis Pedidos", href: "/dashboard/pedidos", icon: Package },
     { label: "Facturación & Pagos", href: "/dashboard/facturacion", icon: CreditCard },
     { label: "Soporte & Tickets", href: "/dashboard/soporte", icon: LifeBuoy },

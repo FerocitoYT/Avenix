@@ -1,93 +1,15 @@
 "use client";
-import {RestartBotButton} from "@/components/dashboard/restart-bot-button";
-
-import { useEffect, useState } from "react";
+import {useEffect,useState} from "react";
 import Link from "next/link";
-import {BotTokenWarning} from "@/components/dashboard/bot-token-warning";
-import { orderedBotDashboardModules } from "@/lib/bot-dashboard-modules";
-import { Bot, AlertCircle, ArrowRight, Server, CreditCard, CheckCircle2 } from "lucide-react";
-
-type Service = {
-  id: string;
-  name: string;
-  planName: string;
-  subscriptionActive: boolean;
-  expiresAt: string | null;
-  bot: {
-    id: string;
-    guildId: string | null;
-    applicationId: string | null;
-    status: string;
-    observedStatus?: string;
-    tokenConfigured: boolean;
-    tokenHealth?:string|null;
-  } | null;
-};
-
-export default function BotsPage() {
-  const modules=orderedBotDashboardModules().filter(m=>m.key!=="overview");
-  const [services, setServices] = useState<Service[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
-
-  useEffect(() => {
-    let active = true;
-    fetch("/api/client/bot-config", { cache: "no-store" })
-      .then(async response => {
-        const data = await response.json();
-        if (!response.ok) throw new Error(data.error || "No se pudieron cargar tus bots");
-        if (active) setServices(data.services || []);
-      })
-      .catch(err => { if (active) setError(err instanceof Error ? err.message : "Error cargando bots"); })
-      .finally(() => { if (active) setLoading(false); });
-    return () => { active = false; };
-  }, []);
-
-  return <main className="mx-auto max-w-7xl p-4 md:p-10 text-white space-y-7">
-    <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-slate-800 pb-6">
-      <div>
-        <h1 className="text-3xl font-extrabold">Gestión de Bots</h1>
-        <p className="mt-2 text-sm text-slate-400">Selecciona una instancia para abrir su panel individual, configuraciones, integraciones y diagnóstico.</p>
-      </div>
-      <Link href="/#tarifas" className="rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold hover:bg-blue-500">Contratar otro bot</Link>
-    </div>
-
-    {error && <div className="rounded-xl border border-red-800 bg-red-950/30 p-4 text-sm text-red-300">{error}</div>}
-    {loading ? <div className="rounded-2xl border border-slate-800 bg-[#111827] p-8 text-sm text-slate-400">Cargando tus bots…</div> :
-    services.length === 0 ? <div className="rounded-2xl border border-slate-800 bg-[#111827] p-8 text-center space-y-3">
-      <div className="mx-auto w-12 h-12 rounded-2xl bg-blue-500/10 border border-blue-500/20 text-blue-400 flex items-center justify-center"><Bot className="w-6 h-6"/></div>
-      <h2 className="font-bold">No tienes servicios de bot</h2>
-      <p className="text-sm text-slate-400">Cuando contrates uno aparecerá aquí automáticamente.</p>
-    </div> :
-    <div className="grid xl:grid-cols-2 gap-5">
-      {services.map(service => {
-        const observed = service.bot?.observedStatus || service.bot?.status || "STOPPED";
-        return <article key={service.id} className="rounded-2xl border border-slate-800 bg-[#111827] p-6 space-y-5">
-          <div className="flex items-start justify-between gap-4">
-            <div className="flex items-start gap-3">
-              <div className="w-11 h-11 rounded-xl bg-blue-500/10 border border-blue-500/20 text-blue-400 flex items-center justify-center"><Bot className="w-5 h-5"/></div>
-              <div><h2 className="font-bold">{service.name}</h2><p className="mt-1 text-xs text-slate-400">{service.planName}</p></div>
-            </div>
-            <span className={`rounded-full border px-2.5 py-1 text-[10px] font-bold uppercase ${service.subscriptionActive ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-300" : "border-amber-500/30 bg-amber-500/10 text-amber-300"}`}>
-              {service.subscriptionActive ? "Suscripción activa" : "Suscripción vencida"}
-            </span>
-          </div>
-
-          {service.subscriptionActive&&service.bot&&<BotTokenWarning botId={service.bot.id} health={service.bot.tokenHealth}/>}
-          <div className="grid grid-cols-2 gap-3 text-xs">
-            <div className="rounded-xl border border-slate-800 bg-slate-950 p-3"><span className="text-slate-500 flex items-center gap-1.5"><Server className="w-3.5 h-3.5"/>Servidor</span><p className="mt-2 truncate text-slate-200">{service.bot?.guildId || "Sin configurar"}</p></div>
-            <div className="rounded-xl border border-slate-800 bg-slate-950 p-3"><span className="text-slate-500 flex items-center gap-1.5"><CreditCard className="w-3.5 h-3.5"/>Vigencia</span><p className="mt-2 text-slate-200">{service.expiresAt ? new Date(service.expiresAt).toLocaleDateString("es-ES") : "Finalizada"}</p></div>
-          </div>
-
-          <div className="flex items-center justify-between text-xs">
-            <span className="flex items-center gap-2 text-slate-400"><CheckCircle2 className="w-4 h-4"/>{observed === "RUNNING" ? "Conectado" : observed === "RESTARTING" ? "Iniciando" : observed === "ERROR" ? "Error de conexión" : "Detenido"}</span>
-            {service.subscriptionActive && service.bot ? <Link href={`/dashboard/bot/${service.bot.id}`} className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 font-semibold text-white hover:bg-blue-500">Abrir panel <ArrowRight className="w-4 h-4"/></Link>
-            : <span className="inline-flex items-center gap-2 rounded-xl border border-amber-800 bg-amber-950/30 px-4 py-2.5 text-amber-300"><AlertCircle className="w-4 h-4"/>Administración bloqueada</span>}
-          </div>
-          {service.subscriptionActive&&service.bot&&<RestartBotButton id={service.bot.id} disabled={!service.bot.tokenConfigured||observed==="RESTARTING"} onRequested={()=>setServices(prev=>prev.map(s=>s.id===service.id&&s.bot?{...s,bot:{...s.bot,status:"RESTARTING",observedStatus:"RESTARTING"}}:s))}/>}
-          {service.subscriptionActive&&service.bot&&<details className="rounded-xl border border-slate-700 p-3" open><summary className="cursor-pointer font-semibold text-sm">Todos los módulos ({modules.length})</summary><div className="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-2">{modules.map(m=><Link key={m.key} href={m.href(service.bot!.id,service.bot!.guildId)} className="min-w-0 rounded-lg border border-slate-800 bg-slate-950 p-3 hover:border-blue-500"><span className="block text-sm font-semibold break-words">{m.label}</span><span className="block text-xs text-slate-400 mt-1">{m.requiresGuild&&!service.bot!.guildId?"Requiere vincular servidor":m.description}</span></Link>)}</div></details>}
-        </article>;
-      })}
-    </div>}
-  </main>;
+import {AlertCircle,ArrowRight,BookOpen,Bot,ChevronRight,CreditCard,LifeBuoy,RefreshCw,Search,Server,Settings} from "lucide-react";
+type Service={id:string;name:string;planName:string;subscriptionActive:boolean;expiresAt:string|null;bot:{id:string;guildId:string|null;guildName?:string|null;guildIcon?:string|null;status:string;observedStatus?:string;tokenConfigured:boolean;tokenHealth?:string|null}|null};
+const statusLabel=(s?:string)=>s==="RUNNING"?"En línea":s==="RESTARTING"?"Iniciando":s==="ERROR"?"Error de conexión":"Desconectado";
+const normalize=(s:string)=>s.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
+export default function BotsPage(){
+ const [services,setServices]=useState<Service[]>([]),[loading,setLoading]=useState(true),[error,setError]=useState(""),[query,setQuery]=useState(""),[retry,setRetry]=useState(0);
+ useEffect(()=>{const controller=new AbortController();setLoading(true);setError("");fetch("/api/client/bot-config",{cache:"no-store",signal:controller.signal}).then(async r=>{const d=await r.json();if(!r.ok)throw Error(d.error||"No se pudieron cargar tus servidores");if(!controller.signal.aborted)setServices(d.services||[]);}).catch(e=>{if(!controller.signal.aborted)setError(e.message||"Error de conexión");}).finally(()=>{if(!controller.signal.aborted)setLoading(false);});return()=>controller.abort();},[retry]);
+ const active=services.filter(s=>s.subscriptionActive),inactive=services.filter(s=>!s.subscriptionActive);
+ const matches=(s:Service)=>normalize([s.name,s.planName,s.bot?.guildName,s.bot?.guildId].join(" ")).includes(normalize(query.trim()));
+ const card=(s:Service)=>{const b=s.bot,linked=!!b?.guildId,status=b?.observedStatus||b?.status,valid=s.subscriptionActive&&!!b,setup=valid&&(!linked||!b?.tokenConfigured),href=valid?(setup?"/dashboard/bots/configuracion?botId="+encodeURIComponent(b!.id):"/dashboard/bot/"+encodeURIComponent(b!.id)):"/dashboard/servicios";const icon=b?.guildIcon&&b.guildId?(b.guildIcon.startsWith("https://cdn.discordapp.com/")?b.guildIcon:`https://cdn.discordapp.com/icons/${b.guildId}/${b.guildIcon}.png?size=128`):null;return <article key={s.id} className="group relative flex min-w-0 flex-col overflow-hidden rounded-2xl border border-slate-800 bg-[#111827] transition-colors hover:border-indigo-400/40"><div className="h-16 border-b border-slate-800 bg-gradient-to-r from-indigo-500/20 via-blue-500/10 to-slate-900"/><div className="flex flex-1 flex-col p-5 pt-0"><div className="-mt-8 mb-4 flex items-end justify-between gap-3"><div className="grid h-16 w-16 shrink-0 place-items-center overflow-hidden rounded-2xl border-4 border-[#111827] bg-[#202b47] text-indigo-300">{icon?<img src={icon} alt="" className="h-full w-full object-cover"/>:<Server className="h-7 w-7"/>}</div><span className={`mb-1 flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs ${valid&&status==="RUNNING"&&linked?"bg-emerald-500/10 text-emerald-300":"bg-slate-800 text-slate-300"}`}><span className={`h-2 w-2 rounded-full ${valid&&status==="RUNNING"&&linked?"bg-emerald-400":status==="ERROR"?"bg-red-400":"bg-slate-500"}`}/>{!s.subscriptionActive?"Suscripción vencida":!b?"Pendiente de alta":!linked?"Sin vincular":statusLabel(status)}</span></div><h2 className="break-words text-lg font-bold text-white">{b?.guildName|| (linked?"Servidor "+b?.guildId:s.name)}</h2><p className="mt-1 break-words text-sm text-slate-400">{s.name.replace(/Avenix Bot/g,"Axyon Bot")} · {s.planName}</p>{valid&&b?.tokenHealth&&["INVALID","MISMATCH","UNREADABLE","MISSING"].includes(b.tokenHealth)&&<p className="mt-3 flex items-center gap-2 text-xs text-amber-300"><AlertCircle className="h-4 w-4 shrink-0"/>Revisa las credenciales del bot.</p>}<div className="mt-auto pt-5"><Link href={href} className={`flex w-full items-center justify-between gap-2 rounded-xl px-4 py-3 text-sm font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-sky-400 ${valid?"bg-indigo-600 text-white hover:bg-indigo-500":"border border-slate-700 text-slate-300 hover:bg-slate-800"}`}>{setup?"Configurar servidor":valid?"Gestionar servidor":s.subscriptionActive?"Consultar servicio":"Gestionar suscripción"}{setup?<Settings className="h-4 w-4"/>:<ArrowRight className="h-4 w-4"/>}</Link></div></div></article>};
+ return <main className="mx-auto w-full max-w-6xl px-5 py-8 text-slate-200 sm:px-8 lg:py-12"><header className="mb-9 flex flex-wrap items-end justify-between gap-4"><div><p className="mb-3 text-xs font-semibold uppercase tracking-[.22em] text-indigo-400">Axyon Control</p><h1 className="text-3xl font-bold text-white sm:text-4xl">Selecciona tu servidor</h1><p className="mt-3 max-w-xl text-sm leading-relaxed text-slate-400 sm:text-base">Elige el servidor de Discord que quieres gestionar y accede directamente a todos los módulos de tu bot.</p></div><Link href="/#tarifas" className="inline-flex items-center gap-2 rounded-xl border border-slate-700 px-4 py-3 text-sm font-semibold hover:border-indigo-400">Contratar otro bot <ChevronRight className="h-4 w-4"/></Link></header><div className="mb-6 flex flex-wrap items-center justify-between gap-3"><div className="relative w-full sm:max-w-sm"><Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500"/><input aria-label="Buscar servidor" placeholder="Buscar por servidor o bot…" value={query} onChange={e=>setQuery(e.target.value)} className="w-full rounded-xl border border-slate-800 bg-[#111827] py-3 pl-10 pr-4 text-sm outline-none focus:border-indigo-400"/></div><button onClick={()=>setRetry(x=>x+1)} disabled={loading} className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm text-slate-400 hover:text-white disabled:opacity-50"><RefreshCw className={`h-4 w-4 ${loading?"animate-spin":""}`}/>Actualizar</button></div>{loading?<div role="status" className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">{[0,1,2].map(n=><div key={n} className="h-64 animate-pulse rounded-2xl border border-slate-800 bg-slate-800/40"/>)}<span className="sr-only">Cargando servidores</span></div>:error?<div role="alert" className="rounded-2xl border border-red-800/60 bg-red-950/20 p-6"><p className="flex items-center gap-2 text-red-300"><AlertCircle className="h-5 w-5"/>{error}</p><button onClick={()=>setRetry(x=>x+1)} className="mt-4 rounded-lg bg-slate-800 px-4 py-2 text-sm">Reintentar</button></div>:<><section><h2 className="mb-4 text-sm font-semibold text-slate-300">Mis servidores <span className="ml-1 text-slate-500">({active.length})</span></h2>{active.length?<div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">{active.filter(matches).map(card)}</div>:<div className="rounded-2xl border border-slate-800 bg-[#111827] px-5 py-12 text-center"><Bot className="mx-auto mb-4 h-10 w-10 text-indigo-400"/><h3 className="text-lg font-bold text-white">Todavía no tienes un bot activo</h3><p className="mx-auto mt-2 max-w-md text-sm text-slate-400">Contrata o reactiva una suscripción para vincular tu servidor y comenzar a configurarlo.</p><Link href="/#tarifas" className="mt-5 inline-flex rounded-xl bg-indigo-600 px-5 py-3 text-sm font-semibold text-white">Ver planes de Axyon Bot</Link></div>}{query&&active.length>0&&!active.some(matches)&&<p className="rounded-xl border border-slate-800 p-5 text-sm text-slate-400">No hay servidores activos que coincidan con tu búsqueda.</p>}</section>{inactive.some(matches)&&<section className="mt-10"><h2 className="mb-4 text-sm font-semibold text-slate-400">Suscripciones no vigentes</h2><div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">{inactive.filter(matches).map(card)}</div></section>}</>}<footer className="mt-12 flex flex-wrap gap-x-6 gap-y-4 border-t border-slate-800 pt-6 text-sm text-slate-400"><Link href="/documentacion" className="flex items-center gap-2 hover:text-white"><BookOpen className="h-4 w-4"/>Documentación</Link><Link href="/dashboard/facturacion" className="flex items-center gap-2 hover:text-white"><CreditCard className="h-4 w-4"/>Facturación</Link><Link href="/dashboard/soporte" className="flex items-center gap-2 hover:text-white"><LifeBuoy className="h-4 w-4"/>Soporte</Link></footer></main>;
 }
