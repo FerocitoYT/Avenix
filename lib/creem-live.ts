@@ -25,7 +25,7 @@ export async function processCreemLiveEvent(e:any){
  if(await prisma.setting.findUnique({where:{key:eventKey}}))return;
  const checkout=kind==="checkout.completed",financial=["refund.created","dispute.created"].includes(kind);
  const remoteId=id(checkout||financial?o.subscription:o,"sub_");
- if(!remoteId)return;
+ if(!remoteId){if(checkout||kind==="subscription.paid")throw Error("MISSING_SUBSCRIPTION");return;}
  const key="creem:live:subscription:"+remoteId;
  const prior=await prisma.setting.findUnique({where:{key}});
  let binding=prior?JSON.parse(prior.value):null;
@@ -38,7 +38,7 @@ export async function processCreemLiveEvent(e:any){
  if(v.checkoutId!==o.id||o.metadata?.orderId!==orderId||o.metadata?.userId!==v.userId||id(o.product,"prod_")!==v.productId||o.order?.status!=="paid"||o.order?.currency!=="EUR"||id(o.order.product,"prod_")!==v.productId||o.order.amount_paid!==v.amount||v.amount!==amountFor(v.plan)||!id(o.customer,"cust_"))throw Error("CHECKOUT_MISMATCH");
  binding={...v,orderId,remoteId,customerId:id(o.customer,"cust_")};
  }
- if(!binding){if(kind==="subscription.paid")throw Error("UNBOUND_SUBSCRIPTION");return;}
+ if(!binding){if(kind==="subscription.paid"||financial||["subscription.canceled","subscription.scheduled_cancel","subscription.expired","subscription.unpaid","subscription.paused","subscription.past_due"].includes(kind))throw Error("UNBOUND_SUBSCRIPTION");return;}
  if(id(o.customer,"cust_")!==binding.customerId||(!financial&&id(o.product,"prod_")!==binding.productId))throw Error("BINDING_MISMATCH");
  let payment:any=null,start=0,end=0;
  if(kind==="subscription.paid"){
@@ -86,8 +86,9 @@ export async function processCreemLiveEvent(e:any){
  }else if(financial||eventAt>=Number(next.lastEventAt||0)){
  if(financial){next.review=true;next.state="REVIEW";if(next.localSubscriptionId)await tx.subscription.updateMany({where:{id:next.localSubscriptionId,userId:next.userId},data:{status:"PAST_DUE"}});}
  else if(kind==="subscription.canceled"||kind==="subscription.scheduled_cancel"){next.state="CANCELED";if(next.localSubscriptionId)await tx.subscription.updateMany({where:{id:next.localSubscriptionId,userId:next.userId},data:{cancelAtPeriodEnd:true}});}
- else if(kind==="subscription.expired"||kind==="subscription.paused"||kind==="subscription.unpaid"||kind==="subscription.past_due"){next.state=kind;if(next.localSubscriptionId)await tx.subscription.updateMany({where:{id:next.localSubscriptionId,userId:next.userId},data:{status:"PAST_DUE"}});}
- if(financial||["subscription.canceled","subscription.scheduled_cancel","subscription.expired","subscription.paused","subscription.unpaid","subscription.past_due"].includes(kind))next.lastEventAt=Math.max(eventAt,Number(next.lastEventAt||0));
+ else if(kind==="subscription.expired"||kind==="subscription.paused"||kind==="subscription.unpaid"||kind==="subscription.past_due"){next.state=kind;if(next.localSubscriptionId)await tx.subscription.updateMany({where:{id:next.localSubscriptionId,userId:next.userId,...(kind==="subscription.paused"?{}:{currentPeriodEnd:{lte:new Date()}})},data:{status:"PAST_DUE"}});}
+ else if(kind==="subscription.update"&&o.status==="active"&&!next.review&&next.localSubscriptionId){await tx.subscription.updateMany({where:{id:next.localSubscriptionId,userId:next.userId,status:"ACTIVE",currentPeriodEnd:{gt:new Date()}},data:{cancelAtPeriodEnd:false}});}
+ if(financial||["subscription.canceled","subscription.scheduled_cancel","subscription.expired","subscription.paused","subscription.unpaid","subscription.past_due","subscription.update"].includes(kind))next.lastEventAt=Math.max(eventAt,Number(next.lastEventAt||0));
  }
  if(next.localSubscriptionId&&next.plan==="price-axyon-premium-monthly"){
  const seat=await tx.setting.findUnique({where:{key:"axyon:premium:seat:"+next.localSubscriptionId}});

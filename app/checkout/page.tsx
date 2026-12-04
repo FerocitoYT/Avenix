@@ -38,11 +38,11 @@ function CheckoutContent() {
     companyName: "",
     taxId: "",
     paymentMethod: "STRIPE" as "STRIPE" | "PAYPAL" | "CREEM",
-    acceptTerms: true,
+    acceptTerms: false,
   });
 
   const [creem,setCreem]=useState<{configured:boolean;ready:boolean;monthly:boolean;annual:boolean;premium:boolean}|null>(null);
-  useEffect(()=>{fetch("/api/checkout/methods",{cache:"no-store"}).then(r=>r.ok?r.json():null).then(d=>{if(d?.creem)setCreem(d.creem);}).catch(()=>{});},[]);
+  useEffect(()=>{fetch("/api/checkout/methods",{cache:"no-store"}).then(r=>r.ok?r.json():null).then(d=>{if(d?.creem){setCreem(d.creem);const plan=planParam==="price-axyon-premium-monthly"?"premium":planParam==="price-bot-annual"||planParam==="bot_anual_70"?"annual":"monthly";if(d.creem.ready&&d.creem[plan])setForm(prev=>prev.paymentMethod==="STRIPE"?{...prev,paymentMethod:"CREEM"}:prev);}}).catch(()=>{});},[planParam]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -174,7 +174,7 @@ function CheckoutContent() {
                 Finalizar Contratación
               </h1>
               <p className="text-xs text-slate-400 mt-1">
-                Completa tus datos para activar tu bot y recibir tu factura oficial con IVA desglosado.
+                Completa tus datos para activar tu bot. La documentación fiscal del pago se emitirá a través de la pasarela correspondiente.
               </p>
             </div>
 
@@ -401,7 +401,7 @@ function CheckoutContent() {
               {/* Submit Button */}
               <button
                 type="submit"
-                disabled={loading}
+                disabled={loading||!form.acceptTerms||(premium&&!creemAvailable)}
                 className="w-full py-3.5 px-6 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-sm font-bold shadow-lg shadow-blue-500/25 transition-all flex items-center justify-center gap-2 disabled:opacity-50 hover:scale-[1.01]"
               >
                 {loading ? (
