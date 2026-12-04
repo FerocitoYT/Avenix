@@ -139,6 +139,7 @@ function DashboardLayoutInner({
 
   const legacyBotEditorPaths = [
     "/dashboard/bots/configuracion",
+    "/dashboard/bots/staff",
     "/dashboard/bots/editor",
     "/dashboard/bots/tickets",
     "/dashboard/bots/integraciones",

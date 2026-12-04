@@ -1,139 +1,44 @@
 "use client";
-
-import React, { useEffect, useMemo, useState } from "react";
+import React,{useEffect,useMemo,useRef,useState} from "react";
 import Link from "next/link";
+import {createPortal} from "react-dom";
+import {usePathname,useSearchParams} from "next/navigation";
+import {AvenixLogo} from "@/components/brand/logo";
 import {BotTokenWarning} from "@/components/dashboard/bot-token-warning";
-import { createPortal } from "react-dom";
-import { usePathname, useSearchParams } from "next/navigation";
-import { AvenixLogo } from "@/components/brand/logo";
-import { orderedBotDashboardModules } from "@/lib/bot-dashboard-modules";
-import {
-  Activity, ArrowLeft, Bot, History, LayoutDashboard, Menu, Palette,
-  Settings, Shield, ShoppingBag, Ticket, UserCheck, Workflow, X, ChevronDown, Users, ClipboardList
-} from "lucide-react";
-
-type BotInfo = { id:string; name:string; guildId:string|null; status:string; tokenHealth?:string|null };
-const icons: Record<string, React.ComponentType<{className?:string}>> = {
-  "layout-dashboard": LayoutDashboard,
-  settings: Settings,
-  shield: Shield,
-  ticket: Ticket,
-  "user-check": UserCheck,
-  palette: Palette,
-  workflow: Workflow,
-  "shopping-bag": ShoppingBag,
-  history: History,
-  activity: Activity,
-};
-
-export function BotManagerShell({ children, botIdOverride }: { children: React.ReactNode; botIdOverride?: string }) {
-  const pathname = usePathname();
-  const searchParams = useSearchParams();
-  const botId = botIdOverride || pathname.match(/^\/dashboard\/bot\/([^/]+)/)?.[1] || searchParams.get("botId") || "";
-  const section =
-    pathname === "/dashboard/bots/configuracion" ? "credentials" :
-    pathname === "/dashboard/bots/staff" ? "staff" :
-    pathname === "/dashboard/bots/tickets" ? "tickets" :
-    pathname === "/dashboard/bots/diagnostico" ? "diagnostics" :
-    pathname === "/dashboard/bots/integraciones/historial" ? "deliveries" :
-    pathname === "/dashboard/bots/integraciones" ? "integrations" :
-    pathname === "/dashboard/bots/editor" ? (searchParams.get("section") || "security") :
-    searchParams.get("section") || "overview";
-  const [bot, setBot] = useState<BotInfo|null>(null);
-  const [mobileOpen,setMobileOpen] = useState(false);
-  const [search,setSearch]=useState("");
-  useEffect(()=>{if(!mobileOpen)return;const old=document.body.style.overflow;document.body.style.overflow="hidden";const close=(e:KeyboardEvent)=>{if(e.key==="Escape")setMobileOpen(false)};window.addEventListener("keydown",close);return()=>{document.body.style.overflow=old;window.removeEventListener("keydown",close)}},[mobileOpen]);
-  useEffect(()=>{setMobileOpen(false);setSearch("");},[pathname,section,botId]);
-  const modules = useMemo(()=>orderedBotDashboardModules(),[]);
-  const groups = [
-    {title:"General",keys:["overview","credentials"],icon:LayoutDashboard},
-    {title:"Comunidad",keys:["staff","tickets","welcome","verification","studio","invites","polls","voice"],icon:Users},
-    {title:"Personal",keys:["absences","recruitment","employees"],icon:ClipboardList},
-    {title:"Automatización",keys:["automations","scheduled-messages","events","reminders","ai"],icon:Workflow},
-    {title:"Integraciones",keys:["integrations","social","deliveries"],icon:ShoppingBag},
-    {title:"Seguridad y sistema",keys:["security","analytics","logs","performance","diagnostics"],icon:Shield}
-  ];
-  const [expanded,setExpanded]=useState<Record<string,boolean>>({});
-  useEffect(()=>{const group=groups.find(g=>g.keys.includes(section));if(group)setExpanded(prev=>({...prev,[group.title]:true}));},[section]);
-
-  useEffect(()=>{
-    let active=true;
-    fetch("/api/client/bot-config",{cache:"no-store"}).then(r=>r.ok?r.json():null).then(data=>{
-      if(!active||!data)return;
-      const service=(data.services||[]).find((s:any)=>s.subscriptionActive&&s.bot?.id===botId);
-      if(service?.bot)setBot({id:service.bot.id,name:service.name,guildId:service.bot.guildId||null,status:service.bot.observedStatus||service.bot.status||"STOPPED",tokenHealth:service.bot.tokenHealth});
-    }).catch(()=>{});
-    return()=>{active=false};
-  },[botId]);
-
-  const renderModule=(module:typeof modules[number])=>{
-      const Icon=icons[module.icon]||Settings;
-      const disabled=!!bot&&module.requiresGuild&&!bot.guildId;
-      const active=section===module.key;
-      return disabled ? (
-        <div key={module.key} className="flex items-center gap-3 rounded-xl px-3 py-3 text-sm text-slate-500 cursor-not-allowed">
-          <Icon className="w-4 h-4"/><span>{module.shortLabel}</span>
-        </div>
-      ) : (
-        <Link key={module.key} href={module.href(botId,bot?.guildId)} onClick={()=>setMobileOpen(false)}
-          className={`flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-semibold transition-all ${active?"bg-blue-600 text-white shadow-md shadow-blue-500/20":"text-slate-400 hover:bg-slate-800/70 hover:text-white"}`}>
-          <Icon className="w-4 h-4"/><span>{module.shortLabel}</span>
-        </Link>
-      );
-    };
-  const remaining=modules.filter(m=>!groups.some(g=>g.keys.includes(m.key)));
-  const nav = (mobile=false) => <nav aria-label="Gestión del bot" className="space-y-2">
-    {[...groups,...(remaining.length?[{title:"Otros módulos",keys:remaining.map(m=>m.key),icon:Settings}]:[])].map(group=>{
-      const items=modules.filter(m=>group.keys.includes(m.key)&&(!mobile||!search.trim()||(m.label+" "+m.shortLabel+" "+group.title).toLowerCase().includes(search.trim().toLowerCase())));
-      if(!items.length)return null;
-      const open=(mobile&&!!search.trim())||(expanded[group.title]??items.some(m=>m.key===section));
-      const active=items.some(m=>m.key===section);
-      const GroupIcon=group.icon;
-      return <div key={group.title} className="rounded-xl border border-slate-800/80 bg-[#101a2a] overflow-hidden">
-        <button type="button" aria-expanded={open} onClick={()=>setExpanded(prev=>({...prev,[group.title]:!open}))} className={`w-full flex items-center gap-3 px-3 py-3 text-sm font-semibold text-left ${active?"text-blue-300":"text-slate-300"}`}>
-          <GroupIcon className="w-4 h-4 shrink-0"/><span className="flex-1">{group.title}</span><span className="text-[10px] text-slate-500">{items.length}</span><ChevronDown className={`w-4 h-4 transition-transform ${open?"rotate-180":""}`}/>
-        </button>
-        {open&&<div className="px-2 pb-2 space-y-1">{items.map(renderModule)}</div>}
-      </div>;
-    })}
-  </nav>;
-
-  return <div className="min-h-screen bg-[#070d18] text-slate-200 flex">
-    <aside className="hidden lg:flex sticky top-0 h-dvh w-72 shrink-0 border-r border-slate-800 bg-[#0b1322] p-5 flex-col">
-      <div className="pb-5 border-b border-slate-800"><AvenixLogo/></div>
-      <div className="py-5 border-b border-slate-800">
-        <p className="text-[10px] uppercase tracking-[0.18em] text-blue-400 font-bold">Axyon Bot Manager</p>
-        <div className="mt-3 flex items-start gap-3">
-          <div className="w-10 h-10 rounded-xl border border-blue-500/20 bg-blue-500/10 text-blue-400 flex items-center justify-center"><Bot className="w-5 h-5"/></div>
-          <div className="min-w-0"><p className="text-sm font-bold text-white truncate">{bot?.name||"Cargando bot…"}</p><p className="text-[10px] text-slate-500 font-mono truncate">{botId}</p></div>
-        </div>
-      </div>
-      <div className="flex-1 min-h-0 py-4 overflow-y-auto">{nav()}</div>
-      <div className="pt-4 border-t border-slate-800">
-        <Link href="/dashboard/bots" className="flex items-center gap-2 rounded-xl px-3 py-2.5 text-xs font-semibold text-slate-400 hover:bg-slate-800 hover:text-white">
-          <ArrowLeft className="w-4 h-4"/><span>Volver al panel de cliente</span>
-        </Link>
-      </div>
-    </aside>
-
-    <div className="flex-1 min-w-0">
-      <header className="lg:hidden sticky top-0 z-40 flex items-center justify-between border-b border-slate-800 bg-[#0b1322] px-4 py-3">
-        <div className="flex items-center gap-3"><AvenixLogo size="sm"/><span className="text-xs text-slate-400">Bot Manager</span></div>
-        <button onClick={()=>{setSearch("");setMobileOpen(true)}} aria-label="Abrir menú de módulos" aria-expanded={mobileOpen} className="flex items-center gap-2 rounded-xl border border-slate-700 px-3 py-2 text-slate-300"><Menu className="w-5 h-5"/><span className="text-xs">Módulos</span></button>
-      </header>
-      {mobileOpen&&typeof document!=="undefined"&&createPortal(
-        <div role="dialog" aria-modal="true" aria-label="Menú del bot" className="lg:hidden fixed inset-0 z-[100] bg-[#0b1322] flex flex-col text-slate-200 overflow-hidden" style={{height:"100dvh",paddingTop:"env(safe-area-inset-top)",paddingBottom:"env(safe-area-inset-bottom)"}}>
-          <div className="shrink-0 px-4 pt-3 pb-3 border-b border-slate-800">
-            <div className="flex items-center justify-between gap-3"><div className="min-w-0"><p className="text-xs uppercase tracking-wide text-blue-400">Axyon Bot Manager</p><p className="text-base font-bold break-words">{bot?.name||"Bot"}</p></div><button type="button" aria-label="Cerrar menú" onClick={()=>setMobileOpen(false)} className="shrink-0 rounded-xl border border-slate-700 p-3"><X className="w-5 h-5"/></button></div>
-            <input aria-label="Buscar módulo" placeholder="Buscar módulo…" value={search} onChange={e=>setSearch(e.target.value)} className="mt-3 w-full rounded-xl border border-slate-700 bg-[#070d18] px-4 py-3 text-base outline-none focus:border-blue-500"/>
-          </div>
-          <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-4 py-3" style={{WebkitOverflowScrolling:"touch"}}>
-            {nav(true)}
-            {search.trim()&&!modules.some(m=>(m.label+" "+m.shortLabel+" "+(groups.find(g=>g.keys.includes(m.key))?.title||"")).toLowerCase().includes(search.trim().toLowerCase()))&&<p className="p-4 text-sm text-slate-400">No se encontraron módulos.</p>}
-          </div>
-          <div className="shrink-0 border-t border-slate-800 px-4 py-3 bg-[#0b1322]"><Link href="/dashboard/bots" onClick={()=>setMobileOpen(false)} className="flex items-center gap-3 rounded-xl border border-slate-700 px-4 py-3 text-sm text-slate-300"><ArrowLeft className="w-4 h-4 shrink-0"/>Volver al panel de cliente</Link></div>
-        </div>,document.body)}
-      <main className="min-h-screen overflow-y-auto">{!/^\/dashboard\/bot\/[^/]+\/?$/.test(pathname)&&bot?.id===botId&&bot&&bot.tokenHealth&&bot.tokenHealth!=="VALID"&&<div className="mx-auto max-w-7xl px-4 pt-4 md:px-10"><BotTokenWarning botId={botId} health={bot.tokenHealth}/></div>}{children}</main>
-    </div>
-  </div>;
+import {orderedBotDashboardModules,type BotDashboardModule} from "@/lib/bot-dashboard-modules";
+import {Activity,ArrowLeft,Bot,BookOpen,CalendarDays,CalendarCheck,ChevronDown,ChevronRight,ClipboardList,Clock,Database,FileText,Gift,HandHeart,History,Languages,LayoutDashboard,LockKeyhole,Menu,MessageSquare,Palette,Search,Settings,Shield,ShoppingBag,Star,Ticket,UserCheck,Users,Volume2,Workflow,X} from "lucide-react";
+type BotInfo={id:string;name:string;guildId:string|null;guildName?:string|null;guildIcon?:string|null;status:string;tokenHealth?:string|null};
+const groups=[
+ {title:"Esenciales",keys:["welcome","verification","security","tickets","studio"]},
+ {title:"Comunidad",keys:["voice","counters","polls","giveaways","invites","analytics"]},
+ {title:"Personal",keys:["staff","absences","recruitment","employees"]},
+ {title:"Automatización",keys:["events","appointments","translation","scheduled-messages","automations"]},
+ {title:"Integraciones",keys:["integrations","deliveries"]},
+ {title:"Sistema",keys:["backups","logs","performance","diagnostics"]}
+];
+const icons:Record<string,React.ComponentType<{className?:string}>>={overview:LayoutDashboard,credentials:Settings,welcome:HandHeart,verification:UserCheck,security:Shield,tickets:Ticket,studio:Palette,voice:Volume2,counters:Activity,polls:MessageSquare,giveaways:Gift,invites:Users,analytics:Activity,staff:Users,absences:Clock,recruitment:ClipboardList,employees:UserCheck,events:CalendarDays,appointments:CalendarCheck,translation:Languages,"scheduled-messages":Clock,automations:Workflow,integrations:ShoppingBag,deliveries:History,backups:Database,logs:FileText,performance:Activity,diagnostics:Shield};
+const normalize=(s:string)=>s.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
+const labels:Record<string,string>={overview:"Panel de control",credentials:"Ajustes del bot",security:"Moderación y seguridad",voice:"Salas temporales",counters:"Contadores de voz",studio:"Studio de mensajes",backups:"Backups y restauración",diagnostics:"Diagnóstico"};
+const statusLabel=(s?:string)=>s==="RUNNING"?"En línea":s==="RESTARTING"?"Iniciando":s==="ERROR"?"Error":s?"Detenido":"Sin verificar";
+export function BotManagerShell({children,botIdOverride}:{children:React.ReactNode;botIdOverride?:string}){
+ const pathname=usePathname(),params=useSearchParams();
+ const botId=botIdOverride||pathname.match(/^\/dashboard\/bot\/([^/]+)/)?.[1]||params.get("botId")||"";
+ const section=pathname==="/dashboard/bots/configuracion"?"credentials":pathname==="/dashboard/bots/staff"?"staff":pathname==="/dashboard/bots/tickets"?"tickets":pathname==="/dashboard/bots/diagnostico"?"diagnostics":pathname==="/dashboard/bots/integraciones/historial"?"deliveries":pathname==="/dashboard/bots/integraciones"?"integrations":params.get("section")||"overview";
+ const modules=useMemo(()=>orderedBotDashboardModules(),[]);
+ const [bots,setBots]=useState<BotInfo[]>([]),[loaded,setLoaded]=useState(false),[mobileOpen,setMobileOpen]=useState(false),[switchOpen,setSwitchOpen]=useState(false),[search,setSearch]=useState(""),[expanded,setExpanded]=useState<Record<string,boolean>>({}),[favorites,setFavorites]=useState<string[]>([]),[prefsReady,setPrefsReady]=useState(false);
+ const opener=useRef<HTMLButtonElement>(null),closer=useRef<HTMLButtonElement>(null);
+ const bot=bots.find(b=>b.id===botId);
+ useEffect(()=>{let active=true,busy=false;const load=async()=>{if(busy)return;busy=true;try{const r=await fetch("/api/client/bot-config",{cache:"no-store"});if(!r.ok)throw Error();const d=await r.json();if(active){setBots((d.services||[]).filter((s:any)=>s.subscriptionActive&&s.bot?.id).map((s:any)=>({id:s.bot.id,name:s.name,guildId:s.bot.guildId||null,guildName:s.bot.guildName,guildIcon:s.bot.guildIcon,status:s.bot.observedStatus||s.bot.status,tokenHealth:s.bot.tokenHealth})));setLoaded(true);}}catch{if(active)setLoaded(true);}finally{busy=false;}};void load();const timer=setInterval(()=>void load(),30000);return()=>{active=false;clearInterval(timer);};},[botId]);
+ useEffect(()=>{setMobileOpen(false);setSwitchOpen(false);setSearch("");const group=groups.find(g=>g.keys.includes(section));if(group)setExpanded(x=>({...x,[group.title]:true}));},[pathname,section,botId]);
+ useEffect(()=>{setPrefsReady(false);try{const p=JSON.parse(localStorage.getItem("axyon:nav:"+botId)||"{}");setFavorites(Array.isArray(p.favorites)?p.favorites.filter((x:unknown)=>typeof x==="string"):[]);setExpanded({...p.expanded,...Object.fromEntries(groups.filter(g=>g.keys.includes(section)).map(g=>[g.title,true]))});}catch{setFavorites([]);setExpanded({});}setPrefsReady(true);},[botId]);
+ useEffect(()=>{if(prefsReady)try{localStorage.setItem("axyon:nav:"+botId,JSON.stringify({favorites,expanded}));}catch{}},[favorites,expanded,prefsReady,botId]);
+ useEffect(()=>{if(!mobileOpen)return;const old=document.body.style.overflow;document.body.style.overflow="hidden";closer.current?.focus();const handle=(e:KeyboardEvent)=>{if(e.key==="Escape")setMobileOpen(false);if(e.key==="Tab"){const el=document.getElementById("axyon-mobile-nav");const items=el?.querySelectorAll<HTMLElement>('a[href],button:not([disabled]),input:not([disabled])');if(!items?.length)return;const first=items[0],last=items[items.length-1];if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus();}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus();}}};window.addEventListener("keydown",handle);return()=>{document.body.style.overflow=old;window.removeEventListener("keydown",handle);opener.current?.focus();};},[mobileOpen]);
+ const query=normalize(search.trim());
+ const matches=(m:BotDashboardModule)=>!query||normalize([m.label,m.shortLabel,labels[m.key],m.description,groups.find(g=>g.keys.includes(m.key))?.title].join(" ")).includes(query);
+ const row=(m:BotDashboardModule,allowFavorite=true)=>{const Icon=icons[m.key]||Settings,active=section===m.key,disabled=!bot||!!m.requiresGuild&&!bot.guildId,star=favorites.includes(m.key);return <div key={m.key} className={`group relative flex items-center rounded-lg transition-colors ${active?"bg-indigo-500/15 text-indigo-100 ring-1 ring-inset ring-indigo-400/20":"text-slate-400 hover:bg-white/5 hover:text-slate-100"}`}>{active&&<span className="absolute left-0 top-2 bottom-2 w-0.5 rounded-full bg-sky-400"/>}{disabled?<span aria-disabled="true" title="Vincula un servidor para acceder" className="flex flex-1 items-center gap-3 px-3 py-2.5 text-sm opacity-50"><Icon className="h-[18px] w-[18px] shrink-0"/><span className="flex-1">{labels[m.key]||m.shortLabel}</span><LockKeyhole className="h-3 w-3"/></span>:<Link href={m.href(botId,bot.guildId)} aria-current={active?"page":undefined} onClick={()=>setMobileOpen(false)} className="flex min-w-0 flex-1 items-center gap-3 px-3 py-2.5 text-sm font-medium rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-sky-400"><Icon className="h-[18px] w-[18px] shrink-0"/><span className="min-w-0 flex-1 leading-snug">{labels[m.key]||m.shortLabel}</span></Link>}{allowFavorite&&!disabled&&<button type="button" aria-label={(star?"Quitar de favoritos: ":"Añadir a favoritos: ")+m.shortLabel} aria-pressed={star} onClick={()=>setFavorites(prev=>star?prev.filter(x=>x!==m.key):[...prev,m.key])} className={`mr-1 rounded p-2 hover:bg-white/10 focus-visible:opacity-100 ${star?"text-amber-300":"text-slate-500 opacity-60 lg:opacity-0 lg:group-hover:opacity-100"}`}><Star className={`h-3.5 w-3.5 ${star?"fill-current":""}`}/></button>}</div>};
+ const selector=()=> <div className="relative"><button type="button" onClick={()=>setSwitchOpen(x=>!x)} aria-expanded={switchOpen} className="flex w-full items-center gap-3 rounded-xl border border-slate-700/80 bg-slate-950/45 p-3 text-left hover:border-indigo-400/50">{bot?.guildIcon&&bot.guildId?<img alt="" className="h-10 w-10 shrink-0 rounded-lg object-cover" src={bot.guildIcon.startsWith("https://cdn.discordapp.com/")?bot.guildIcon:`https://cdn.discordapp.com/icons/${bot.guildId}/${bot.guildIcon}.png?size=128`}/>:<span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-indigo-500/20 text-indigo-300"><Bot className="h-5 w-5"/></span>}<span className="min-w-0 flex-1"><span className="block truncate text-sm font-bold text-white">{bot?.guildName||bot?.name||(loaded?"Bot no disponible":"Cargando bot…")}</span><span className="mt-1 flex items-center gap-1.5 text-xs text-slate-400"><span className={`h-2 w-2 rounded-full ${bot?.status==="RUNNING"?"bg-emerald-400":bot?.status==="ERROR"?"bg-red-400":"bg-slate-500"}`}/>{statusLabel(bot?.status)}</span></span><ChevronDown className="h-4 w-4 shrink-0 text-slate-400"/></button>{switchOpen&&<div className="absolute left-0 right-0 top-full z-30 mt-2 max-h-64 overflow-auto rounded-xl border border-slate-700 bg-[#151d30] p-1.5 shadow-xl">{bots.map(b=><Link key={b.id} href={"/dashboard/bot/"+encodeURIComponent(b.id)} onClick={()=>{setSwitchOpen(false);setMobileOpen(false);}} className={`flex items-center gap-2 rounded-lg p-2.5 text-sm hover:bg-white/10 ${b.id===botId?"text-indigo-300":"text-slate-300"}`}><Bot className="h-4 w-4 shrink-0"/><span className="min-w-0 flex-1 truncate">{b.guildName||b.name}</span>{b.id===botId&&<span className="text-xs">Actual</span>}</Link>)}<Link href="/dashboard/bots" className="block rounded-lg p-2.5 text-xs text-sky-300 hover:bg-white/5">Gestionar mis bots</Link></div>}</div>;
+ const searchBox=()=> <div className="relative"><Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500"/><input aria-label="Buscar módulos" value={search} onChange={e=>setSearch(e.target.value)} placeholder="Buscar módulos…" className="w-full rounded-lg border border-slate-800 bg-slate-950/50 py-2.5 pl-9 pr-9 text-sm outline-none focus:border-sky-400"/>{search&&<button aria-label="Limpiar búsqueda" onClick={()=>setSearch("")} className="absolute right-2 top-1/2 -translate-y-1/2 p-1 text-slate-400"><X className="h-4 w-4"/></button>}</div>;
+ const nav=()=>{const remaining=modules.filter(m=>!["overview","credentials"].includes(m.key)&&!groups.some(g=>g.keys.includes(m.key)));return <nav aria-label="Módulos de Axyon" className="space-y-4">{modules.filter(m=>["overview","credentials"].includes(m.key)&&matches(m)).map(m=>row(m,false))}{!query&&favorites.length>0&&<div className="space-y-1 border-t border-slate-800 pt-3"><p className="px-3 text-[11px] font-bold uppercase tracking-wider text-slate-500">Favoritos</p>{favorites.map(k=>modules.find(m=>m.key===k)).filter((m):m is BotDashboardModule=>!!m).map(m=>row(m))}</div>}{[...groups,...(remaining.length?[{title:"Otros módulos",keys:remaining.map(m=>m.key)}]:[])].map(g=>{const items=g.keys.map(k=>modules.find(m=>m.key===k)).filter((m):m is BotDashboardModule=>!!m&&matches(m));if(!items.length)return null;const open=!!query||(expanded[g.title]??true);return <section key={g.title} className="border-t border-slate-800/80 pt-2"><button type="button" aria-expanded={open} onClick={()=>setExpanded(x=>({...x,[g.title]:!open}))} className="flex w-full items-center justify-between rounded-lg px-3 py-2 text-[11px] font-bold uppercase tracking-wider text-slate-400 hover:text-white"><span>{g.title}</span><ChevronDown className={`h-3.5 w-3.5 transition-transform ${open?"rotate-180":""}`}/></button>{open&&<div className="space-y-0.5">{items.map(m=>row(m))}</div>}</section>})}{query&&!modules.some(matches)&&<p className="px-3 py-4 text-sm text-slate-400">No se encontraron módulos.</p>}</nav>};
+ const footer=()=> <div className="space-y-1 border-t border-slate-800 pt-3"><Link href="/documentacion" className="flex items-center gap-3 rounded-lg px-3 py-2 text-sm text-slate-400 hover:bg-white/5 hover:text-white"><BookOpen className="h-4 w-4"/>Documentación<ChevronRight className="ml-auto h-3 w-3"/></Link><Link href="/dashboard/bots" className="flex items-center gap-3 rounded-lg px-3 py-2 text-sm text-slate-400 hover:bg-white/5 hover:text-white"><ArrowLeft className="h-4 w-4"/>Mis bots</Link></div>;
+ return <div className="flex min-h-screen bg-[#070d18] text-slate-200"><aside className="sticky top-0 hidden h-dvh w-[280px] shrink-0 flex-col border-r border-slate-800 bg-gradient-to-b from-[#151b30] via-[#111827] to-[#0c1323] p-4 lg:flex"><div className="mb-5 px-2 pt-2"><AvenixLogo/><p className="mt-2 text-[10px] font-semibold uppercase tracking-[.25em] text-slate-500">Control · Bot Manager</p></div><div className="shrink-0 space-y-3">{selector()}{searchBox()}</div><div className="my-4 min-h-0 flex-1 overflow-y-auto overscroll-contain pr-1">{nav()}</div>{footer()}</aside><div className="min-w-0 flex-1"><header className="sticky top-0 z-40 flex items-center justify-between gap-3 border-b border-slate-800 bg-[#111827] px-4 py-3 lg:hidden"><AvenixLogo size="sm"/><button ref={opener} onClick={()=>setMobileOpen(true)} aria-label="Abrir menú de módulos" aria-expanded={mobileOpen} className="flex items-center gap-2 rounded-lg border border-slate-700 px-3 py-2 text-sm"><Menu className="h-5 w-5"/>Módulos</button></header>{mobileOpen&&typeof document!=="undefined"&&createPortal(<div id="axyon-mobile-nav" role="dialog" aria-modal="true" aria-label="Menú del bot" className="fixed inset-0 z-[100] flex h-dvh flex-col overflow-hidden bg-[#111827] p-4 text-slate-200 lg:hidden" style={{paddingTop:"max(16px, env(safe-area-inset-top))",paddingBottom:"max(16px, env(safe-area-inset-bottom))"}}><div className="mb-4 flex items-center justify-between"><AvenixLogo size="sm"/><button ref={closer} onClick={()=>setMobileOpen(false)} aria-label="Cerrar menú" className="rounded-lg border border-slate-700 p-3"><X className="h-5 w-5"/></button></div><div className="space-y-3">{selector()}{searchBox()}</div><div className="my-4 min-h-0 flex-1 overflow-y-auto overscroll-contain">{nav()}</div>{footer()}</div>,document.body)}<main className="min-h-screen min-w-0">{!/^\/dashboard\/bot\/[^/]+\/?$/.test(pathname)&&bot?.tokenHealth&&bot.tokenHealth!=="VALID"&&<div className="mx-auto max-w-7xl px-4 pt-4 md:px-10"><BotTokenWarning botId={botId} health={bot.tokenHealth}/></div>}{children}</main></div></div>;
 }

@@ -6,7 +6,7 @@ type Room={channelId:string;ownerId:string;name:string;createdAt:number;private:
 const initial:Config={enabled:false,triggerId:"",categoryId:"",name:"Sala de {user}",userLimit:0,private:false};
 const field="mt-2 w-full min-w-0 rounded-xl border border-slate-700 bg-slate-950 p-3 text-base";
 const section="min-w-0 space-y-4 rounded-2xl border border-slate-800 bg-[#111827] p-4 sm:p-6";
-export function BotVoicePanel({guildId}:{guildId:string}){
+export function BotVoicePanel({guildId,showCounters=true}:{guildId:string;showCounters?:boolean}){
  const url="/api/bot/guilds/"+guildId+"/voice";
  const [channels,setChannels]=useState<{id:string;name:string;type:number}[]>([]);
  useEffect(()=>{let active=true;fetch("/api/bot/guilds/"+guildId+"/voice-options",{cache:"no-store"}).then(r=>r.ok?r.json():null).then(d=>{if(active&&d)setChannels(d.channels);}).catch(()=>{});return()=>{active=false;};},[guildId]);
@@ -15,7 +15,7 @@ export function BotVoicePanel({guildId}:{guildId:string}){
  useEffect(()=>{setLoaded(false);setConfig(initial);setRooms([]);void load(true).catch(e=>setNotice(e.message))},[url]);
  async function save(){setBusy(true);setNotice("");try{const r=await fetch(url,{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify(config)});const d=await r.json();if(!r.ok)throw Error(d.error||"No se pudo guardar");setNotice("Configuración guardada. Se aplicará a las nuevas salas.");}catch(e){setNotice(e instanceof Error?e.message:"Error")}finally{setBusy(false)}}
  return <div className="min-w-0 space-y-4">
- <VoiceCountersPanel key={guildId} guildId={guildId}/>
+ {showCounters&&<VoiceCountersPanel key={guildId} guildId={guildId}/>}
  {notice&&<p role="status" className="whitespace-pre-wrap break-words rounded-xl border border-slate-700 p-3">{notice}</p>}
  <section className={section}><datalist id="temp-voice-channels">{channels.filter(c=>c.type===2).map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</datalist><datalist id="temp-voice-categories">{channels.filter(c=>c.type===4).map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</datalist><h3 className="font-bold">Canales de voz temporales</h3><p className="text-sm text-slate-400">Crea primero un canal de voz en Discord y copia su ID. Cuando alguien entre, el bot creará su sala y lo moverá automáticamente.</p>
  <label className="flex items-center gap-3"><input type="checkbox" checked={config.enabled} onChange={e=>setConfig({...config,enabled:e.target.checked})}/>Activar creación automática</label>
