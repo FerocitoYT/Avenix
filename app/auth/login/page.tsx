@@ -15,6 +15,7 @@ import {
   Sparkles,
 } from "lucide-react";
 
+const discordMessages:Record<string,string>={"El acceso con Discord no está disponible temporalmente.":"Discord sign-in is temporarily unavailable.","Esta cuenta de Discord no está vinculada a Axyon. Entra con tu correo y contraseña y vincúlala desde Mi cuenta.":"This Discord account is not linked to Axyon. Sign in with your email and password and link it from My account.","La autorización ha caducado. Vuelve a iniciar sesión con Discord.":"Authorization expired. Sign in with Discord again.","No has autorizado el acceso con Discord.":"You did not authorize Discord sign-in.","No se pudo iniciar sesión con Discord. Inténtalo de nuevo.":"Could not sign in with Discord. Try again."};
 export default function LoginPage() {
  const {t}=useLanguage();
   const router = useRouter();
@@ -77,7 +78,7 @@ export default function LoginPage() {
           {(error||discordError) && (
             <div className="p-3.5 rounded-xl bg-red-500/15 border border-red-500/30 text-red-300 text-xs flex items-center gap-2">
               <AlertCircle className="w-4 h-4 shrink-0" />
-              <span>{error||discordError}</span>
+              <span>{error||t(discordError,discordMessages[discordError]||"Could not sign in with Discord.")}</span>
             </div>
           )}
 
@@ -149,7 +150,7 @@ export default function LoginPage() {
               <div className="w-full border-t border-slate-800" />
             </div>
             <div className="relative flex justify-center text-[10px] uppercase tracking-wider font-semibold">
-              <span className="bg-[#111827] px-2 text-slate-500">O también</span>
+              <span className="bg-[#111827] px-2 text-slate-500">{t("O también","Or continue with")}</span>
             </div>
           </div>
 
@@ -170,7 +171,7 @@ export default function LoginPage() {
         <div className="mt-6 text-center text-xs text-slate-400">
           {t("¿Aún no tienes cuenta en Axyon?","Don't have an Axyon account yet?")}{" "}
           <Link href="/auth/register" className="text-blue-400 hover:underline font-semibold">
-            Crear cuenta de cliente
+            {t("Crear cuenta de cliente","Create customer account")}
           </Link>
         </div>
       </div>
