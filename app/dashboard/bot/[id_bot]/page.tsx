@@ -24,6 +24,7 @@ import { BotAutomationsPanel } from "@/components/dashboard/bot-automations-pane
 import { BotAnalyticsPanel } from "@/components/dashboard/bot-analytics-panel";
 import { BotScheduledMessagesPanel } from "@/components/dashboard/bot-scheduled-messages-panel";
 import { BotInvitesPanel } from "@/components/dashboard/bot-invites-panel";
+import { BotReviewsPanel } from "@/components/dashboard/bot-reviews-panel";
 import { BotTranslationPanel } from "@/components/dashboard/bot-translation-panel";
 import { BotEventsPanel } from "@/components/dashboard/bot-events-panel";
 import { BotPollsPanel } from "@/components/dashboard/bot-polls-panel";
@@ -185,6 +186,8 @@ export default function BotInstanceDashboardPage() {
             <BotInvitesPanel guildId={service.bot.guildId} />
           ) : selectedModule.key === "appointments" && service.bot?.guildId ? (
             <BotEventsPanel key="appointments" guildId={service.bot.guildId} kind="APPOINTMENT" />
+          ) : selectedModule.key === "reviews" && service.bot?.guildId ? (
+            <BotReviewsPanel guildId={service.bot.guildId} botId={botId}/>
           ) : selectedModule.key === "translation" && service.bot?.guildId ? (
             <BotTranslationPanel guildId={service.bot.guildId} />
           ) : selectedModule.key === "events" && service.bot?.guildId ? (
