@@ -20,3 +20,17 @@ export function verifyCreemSignature(raw:string,signature:string|null){
  if(!secret||!signature||! /^[a-fA-F0-9]{64}$/.test(signature))return false;
  return timingSafeEqual(createHmac("sha256",secret).update(raw).digest(),Buffer.from(signature,"hex"));
 }
+
+export async function creemTestRequest(path:string,body?:Record<string,unknown>){
+ if(!creemReady())throw Error("CREEM_NOT_READY");
+ const r=await fetch("https://test-api.creem.io/v1/"+path,{method:body?"POST":"GET",headers:{"x-api-key":process.env.CREEM_API_KEY!,"Content-Type":"application/json"},...(body?{body:JSON.stringify(body)}:{}),signal:AbortSignal.timeout(12000),cache:"no-store"});
+ if(!r.ok)throw Error("CREEM_API_FAILED");
+ return r.json();
+}
+export async function creemTestPortal(customerId:string){
+ if(!/^cust_[A-Za-z0-9]+$/.test(customerId))throw Error("INVALID_CUSTOMER");
+ const d=await creemTestRequest("customers/billing",{customer_id:customerId});
+ const url=new URL(d.customer_portal_link);
+ if(url.protocol!=="https:"||!["creem.io","www.creem.io","portal.creem.io","test-portal.creem.io","checkout.creem.io"].includes(url.hostname)||url.username||url.password)throw Error("INVALID_PORTAL");
+ return url.href;
+}
