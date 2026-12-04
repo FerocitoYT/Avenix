@@ -104,3 +104,11 @@ export const BOT_DASHBOARD_MODULES: BotDashboardModule[] = [
 
 export const orderedBotDashboardModules = () =>
   [...BOT_DASHBOARD_MODULES].sort((a, b) => a.order - b.order);
+
+// UI filtering is not an authorization boundary; the APIs independently enforce grants.
+export function dashboardModulesForPlan(plan?:string|null){
+ const modules=orderedBotDashboardModules();
+ if(plan==="BETA")return modules.filter(m=>["overview","tickets","welcome","polls","reviews","giveaways","verification"].includes(m.key));
+ if(plan==="PREMIUM")return modules.filter(m=>!["credentials","diagnostics","performance"].includes(m.key));
+ return modules;
+}

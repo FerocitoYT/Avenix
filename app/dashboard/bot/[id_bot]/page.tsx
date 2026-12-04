@@ -12,7 +12,7 @@ import {
   Settings, Shield, ShoppingBag, Ticket, UserCheck, Workflow, AlertCircle,
   Server, CreditCard, ExternalLink, Star, Gift, ArrowLeft, ChevronRight, Info, BookOpen,
 } from "lucide-react";
-import { orderedBotDashboardModules } from "@/lib/bot-dashboard-modules";
+import { dashboardModulesForPlan } from "@/lib/bot-dashboard-modules";
 import { BotDeliveriesPanel } from "@/components/dashboard/bot-deliveries-panel";
 import { BotStudioPanel } from "@/components/dashboard/bot-studio-panel";
 import { BotBackupPanel } from "@/components/dashboard/bot-backup-panel";
@@ -35,7 +35,7 @@ import { BotSecurityPanel } from "@/components/dashboard/bot-security-panel";
 import { BotLogsPanel } from "@/components/dashboard/bot-logs-panel";
 
 type Service = {
-  id: string; name: string; planName: string; subscriptionActive: boolean; expiresAt: string | null;
+  id: string; name: string; planName: string; sharedPlan?: string|null; subscriptionActive: boolean; expiresAt: string | null;
   bot: { id: string; applicationId: string | null; guildId: string | null; guildName?: string | null; guildIcon?: string | null; serverLimit?: number; status: string; observedStatus?: string; lastPingAt?: string | null; tokenConfigured: boolean; tokenHealth?:string|null } | null;
 };
 
@@ -71,7 +71,7 @@ export default function BotInstanceDashboardPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [moduleSearch,setModuleSearch]=useState("");
-  const modules = useMemo(() => orderedBotDashboardModules(), []);
+  const modules = useMemo(() => dashboardModulesForPlan(service?.sharedPlan), [service?.sharedPlan]);
 
   useEffect(() => {
     let active = true;
@@ -122,23 +122,23 @@ export default function BotInstanceDashboardPage() {
           </div>
         </div>
       </div>
-      <div className="flex flex-wrap gap-2">{service.bot&&<RestartBotButton id={service.bot.id} disabled={!service.bot.tokenConfigured||observed==="RESTARTING"} onRequested={()=>setService(prev=>prev?.bot?{...prev,bot:{...prev.bot,status:"RESTARTING",observedStatus:"RESTARTING"}}:prev)}/>}
+      <div className="flex flex-wrap gap-2">{service.bot&&!service.sharedPlan&&<RestartBotButton id={service.bot.id} disabled={!service.bot.tokenConfigured||observed==="RESTARTING"} onRequested={()=>setService(prev=>prev?.bot?{...prev,bot:{...prev.bot,status:"RESTARTING",observedStatus:"RESTARTING"}}:prev)}/>}
         <span className={`rounded-full border px-3 py-1.5 text-xs font-bold ${connected ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-300" : observed === "ERROR" ? "border-red-500/30 bg-red-500/10 text-red-300" : "border-slate-700 bg-slate-800 text-slate-300"}`}>
           {connected ? "Conectado" : observed === "RESTARTING" ? "Iniciando" : observed === "ERROR" ? "Error" : "Detenido"}
         </span>
-        <span className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1.5 text-xs font-bold text-emerald-300">Suscripción activa</span>
+        <span className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1.5 text-xs font-bold text-emerald-300">{service.sharedPlan==='BETA'?'Licencia vitalicia':'Suscripción activa'}</span>
       </div>
     </div>
 
     }
     {selectedModule.key==="overview"&&<section className="grid grid-cols-2 xl:grid-cols-4 gap-3">
       <div className="rounded-2xl border border-slate-800 bg-[#111827] p-5"><div className="flex items-center gap-2 text-xs text-slate-400"><Server className="w-4 h-4"/>Servidor</div><p className="mt-3 text-sm font-semibold break-all">{service.bot?.guildId || "Sin configurar"}</p></div>
-      <div className="rounded-2xl border border-slate-800 bg-[#111827] p-5"><div className="flex items-center gap-2 text-xs text-slate-400"><CreditCard className="w-4 h-4"/>Renovación</div><p className="mt-3 text-sm font-semibold">{service.expiresAt ? new Date(service.expiresAt).toLocaleDateString("es-ES") : "Sin fecha"}</p></div>
-      <div className="rounded-2xl border border-slate-800 bg-[#111827] p-5"><div className="flex items-center gap-2 text-xs text-slate-400"><CheckCircle2 className="w-4 h-4"/>Token</div><p className="mt-3 text-sm font-semibold">{service.bot?.tokenHealth==="VALID"?"Válido":service.bot?.tokenHealth==="INVALID"?"Inválido":service.bot?.tokenHealth==="MISMATCH"?"Aplicación incorrecta":service.bot?.tokenHealth==="UNREADABLE"?"No disponible":service.bot?.tokenHealth==="UNAVAILABLE"?"Sin verificar":service.bot?.tokenConfigured?"Configurado":"Pendiente"}</p></div>
+      <div className="rounded-2xl border border-slate-800 bg-[#111827] p-5"><div className="flex items-center gap-2 text-xs text-slate-400"><CreditCard className="w-4 h-4"/>Renovación</div><p className="mt-3 text-sm font-semibold">{service.sharedPlan==="BETA"?"Sin caducidad":service.expiresAt ? new Date(service.expiresAt).toLocaleDateString("es-ES") : "Sin fecha"}</p></div>
+      <div className="rounded-2xl border border-slate-800 bg-[#111827] p-5"><div className="flex items-center gap-2 text-xs text-slate-400"><CheckCircle2 className="w-4 h-4"/>Token</div><p className="mt-3 text-sm font-semibold">{service.sharedPlan?"Gestionado por Axyon":service.bot?.tokenHealth==="VALID"?"Válido":service.bot?.tokenHealth==="INVALID"?"Inválido":service.bot?.tokenHealth==="MISMATCH"?"Aplicación incorrecta":service.bot?.tokenHealth==="UNREADABLE"?"No disponible":service.bot?.tokenHealth==="UNAVAILABLE"?"Sin verificar":service.bot?.tokenConfigured?"Configurado":"Pendiente"}</p></div>
       <div className="rounded-2xl border border-slate-800 bg-[#111827] p-5"><div className="flex items-center gap-2 text-xs text-slate-400"><Clock3 className="w-4 h-4"/>Heartbeat</div><p className="mt-3 text-sm font-semibold">{service.bot?.lastPingAt ? new Date(service.bot.lastPingAt).toLocaleString("es-ES") : "Sin datos"}</p></div>
     </section>}
 
-    {selectedModule.key==="overview"&&<BotReviewPanel botId={botId}/>}
+    {selectedModule.key==="overview"&&!service.sharedPlan&&<BotReviewPanel botId={botId}/>}
     <section className="min-w-0 space-y-5">
       {selectedModule.key!=="overview"&&<nav aria-label="Ruta de navegación" className="flex flex-wrap items-center gap-2 text-xs font-medium text-slate-400"><Link href={`/dashboard/bot/${botId}`} className="inline-flex items-center gap-2 rounded-lg py-1 text-slate-300 hover:text-blue-300"><ArrowLeft className="h-4 w-4"/>Panel del bot</Link><ChevronRight className="h-3.5 w-3.5 text-slate-600"/><span>{groupLabels[selectedModule.group]}</span><ChevronRight className="h-3.5 w-3.5 text-slate-600"/><span aria-current="page" className="text-slate-100">{selectedModule.shortLabel}</span></nav>}
       <header className="relative isolate overflow-hidden rounded-2xl border border-blue-900/50 bg-[#111b30] px-5 py-6 sm:px-7 sm:py-8 shadow-sm">
