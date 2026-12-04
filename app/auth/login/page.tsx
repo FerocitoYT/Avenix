@@ -22,11 +22,14 @@ export default function LoginPage() {
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [discordError,setDiscordError]=useState("");
+  React.useEffect(()=>{const status=new URLSearchParams(window.location.search).get("discordLogin");const messages:Record<string,string>={unavailable:"El acceso con Discord no está disponible temporalmente.",unlinked:"Esta cuenta de Discord no está vinculada a Axyon. Entra con tu correo y contraseña y vincúlala desde Mi cuenta.",expired:"La autorización ha caducado. Vuelve a iniciar sesión con Discord.",denied:"No has autorizado el acceso con Discord.",error:"No se pudo iniciar sesión con Discord. Inténtalo de nuevo."};if(status)setDiscordError(messages[status]||messages.error);},[]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
     setError(null);
+    setDiscordError("");
 
     try {
       const res = await fetch("/api/auth/login", {
@@ -71,10 +74,10 @@ export default function LoginPage() {
         </div>
 
         <div className="p-8 rounded-3xl bg-[#111827] border border-slate-800 shadow-2xl space-y-6">
-          {error && (
+          {(error||discordError) && (
             <div className="p-3.5 rounded-xl bg-red-500/15 border border-red-500/30 text-red-300 text-xs flex items-center gap-2">
               <AlertCircle className="w-4 h-4 shrink-0" />
-              <span>{error}</span>
+              <span>{error||discordError}</span>
             </div>
           )}
 
@@ -153,7 +156,7 @@ export default function LoginPage() {
           <button
             type="button"
             onClick={() => {
-              alert("Para vincular Discord, añade DISCORD_CLIENT_ID y DISCORD_CLIENT_SECRET en tu archivo .env");
+              window.location.assign("/api/auth/discord");
             }}
             className="w-full py-2.5 rounded-xl bg-[#5865F2]/15 hover:bg-[#5865F2]/25 text-[#5865F2] border border-[#5865F2]/30 text-xs font-semibold flex items-center justify-center gap-2 transition-all"
           >
