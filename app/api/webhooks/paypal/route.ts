@@ -23,6 +23,29 @@ export async function POST(req:Request){try{
  const cents=Number(gross.replace(".",""));
  if(p.get("receiver_email")?.trim().toLowerCase()!==expected.receiver||cents!==expected.amount||cents!==order.totalAmountCents||order.currency!=="EUR")return reply(400);
  const key="paypal:txn:"+createHash("sha256").update(txn).digest("hex");
+ if(expected.retentionSubscriptionId){
+ const result=await prisma.$transaction(async tx=>{
+ await tx.$queryRaw`SELECT pg_advisory_xact_lock(8242092)::text AS locked`;
+ const prior=await tx.setting.findUnique({where:{key}});if(prior)return JSON.parse(prior.value).orderId===order.id&&JSON.parse(prior.value).done?200:400;
+ const fresh=await tx.order.findUnique({where:{id:order.id}});if(fresh?.status!=="PENDING"||cents!==450)return 400;
+ const sub=await tx.subscription.findFirst({where:{id:expected.retentionSubscriptionId,userId:order.userId,stripeSubscriptionId:null,stripeCustomerId:null,interval:"MONTH",currency:"EUR",amountCents:900},include:{service:true}});
+ const offerKey="paypal:retention:"+order.userId;
+ const row=await tx.setting.findUnique({where:{key:offerKey}});const offer=row?JSON.parse(row.value):null;
+ const pending=await tx.setting.findUnique({where:{key:"paypal:retention-pending:"+expected.retentionSubscriptionId}});
+ if(!sub?.serviceId||sub.service?.userId!==order.userId||sub.service.status!=="ACTIVE"||!offer||offer.subscriptionId!==sub.id||!Number.isInteger(offer.used)||offer.used<0||offer.used>=2||pending?.value!==order.id)return 409;
+ // Extend the existing service, never provision a duplicate bot.
+ const start=new Date(Math.max(Date.now(),sub.currentPeriodEnd.getTime()));const end=new Date(start);const day=end.getUTCDate();end.setUTCDate(1);end.setUTCMonth(end.getUTCMonth()+1);const last=new Date(Date.UTC(end.getUTCFullYear(),end.getUTCMonth()+1,0)).getUTCDate();end.setUTCDate(Math.min(day,last));
+ await tx.$queryRaw`SELECT pg_advisory_xact_lock(8242091)::text AS locked`;
+ const base=Math.round(cents/1.21);
+ await tx.invoice.create({data:{invoiceNumber:"FAC-R-"+order.orderNumber,userId:order.userId,orderId:order.id,subscriptionId:sub.id,amountCents:base,vatAmountCents:cents-base,totalAmountCents:cents,currency:"EUR",status:"PAID",paidAt:new Date(),dueDate:new Date(),stripePaymentIntentId:"PAYPAL-"+txn}});
+ await tx.subscription.update({where:{id:sub.id},data:{status:"ACTIVE",currentPeriodStart:sub.currentPeriodEnd>new Date()?sub.currentPeriodStart:start,currentPeriodEnd:end}});
+ await tx.service.update({where:{id:sub.serviceId},data:{renewalDate:end}});
+ await tx.order.update({where:{id:order.id},data:{status:"COMPLETED"}});
+ await tx.setting.update({where:{key:offerKey},data:{value:JSON.stringify({...offer,used:offer.used+1})}});
+ await tx.setting.create({data:{key,category:"PAYMENTS",isPublic:false,value:JSON.stringify({orderId:order.id,done:true})}});
+ return 200;
+ });return reply(result);
+ }
  const claim=await prisma.$transaction(async tx=>{
  await tx.$executeRaw`SELECT pg_advisory_xact_lock(8242092)`;
  const prior=await tx.setting.findUnique({where:{key}});

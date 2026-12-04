@@ -22,6 +22,8 @@ export default function FacturacionPage() {
   const {t,lang}=useLanguage();
   const [cancelBusy,setCancelBusy]=useState<string|null>(null);
   const [cancelError,setCancelError]=useState("");
+  const [paypalOffer,setPaypalOffer]=useState<{id:string;eligible:boolean;remaining:number}|null>(null);
+  async function paypalAction(id:string,action:string){setCancelBusy(id);setCancelError("");try{const r=await fetch("/api/customer/paypal-retention",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({subscriptionId:id,action})});const d=await r.json();if(!r.ok)throw Error("FAILED");if(d.url){window.location.assign(d.url);return;}if(d.cancelled){setPaypalOffer(null);setSubscriptions(old=>old.map(s=>s.id===id?{...s,cancelAtPeriodEnd:true}:s));return;}setPaypalOffer({id,eligible:d.eligible,remaining:d.remaining});}catch{setCancelError(t("No se pudo gestionar este pago. Contacta con soporte.","Could not manage this payment. Contact support."));}finally{setCancelBusy(null);}}
   async function cancelSubscription(id:string){setCancelBusy(id);setCancelError("");try{const r=await fetch("/api/stripe/cancel",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({subscriptionId:id,locale:lang})});const d=await r.json();if(!r.ok||!d.url){setCancelError(d.error==="NO_STRIPE"?t("Esta suscripción no está vinculada a Stripe. Contacta con soporte para cancelarla.","This subscription is not linked to Stripe. Contact support to cancel it."):t("No se pudo abrir la cancelación. Inténtalo de nuevo o contacta con soporte.","Could not open cancellation. Try again or contact support."));return;}window.location.assign(d.url);}catch{setCancelError(t("Error de conexión. Contacta con soporte si persiste.","Connection error. Contact support if it persists."));}finally{setCancelBusy(null);}}
   const [invoices, setInvoices] = useState<any[]>([]);
   const [subscriptions, setSubscriptions] = useState<any[]>([]);
@@ -81,6 +83,7 @@ export default function FacturacionPage() {
           <span>Suscripciones Recurrentes Activas</span>
         </h2>
 
+        {paypalOffer&&<div className="rounded-xl border border-indigo-500/40 p-5 space-y-3"><h3 className="font-bold">{paypalOffer.eligible?t("¡Quédate con Axyon!","Stay with Axyon!"):t("Gestionar plan PayPal","Manage PayPal plan")}</h3>{paypalOffer.eligible&&<p>{t("50 % de descuento en tus próximas dos mensualidades: 4,50 € cada una. Pago manual por PayPal. Después, 9 € por mes sin cobro automático.","50% off your next two monthly renewals: €4.50 each. Manual PayPal payments. Afterwards, €9 per month without automatic billing.")}</p>}{paypalOffer.remaining>0&&<p>{t("Mensualidades con descuento restantes: ","Discounted renewals remaining: ")}{paypalOffer.remaining}</p>}<div className="flex flex-wrap gap-3">{(paypalOffer.eligible||paypalOffer.remaining>0)&&<button disabled={cancelBusy!==null} className="rounded-lg bg-indigo-600 px-4 py-2" onClick={()=>void paypalAction(paypalOffer.id,paypalOffer.eligible?"accept":"renew")}>{t("Renovar por 4,50 €","Renew for €4.50")}</button>}<button disabled={cancelBusy!==null} className="rounded-lg border border-slate-600 px-4 py-2" onClick={()=>void paypalAction(paypalOffer.id,"cancel")}>{t("No renovar","Do not renew")}</button><button onClick={()=>setPaypalOffer(null)} className="px-3 py-2">{t("Cerrar","Close")}</button></div></div>}
         {cancelError&&<p role="alert" className="text-sm text-red-300">{cancelError}</p>}
         {subscriptions.length > 0 ? (
           <div className="space-y-3">
@@ -108,7 +111,7 @@ export default function FacturacionPage() {
                   </span>
 
                   <button
-                    onClick={()=>void cancelSubscription(sub.id)}
+                    onClick={()=>void (sub.paymentGateway==="STRIPE"?cancelSubscription(sub.id):paypalAction(sub.id,"quote"))}
                     disabled={cancelBusy!==null||!sub.isActive||sub.cancelAtPeriodEnd}
                     className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-white text-xs font-semibold border border-slate-700"
                   >
