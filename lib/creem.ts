@@ -53,8 +53,19 @@ export async function inspectCreemProduct(plan:string){
  const amount=plan==="price-bot-monthly"?900:plan==="price-bot-annual"?7000:plan==="price-axyon-premium-monthly"?200:0;
  if(!productId||!/^prod_[A-Za-z0-9]+$/.test(productId)||!amount)return {ok:false,reason:"PRODUCT_NOT_CONFIGURED"};
  try{const p=await creemLiveRequest("products?product_id="+encodeURIComponent(productId));
- const ok=p.id===productId&&["prod","live"].includes(p.mode)&&p.price===amount&&p.currency==="EUR"&&p.tax_mode==="inclusive"&&p.billing_type==="recurring"&&p.billing_period===(plan==="price-bot-annual"?"every-year":"every-month")&&p.status==="active";
- return {ok,reason:ok?"OK":"PRODUCT_MISMATCH",price:p.price,currency:p.currency,taxMode:p.tax_mode,period:p.billing_period,status:p.status};
+ const checks=[
+ {field:"id",ok:p.id===productId,expected:"configured product",actual:p.id===productId?"match":"different"},
+ {field:"mode",ok:["prod","live"].includes(p.mode),expected:"prod",actual:p.mode},
+ {field:"price",ok:p.price===amount,expected:amount,actual:p.price},
+ {field:"currency",ok:p.currency==="EUR",expected:"EUR",actual:p.currency},
+ {field:"tax_mode",ok:p.tax_mode==="inclusive",expected:"inclusive",actual:p.tax_mode},
+ {field:"billing_type",ok:p.billing_type==="recurring",expected:"recurring",actual:p.billing_type},
+ {field:"billing_period",ok:p.billing_period===(plan==="price-bot-annual"?"every-year":"every-month"),expected:plan==="price-bot-annual"?"every-year":"every-month",actual:p.billing_period},
+ {field:"status",ok:p.status==="active",expected:"active",actual:p.status}
+ ];
+ const mismatches=checks.filter(c=>!c.ok).map(({field,expected,actual})=>({field,expected,actual:typeof actual==="string"?actual.slice(0,100):typeof actual==="number"?actual:null}));
+ const ok=mismatches.length===0;
+ return {ok,reason:ok?"OK":"PRODUCT_MISMATCH",price:p.price,currency:p.currency,taxMode:p.tax_mode,period:p.billing_period,status:p.status,mismatches};
  }catch{return {ok:false,reason:"API_FAILED"};}
 }
 export const premiumCreemReady=()=>creemLiveReady()&&process.env.AXYON_SHARED_PREMIUM_ENABLED==="true"&&!!process.env.AXYON_OFFICIAL_BOT_TOKEN&&!!creemProduct("price-axyon-premium-monthly");
