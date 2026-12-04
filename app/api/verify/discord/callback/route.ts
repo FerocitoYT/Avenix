@@ -6,6 +6,7 @@ import { captchaAnswerHash,verificationRedirectUri,verifyVerificationState } fro
 import crypto from "crypto";
 import {activeMemberMigration} from "@/lib/member-migration";
 import {cookies} from "next/headers";
+import {getCurrentUser} from "@/lib/auth";
 import {accountLinkContext} from "@/lib/discord-account-link";
 
 export const dynamic="force-dynamic";
@@ -13,22 +14,31 @@ export async function GET(req:Request){
   const url=new URL(req.url);const code=url.searchParams.get("code");const state=url.searchParams.get("state");
   const parsed=state?verifyVerificationState(state):null;
   const fail=(message:string)=>NextResponse.redirect(new URL(`/verify/discord?status=error&message=${encodeURIComponent(message)}`,url.origin));
+  if(parsed?.accountLink&&!code)return NextResponse.redirect(new URL("/dashboard/cuenta?discordLink=denied",url.origin));
   if(!code||!parsed)return fail("Solicitud de verificación inválida o caducada");
   if(parsed.accountLink){
     const redirect=(status:string)=>{const res=NextResponse.redirect(new URL("/dashboard/cuenta?discordLink="+status,url.origin));res.cookies.set("axyon_account_link","",{maxAge:0,path:"/api/verify/discord/callback"});return res;};
     try{
-      if(cookies().get("axyon_account_link")?.value!==parsed.nonce)return redirect("error");
-      const ctx=await accountLinkContext(parsed.accountLink.botId);
-      if(!ctx||ctx.user.id!==parsed.accountLink.userId||ctx.bot.guildId!==parsed.guildId)return redirect("error");
-      const tokenRes=await fetch("https://discord.com/api/v10/oauth2/token",{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body:new URLSearchParams({client_id:ctx.bot.botClientId!,client_secret:decryptSecret(ctx.bot.configuration!.oauthClientSecretRef!),grant_type:"authorization_code",code,redirect_uri:verificationRedirectUri()}),signal:AbortSignal.timeout(10000),cache:"no-store"});
-      if(!tokenRes.ok)return redirect("error");const token=await tokenRes.json();
+      if(cookies().get("axyon_account_link")?.value!==parsed.nonce)return redirect("session");
+      const session=await getCurrentUser();
+      const user=session?await prisma.user.findFirst({where:{id:session.id,isActive:true},select:{id:true,discordId:true}}):null;
+      if(!user||user.id!==parsed.accountLink.userId)return redirect("session");
+      const official=parsed.accountLink.official===true;
+      const ctx=official?null:await accountLinkContext(parsed.accountLink.botId);
+      if(!official&&(!ctx||ctx.user.id!==user.id||ctx.bot.guildId!==parsed.guildId))return redirect("unavailable");
+      const clientId=official?"1574356743125729351":ctx!.bot.botClientId!;
+      let clientSecret:string;try{clientSecret=official?process.env.AXYON_OFFICIAL_OAUTH_CLIENT_SECRET||"":decryptSecret(ctx!.bot.configuration!.oauthClientSecretRef!);}catch{return redirect("credentials");}
+      if(!clientSecret)return redirect("credentials");
+      const redirectUri=verificationRedirectUri();if(parsed.accountLink.redirectUri&&parsed.accountLink.redirectUri!==redirectUri)return redirect("host");
+      const tokenRes=await fetch("https://discord.com/api/v10/oauth2/token",{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body:new URLSearchParams({client_id:clientId,client_secret:clientSecret,grant_type:"authorization_code",code,redirect_uri:redirectUri}),signal:AbortSignal.timeout(10000),cache:"no-store"});
+      if(!tokenRes.ok){const detail=await tokenRes.json().catch(()=>({}));return redirect(detail.error==="invalid_client"?"credentials":detail.error==="invalid_grant"?"grant":"discord");}const token=await tokenRes.json();if(!token.access_token)return redirect("discord");
       const meRes=await fetch("https://discord.com/api/v10/users/@me",{headers:{Authorization:"Bearer "+token.access_token},signal:AbortSignal.timeout(10000),cache:"no-store"});
       if(!meRes.ok)return redirect("error");const me=await meRes.json();
       if(typeof me.id!=="string"||!/^\d{17,22}$/.test(me.id)||me.bot)return redirect("error");
-      if(ctx.user.discordId&&ctx.user.discordId!==me.id)return redirect("conflict");
-      const result=await prisma.user.updateMany({where:{id:ctx.user.id,isActive:true,OR:[{discordId:null},{discordId:me.id}]},data:{discordId:me.id,discordUsername:me.username}});
+      if(user.discordId&&user.discordId!==me.id)return redirect("conflict");
+      const result=await prisma.user.updateMany({where:{id:user.id,isActive:true,OR:[{discordId:null},{discordId:me.id}]},data:{discordId:me.id,discordUsername:me.username}});
       return redirect(result.count===1?"success":"conflict");
-    }catch{return redirect("error");}
+    }catch(e){if(typeof e==="object"&&e!==null&&"code" in e&&e.code==="P2002")return redirect("conflict");return redirect("error");}
   }
   const sharedRow=await prisma.setting.findUnique({where:{key:sharedGrantKey(parsed.guildId)}});
   if(sharedRow){const grant=parseSharedGrant(sharedRow.value);if(sharedRow.isPublic||sharedRow.category!=="BOT_SHARED_GRANT"||!grant||grant.guildId!==parsed.guildId||grant.plan!=="PREMIUM"||!grantActive(grant))return fail("Verificación OAuth no disponible para esta licencia");}
