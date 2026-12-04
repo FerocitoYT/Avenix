@@ -26,9 +26,49 @@ export async function POST(req:Request){
  const current=await tx.setting.findUnique({where:{key:a.row.key}});if(!current||current.value!==a.row.value||current.isPublic||current.category!=="BOT_BETA_TEST")throw Error("La licencia cambió. Recarga el panel.");
  if(a.v.guildId)throw Error("Tu plaza ya está vinculada a un servidor.");
  if(await tx.setting.findUnique({where:{key:sharedGrantKey(guildId)}})||await tx.botInstance.findFirst({where:{OR:[{guildId},{allowedGuildIds:{has:guildId}}]}}))throw Error("Este servidor ya tiene una instancia vinculada. Usa un servidor de pruebas distinto.");
- // Never claim old guild-scoped data of unknown ownership.
- if(await tx.guild.findUnique({where:{id:guildId}}))throw Error("El servidor ya está registrado en Axyon. Contacta con soporte para revisar sus datos.");
+ // A previously discovered guild may be claimed only by its verified owner
+ // when it has no existing service or guild-scoped records. Never erase old data.
+ const existing=await tx.guild.findUnique({where:{id:guildId}});
+ if(existing){
+ if(existing.ownerId!==guild.owner_id)throw Error("El servidor ya está registrado con otro propietario. Contacta con soporte.");
+ const records=await tx.$queryRaw<{occupied:boolean}[]>`SELECT (EXISTS (SELECT 1 FROM "AutoRole" WHERE "guildId" = ${guildId})
+ OR EXISTS (SELECT 1 FROM "AutomationFlow" WHERE "guildId" = ${guildId})
+ OR EXISTS (SELECT 1 FROM "CustomBotInstance" WHERE "guildId" = ${guildId})
+ OR EXISTS (SELECT 1 FROM "DiscordLogEvent" WHERE "guildId" = ${guildId})
+ OR EXISTS (SELECT 1 FROM "EconomyItem" WHERE "guildId" = ${guildId})
+ OR EXISTS (SELECT 1 FROM "EconomyTransaction" WHERE "guildId" = ${guildId})
+ OR EXISTS (SELECT 1 FROM "EconomyUser" WHERE "guildId" = ${guildId})
+ OR EXISTS (SELECT 1 FROM "Giveaway" WHERE "guildId" = ${guildId})
+ OR EXISTS (SELECT 1 FROM "GuildBackup" WHERE "guildId" = ${guildId})
+ OR EXISTS (SELECT 1 FROM "GuildLogConfig" WHERE "guildId" = ${guildId})
+ OR EXISTS (SELECT 1 FROM "GuildMember" WHERE "guildId" = ${guildId})
+ OR EXISTS (SELECT 1 FROM "GuildSubscription" WHERE "guildId" = ${guildId})
+ OR EXISTS (SELECT 1 FROM "LevelConfig" WHERE "guildId" = ${guildId})
+ OR EXISTS (SELECT 1 FROM "LevelUser" WHERE "guildId" = ${guildId})
+ OR EXISTS (SELECT 1 FROM "ModCase" WHERE "guildId" = ${guildId})
+ OR EXISTS (SELECT 1 FROM "PublishedMessage" WHERE "guildId" = ${guildId})
+ OR EXISTS (SELECT 1 FROM "RoleMenu" WHERE "guildId" = ${guildId})
+ OR EXISTS (SELECT 1 FROM "SecurityConfig" WHERE "guildId" = ${guildId})
+ OR EXISTS (SELECT 1 FROM "SecurityRule" WHERE "guildId" = ${guildId})
+ OR EXISTS (SELECT 1 FROM "ServerAnalyticsDaily" WHERE "guildId" = ${guildId})
+ OR EXISTS (SELECT 1 FROM "StudioEmbed" WHERE "guildId" = ${guildId})
+ OR EXISTS (SELECT 1 FROM "TemporaryRole" WHERE "guildId" = ${guildId})
+ OR EXISTS (SELECT 1 FROM "Ticket" WHERE "guildId" = ${guildId})
+ OR EXISTS (SELECT 1 FROM "TicketCategory" WHERE "guildId" = ${guildId})
+ OR EXISTS (SELECT 1 FROM "TicketPanel" WHERE "guildId" = ${guildId})
+ OR EXISTS (SELECT 1 FROM "VerificationCaptchaSession" WHERE "guildId" = ${guildId})
+ OR EXISTS (SELECT 1 FROM "VerificationConfig" WHERE "guildId" = ${guildId})
+ OR EXISTS (SELECT 1 FROM "VerificationRecord" WHERE "guildId" = ${guildId})
+ OR EXISTS (SELECT 1 FROM "WelcomeConfig" WHERE "guildId" = ${guildId})
+ OR EXISTS (SELECT 1 FROM "AuditLog" WHERE "guildId" = ${guildId})
+ OR EXISTS (SELECT 1 FROM "Setting" WHERE key LIKE '%' || ${guildId} || '%')
+ OR EXISTS (SELECT 1 FROM "MemberRestoreJob" WHERE "sourceGuildId" = ${guildId} OR "targetGuildId" = ${guildId})
+ OR EXISTS (SELECT 1 FROM "VerificationConfig" WHERE "targetGuildId" = ${guildId})) AS occupied`;
+ if(records.length!==1||records[0].occupied)throw Error("El servidor ya está registrado con datos previos. Contacta con soporte para revisarlos.");
+ await tx.guild.update({where:{id:guildId},data:{name:guild.name,ownerId:guild.owner_id,icon:guild.icon||null,isActive:true}});
+ }else{
  await tx.guild.create({data:{id:guildId,name:guild.name,ownerId:guild.owner_id,icon:guild.icon||null}});
+ }
  const service=await tx.service.create({data:{userId:a.user.id,name:"Axyon Beta (pruebas)",serviceType:"DISCORD_BOT",planName:"Beta vitalicia",status:"ACTIVE",monthlyCostCents:0}});
  const bot=await tx.botInstance.create({data:{serviceId:service.id,name:"Axyon Beta",botClientId:applicationId,guildId,status:"STOPPED"}});
  await tx.botConfiguration.create({data:{botInstanceId:bot.id,modulesEnabled:[...BETA_MODULES]}});
