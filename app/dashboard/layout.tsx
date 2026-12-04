@@ -9,6 +9,7 @@ import { AvenixLogo } from "@/components/brand/logo";
 import { orderedBotDashboardModules } from "@/lib/bot-dashboard-modules";
 import { BotManagerShell } from "@/components/dashboard/bot-manager-shell";
 import {
+  BookOpen,
   LayoutDashboard,
   Bot,
   Package,
@@ -57,7 +58,7 @@ function DashboardLayoutInner({
   const [mobileOpen, setMobileOpen] = useState(false);
   const [user, setUser] = useState<DashboardUser | null>(null);
   const [loading, setLoading] = useState(true);
-  const [activeBots, setActiveBots] = useState<Array<{id:string;name:string;guildId:string|null}>>([]);
+  const [settingsOpen,setSettingsOpen]=useState(false);
 
   useEffect(() => {
     fetch("/api/auth/me")
@@ -77,52 +78,17 @@ function DashboardLayoutInner({
       .finally(() => setLoading(false));
   }, [router]);
 
-  useEffect(() => {
-    let mounted = true;
-    fetch("/api/client/bot-config", { cache: "no-store" })
-      .then(res => res.ok ? res.json() : null)
-      .then(data => {
-        if (!mounted || !data) return;
-        const bots = (data.services || [])
-          .filter((service: any) => service.subscriptionActive && service.bot?.id)
-          .map((service: any) => ({ id: service.bot.id, name: service.name, guildId: service.bot.guildId || null }));
-        setActiveBots(bots);
-      })
-      .catch(() => {});
-    return () => { mounted = false; };
-  }, [pathname]);
-
   const handleLogout = async () => {
     await fetch("/api/auth/logout", { method: "POST" });
     router.push("/");
     router.refresh();
   };
 
-  const botModules = orderedBotDashboardModules();
-  const botModuleIcons: Record<string, React.ComponentType<{className?:string}>> = {
-    settings: Settings,
-    ticket: Ticket,
-    shield: Shield,
-    "user-check": UserCheck,
-    palette: Palette,
-    workflow: Workflow,
-    "shopping-bag": ShoppingBag,
-    history: History,
-    activity: Activity,
-    "layout-dashboard": LayoutDashboard,
-  };
-  const currentBotId = pathname.match(/^\/dashboard\/bot\/([^/]+)/)?.[1] || null;
-  const currentBot = currentBotId ? activeBots.find(bot => bot.id === currentBotId) : null;
-
-  const navItems = [
-    { label: "Mis servidores", href: "/dashboard/bots", icon: Bot },
-    { label: "Mis Servicios", href: "/dashboard/servicios", icon: Layers },
-    { label: "Mis Pedidos", href: "/dashboard/pedidos", icon: Package },
-    { label: "Facturación & Pagos", href: "/dashboard/facturacion", icon: CreditCard },
-    { label: "Soporte & Tickets", href: "/dashboard/soporte", icon: LifeBuoy },
-    { label: "Mi Cuenta", href: "/dashboard/cuenta", icon: User },
-  ];
-
+  const navItems=[{label:"Mis servidores",href:"/dashboard/bots",icon:Bot},{label:"Facturación y pagos",href:"/dashboard/facturacion",icon:CreditCard}];
+  const settingsItems=[{label:"Mi cuenta",href:"/dashboard/cuenta",icon:User},{label:"Mis servicios",href:"/dashboard/servicios",icon:Layers},{label:"Mis pedidos",href:"/dashboard/pedidos",icon:Package},{label:"Soporte y tickets",href:"/dashboard/soporte",icon:LifeBuoy},{label:"Documentación",href:"/documentacion",icon:BookOpen}];
+  useEffect(()=>{setMobileOpen(false);setSettingsOpen(false);},[pathname]);
+  const settingsMenu=()=> <div className="space-y-1"><button type="button" aria-expanded={settingsOpen} aria-label="Ajustes de cuenta" onClick={()=>setSettingsOpen(x=>!x)} className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-sm font-semibold text-slate-300 hover:bg-slate-800"><Settings className="h-5 w-5"/><span className="flex-1 text-left">Ajustes</span><ChevronRight className={`h-4 w-4 transition-transform ${settingsOpen?"rotate-90":""}`}/></button>{settingsOpen&&<div className="space-y-1 border-l border-slate-700 pl-2">{settingsItems.map(item=><Link key={item.href} href={item.href} onClick={()=>{setMobileOpen(false);setSettingsOpen(false)}} aria-current={pathname===item.href?"page":undefined} className={`flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm ${pathname===item.href?"bg-blue-500/15 text-blue-300":"text-slate-400 hover:bg-slate-800 hover:text-white"}`}><item.icon className="h-4 w-4"/>{item.label}</Link>)}{user?.role==="ADMIN"&&<Link href="/admin" className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-indigo-300"><ShieldCheck className="h-4 w-4"/>Administración</Link>}<button onClick={handleLogout} className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-red-300 hover:bg-red-500/10"><LogOut className="h-4 w-4"/>Cerrar sesión</button></div>}</div>;
+  const navigation=()=> <nav aria-label="Panel de cliente" className="space-y-1">{navItems.map(item=>{const selected=pathname.startsWith(item.href);return <Link key={item.href} href={item.href} aria-current={selected?"page":undefined} onClick={()=>setMobileOpen(false)} className={`flex items-center gap-3 rounded-xl px-3.5 py-3 text-sm font-semibold ${selected?"bg-blue-600 text-white":"text-slate-400 hover:bg-slate-800 hover:text-white"}`}><item.icon className="h-4 w-4"/>{item.label}</Link>})}</nav>;
   if (loading) {
     return (
       <div className="min-h-screen bg-[#0B1220] flex items-center justify-center text-slate-400">
@@ -151,181 +117,14 @@ function DashboardLayoutInner({
     (Boolean(editorBotId) && legacyBotEditorPaths.some(path => pathname === path || pathname.startsWith(path + "/")));
 
   if(/^\/dashboard\/bots?(?:\/|$)/.test(pathname)&&(!maintenanceChecked||maintenance?.mode!=="OFF")){
-    return <div className="min-h-screen bg-[#0B1220] flex items-center justify-center p-6"><div className="max-w-md w-full rounded-3xl border border-slate-700 bg-[#111827] p-8 text-center space-y-4"><AvenixLogo/><h1 className="text-2xl font-bold text-white">Panel en mantenimiento</h1><p className="text-slate-300">{maintenanceChecked?maintenance?.reason:"Comprobando disponibilidad del servicio…"}</p>{maintenanceChecked&&maintenance?.until?<p className="text-sm text-amber-300">Finalización prevista: {new Date(maintenance.until).toLocaleString("es-ES")}</p>:maintenanceChecked&&maintenance?.until===null?<p className="text-sm text-amber-300">Sin hora de finalización estimada.</p>:null}<Link href="/dashboard" className="inline-block rounded-xl bg-blue-600 px-4 py-3 text-white">Volver a mi cuenta</Link>{user?.role==="ADMIN"&&<Link href="/admin/mantenimiento" className="block text-sm text-blue-400">Administrar mantenimiento</Link>}</div></div>;
+    return <div className="min-h-screen bg-[#0B1220] flex items-center justify-center p-6"><div className="max-w-md w-full rounded-3xl border border-slate-700 bg-[#111827] p-8 text-center space-y-4"><AvenixLogo/><h1 className="text-2xl font-bold text-white">Panel en mantenimiento</h1><p className="text-slate-300">{maintenanceChecked?maintenance?.reason:"Comprobando disponibilidad del servicio…"}</p>{maintenanceChecked&&maintenance?.until?<p className="text-sm text-amber-300">Finalización prevista: {new Date(maintenance.until).toLocaleString("es-ES")}</p>:maintenanceChecked&&maintenance?.until===null?<p className="text-sm text-amber-300">Sin hora de finalización estimada.</p>:null}<Link href="/dashboard/cuenta" className="inline-block rounded-xl bg-blue-600 px-4 py-3 text-white">Volver a mi cuenta</Link>{user?.role==="ADMIN"&&<Link href="/admin/mantenimiento" className="block text-sm text-blue-400">Administrar mantenimiento</Link>}</div></div>;
   }
   if (useBotManagerShell) {
     return <BotManagerShell botIdOverride={editorBotId || undefined}><NotificationCenter/>{children}</BotManagerShell>;
   }
 
-  return (
-    <div className="min-h-screen bg-[#0B1220] flex flex-col md:flex-row text-slate-200">
-      {/* Desktop Sidebar */}
-      <aside className="hidden md:flex flex-col w-64 bg-[#0e1626] border-r border-slate-800/80 p-5 shrink-0 justify-between">
-        <div className="space-y-6">
-          <div className="pb-4 border-b border-slate-800/80">
-            <AvenixLogo />
-          </div>
+  return <div className="min-h-screen bg-[#0B1220] flex flex-col md:flex-row text-slate-200"><aside className="hidden md:flex sticky top-0 h-dvh w-64 shrink-0 flex-col border-r border-slate-800 bg-[#0e1626] p-5"><div className="mb-5 border-b border-slate-800 pb-5"><AvenixLogo/></div>{navigation()}<div className="mt-auto max-h-[65vh] overflow-y-auto border-t border-slate-800 pt-3">{settingsMenu()}<div className="mt-3 truncate px-3 text-xs text-slate-500">{user?.email}</div></div></aside><header className="sticky top-0 z-40 flex items-center justify-between border-b border-slate-800 bg-[#0e1626] p-4 md:hidden"><AvenixLogo size="sm"/><div className="flex gap-2"><button aria-label="Ajustes" onClick={()=>{setSettingsOpen(true);setMobileOpen(true)}} className="p-2"><Settings className="h-5 w-5"/></button><button aria-label="Abrir navegación" onClick={()=>setMobileOpen(true)} className="p-2"><Menu className="h-6 w-6"/></button></div></header>{mobileOpen&&<div role="dialog" aria-modal="true" aria-label="Menú de cliente" className="fixed inset-0 z-50 flex h-dvh flex-col overflow-y-auto bg-[#0B1220] p-6 md:hidden"><div className="mb-6 flex items-center justify-between"><AvenixLogo/><button aria-label="Cerrar menú" onClick={()=>setMobileOpen(false)} className="p-2"><X className="h-6 w-6"/></button></div>{navigation()}<div className="mt-auto border-t border-slate-800 pt-4">{settingsMenu()}</div></div>}<main className="min-w-0 flex-1"><NotificationCenter/>{children}</main></div>;
 
-          <nav className="space-y-1">
-            {navItems.map((item) => {
-              const Icon = item.icon;
-              const isBotNav = item.href === "/dashboard/bots";
-              const isActive =
-                item.href === "/dashboard"
-                  ? pathname === "/dashboard"
-                  : isBotNav
-                    ? pathname.startsWith("/dashboard/bots") || pathname.startsWith("/dashboard/bot/")
-                    : pathname.startsWith(item.href);
-
-              return (
-                <React.Fragment key={item.href}>
-                  <Link
-                    href={item.href}
-                    className={`flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold transition-all ${
-                      isActive
-                        ? "bg-blue-600 text-white shadow-md shadow-blue-500/20"
-                        : "text-slate-400 hover:text-white hover:bg-slate-800/60"
-                    }`}
-                  >
-                    <Icon className="w-4 h-4 shrink-0" />
-                    <span>{item.label}</span>
-                  </Link>
-                  {isBotNav && activeBots.length > 0 && (
-                    <div className="ml-4 mt-1 space-y-1 border-l border-slate-800 pl-3">
-                      {activeBots.map(bot => (
-                        <div key={bot.id}>
-                          <Link href={`/dashboard/bot/${bot.id}`} className={`flex items-center gap-2 rounded-lg px-2.5 py-2 text-[11px] transition-colors ${currentBotId === bot.id ? "bg-slate-800 text-white" : "text-slate-500 hover:bg-slate-800/60 hover:text-slate-300"}`}>
-                            <Bot className="w-3.5 h-3.5"/>
-                            <span className="truncate">{bot.name}</span>
-                          </Link>
-                          {currentBotId === bot.id && (
-                            <div className="ml-3 mt-1 space-y-0.5">
-                              {botModules.map(module => {
-                                const ModuleIcon = botModuleIcons[module.icon] || Settings;
-                                const disabled = module.requiresGuild && !bot.guildId;
-                                return disabled ? null : (
-                                  <Link key={module.key} href={module.href(bot.id, bot.guildId)} className="flex items-center gap-2 rounded-md px-2 py-1.5 text-[10px] text-slate-500 hover:bg-slate-800/70 hover:text-slate-200">
-                                    <ModuleIcon className="w-3 h-3"/>
-                                    <span>{module.shortLabel}</span>
-                                  </Link>
-                                );
-                              })}
-                            </div>
-                          )}
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </React.Fragment>
-              );
-            })}
-          </nav>
-        </div>
-
-        <div className="pt-4 border-t border-slate-800/80 space-y-3">
-          {user?.role === "ADMIN" && (
-            <Link
-              href="/admin"
-              className="w-full flex items-center justify-center gap-2 py-2 px-3 rounded-xl text-xs font-semibold bg-indigo-500/15 text-indigo-300 border border-indigo-500/30 hover:bg-indigo-500/25 transition-all"
-            >
-              <ShieldCheck className="w-3.5 h-3.5 text-indigo-400" />
-              <span>Panel de Administración</span>
-            </Link>
-          )}
-
-          <div className="flex items-center justify-between p-2.5 rounded-xl bg-[#111827] border border-slate-800">
-            <div className="flex flex-col min-w-0 pr-2">
-              <span className="text-xs font-bold text-white truncate">
-                {user?.name || "Usuario"}
-              </span>
-              <span className="text-[10px] text-slate-400 truncate">
-                {user?.email}
-              </span>
-            </div>
-            <button
-              onClick={handleLogout}
-              title="Cerrar sesión"
-              className="p-1.5 rounded-lg text-slate-400 hover:text-red-400 hover:bg-red-500/10 transition-colors shrink-0"
-            >
-              <LogOut className="w-4 h-4" />
-            </button>
-          </div>
-        </div>
-      </aside>
-
-      {/* Mobile Top Navbar */}
-      <div className="md:hidden flex items-center justify-between p-4 bg-[#0e1626] border-b border-slate-800 sticky top-0 z-40">
-        <AvenixLogo size="sm" />
-        <button
-          onClick={() => setMobileOpen(!mobileOpen)}
-          className="p-2 text-slate-400 hover:text-white"
-        >
-          {mobileOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
-        </button>
-      </div>
-
-      {/* Mobile Drawer */}
-      {mobileOpen && (
-        <div className="md:hidden fixed inset-0 z-50 bg-[#0B1220]/95 backdrop-blur-2xl p-6 flex flex-col justify-between animate-in slide-in-from-top-4">
-          <div className="space-y-6">
-            <div className="flex items-center justify-between pb-4 border-b border-slate-800">
-              <AvenixLogo />
-              <button onClick={() => setMobileOpen(false)} className="p-2 text-slate-400">
-                <X className="w-6 h-6" />
-              </button>
-            </div>
-
-            <nav className="space-y-1.5">
-              {navItems.map((item) => {
-                const Icon = item.icon;
-                const isBotNav = item.href === "/dashboard/bots";
-                const isActive = item.href === "/dashboard"
-                  ? pathname === "/dashboard"
-                  : isBotNav
-                    ? pathname.startsWith("/dashboard/bots") || pathname.startsWith("/dashboard/bot/")
-                    : pathname.startsWith(item.href);
-                return (
-                  <React.Fragment key={item.href}>
-                    <Link
-                      href={item.href}
-                      onClick={() => setMobileOpen(false)}
-                      className={`flex items-center justify-between p-3 rounded-xl text-sm font-semibold ${
-                        isActive ? "bg-blue-600 text-white" : "text-slate-300 hover:bg-slate-800"
-                      }`}
-                    >
-                      <div className="flex items-center gap-3"><Icon className="w-4 h-4" /><span>{item.label}</span></div>
-                      <ChevronRight className="w-4 h-4 text-slate-500" />
-                    </Link>
-                    {isBotNav && activeBots.map(bot => (
-                      <Link key={bot.id} href={`/dashboard/bot/${bot.id}`} onClick={() => setMobileOpen(false)} className="ml-5 flex items-center gap-2 rounded-lg px-3 py-2 text-xs text-slate-400 hover:bg-slate-800">
-                        <Bot className="w-3.5 h-3.5"/><span>{bot.name}</span>
-                      </Link>
-                    ))}
-                  </React.Fragment>
-                );
-              })}
-            </nav>
-          </div>
-
-          <div className="pt-4 border-t border-slate-800 space-y-3">
-            <button
-              onClick={handleLogout}
-              className="w-full py-2.5 rounded-xl bg-red-500/15 text-red-400 border border-red-500/30 text-xs font-semibold flex items-center justify-center gap-2"
-            >
-              <LogOut className="w-4 h-4" />
-              <span>Cerrar sesión</span>
-            </button>
-          </div>
-        </div>
-      )}
-
-      {/* Main Content Viewport */}
-      <main className="flex-1 overflow-y-auto min-h-screen">
-        <NotificationCenter/>
-        {children}
-      </main>
-    </div>
-  );
 }
 
 

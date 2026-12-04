@@ -18,7 +18,8 @@ export default function ConfiguracionBot() {
  const [saving,setSaving]=useState(false);
  const [message,setMessage]=useState("");
  const [error,setError]=useState("");
- const [presence,setPresence]=useState({activityType:"PLAYING",activityText:"prueba",availability:"online"});
+ const [presence,setPresence]=useState({activityType:"PLAYING",activityText:"prueba",availability:"online",rotationEnabled:false,intervalSeconds:60,activities:[] as {activityType:string;activityText:string}[]});
+ const [presenceReady,setPresenceReady]=useState(false);
  const [presenceSaving,setPresenceSaving]=useState(false);
  const load=async()=>{
    try {
@@ -36,9 +37,10 @@ export default function ConfiguracionBot() {
  useEffect(()=>{
    const instanceId=services.find(s=>s.id===selected)?.bot?.id;
    if(!instanceId)return;
+   let active=true;setPresenceReady(false);
    void fetch("/api/bots/"+instanceId+"/presence",{cache:"no-store"}).then(r=>r.ok?r.json():null).then(d=>{
-     if(d?.activityType)setPresence({activityType:d.activityType,activityText:d.activityText,availability:d.availability});
-   }).catch(()=>{});
+     if(active&&d?.activityType){setPresence({activityType:d.activityType,activityText:d.activityText,availability:d.availability,rotationEnabled:!!d.rotationEnabled,intervalSeconds:d.intervalSeconds||60,activities:d.activities||[]});setPresenceReady(true);}
+   }).catch(()=>{});return()=>{active=false;};
  },[selected,services.map(s=>s.bot?.id).join(",")]);
  const savePresence=async()=>{
    const instanceId=services.find(s=>s.id===selected)?.bot?.id;
@@ -98,8 +100,9 @@ export default function ConfiguracionBot() {
            <option value="online">En línea</option><option value="idle">Ausente</option><option value="dnd">No molestar</option><option value="invisible">Invisible</option>
          </select>
        </label>
+       <div className="space-y-3 rounded-xl border border-slate-700 p-4"><h3 className="font-semibold">Multipresencia rotativa</h3><p className="text-xs text-slate-400">Discord muestra la misma presencia del bot en todos sus servidores. Las actividades se alternan sin reiniciar.</p><label className="flex gap-2"><input type="checkbox" checked={presence.rotationEnabled} onChange={e=>setPresence(p=>({...p,rotationEnabled:e.target.checked,activities:p.activities.length?p.activities:[{activityType:p.activityType,activityText:p.activityText},{activityType:"WATCHING",activityText:"Axyon.es"}]}))}/>Activar rotación</label>{presence.rotationEnabled&&<><label className="block text-sm">Intervalo<select className="mt-2 block w-full rounded-lg bg-slate-950 border border-slate-700 p-3" value={presence.intervalSeconds} onChange={e=>setPresence(p=>({...p,intervalSeconds:Number(e.target.value)}))}>{[30,60,120,300,600,1800,3600].map(n=><option key={n} value={n}>{n<60?n+" segundos":n/60+" minutos"}</option>)}</select></label>{presence.activities.map((a,i)=><div key={i} className="space-y-2 rounded-lg border border-slate-800 p-3"><div className="flex justify-between"><span>Actividad {i+1}</span><button type="button" className="text-red-300" onClick={()=>setPresence(p=>({...p,activities:p.activities.filter((_,j)=>j!==i)}))}>Quitar</button></div><select aria-label={"Tipo de actividad "+(i+1)} className="w-full rounded-lg bg-slate-950 p-3" value={a.activityType} onChange={e=>setPresence(p=>({...p,activities:p.activities.map((x,j)=>j===i?{...x,activityType:e.target.value}:x)}))}>{["PLAYING","WATCHING","LISTENING","COMPETING"].map(t=><option key={t}>{t}</option>)}</select><input aria-label={"Texto de actividad "+(i+1)} className="w-full rounded-lg bg-slate-950 p-3" maxLength={128} value={a.activityText} onChange={e=>setPresence(p=>({...p,activities:p.activities.map((x,j)=>j===i?{...x,activityText:e.target.value}:x)}))}/></div>)}<button type="button" disabled={presence.activities.length>=10} onClick={()=>setPresence(p=>({...p,activities:[...p.activities,{activityType:"PLAYING",activityText:""}]}))} className="rounded-lg border border-slate-700 px-3 py-2 disabled:opacity-50">Añadir actividad</button><p className="text-xs text-slate-400">Variables del servidor principal: {"{server}, {members}, {online}"} (online aproximado si está disponible).</p></>}</div>
        <p className="text-sm text-slate-400">Vista previa: {presence.activityType==="PLAYING"?"Jugando a ":presence.activityType==="WATCHING"?"Viendo ":presence.activityType==="LISTENING"?"Escuchando ":"Compitiendo en "}<strong className="text-white">{presence.activityText||"..."}</strong></p>
-       <button type="button" disabled={presenceSaving||!presence.activityText.trim()||!service.subscriptionActive} onClick={()=>void savePresence()} className="rounded-lg bg-indigo-600 px-5 py-3 text-sm font-bold text-white disabled:opacity-50">{presenceSaving?"Guardando...":"Guardar actividad"}</button>
+       <button type="button" disabled={!presenceReady||presenceSaving||(presence.rotationEnabled&&(presence.activities.length<2||presence.activities.some(a=>!a.activityText.trim())))||!presence.activityText.trim()||!service.subscriptionActive} onClick={()=>void savePresence()} className="rounded-lg bg-indigo-600 px-5 py-3 text-sm font-bold text-white disabled:opacity-50">{presenceSaving?"Guardando...":"Guardar actividad"}</button>
      </section>}
    </>}
    {message&&<p role="status" className="text-emerald-400">{message}</p>}
