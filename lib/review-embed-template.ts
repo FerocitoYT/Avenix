@@ -1,0 +1,6 @@
+export type ReviewEmbed={title:string;description:string;color:string;author:string;authorIcon:string;footer:string;footerIcon:string;image:string;thumbnail:string;timestamp:boolean;fields:{name:string;value:string;inline:boolean}[]};
+export const emptyEmbed:ReviewEmbed={title:"",description:"",color:"#5865F2",author:"",authorIcon:"",footer:"",footerIcon:"",image:"",thumbnail:"",timestamp:false,fields:[]};
+export const defaultReviewEmbed:ReviewEmbed={...emptyEmbed,title:"Nueva reseña",description:"{review}",author:"{username}",authorIcon:"{avatar}",footer:"Reseñas de la comunidad",image:"{image}",timestamp:true,fields:[{name:"Valoración",value:"{stars} ({rating}/5)",inline:true},{name:"Usuario",value:"{user}",inline:true}]};
+export const sampleVars:Record<string,string>={username:"Cliente de ejemplo",user:"@Cliente de ejemplo",rating:"5",stars:"⭐⭐⭐⭐⭐",review:"Excelente servicio, muchas gracias.",avatar:"",image:"",server:"Mi servidor",date:"04/12/2026"};
+export function expandReview(s:string,vars:Record<string,string>){return s.replace(/\{([a-z]+)\}/g,(all,k)=>Object.prototype.hasOwnProperty.call(vars,k)?vars[k]:all);}
+export function httpsImage(s:string){try{const u=new URL(s);return u.protocol==="https:"&&!u.username&&!u.password;}catch{return false;}}
