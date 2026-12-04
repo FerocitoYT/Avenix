@@ -1,3 +1,4 @@
+import {withBotChange} from "@/lib/bot-change-signal";
 import { authorizeGuild } from "@/lib/bot-access";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
@@ -23,7 +24,7 @@ const schema = z.object({
   imagePrimaryColor: z.string().regex(/^#[0-9a-fA-F]{6}$/).optional(),
 });
 
-export async function POST(req: Request, { params }: { params: { id: string } }) {
+async function handlePOST(req: Request, { params }: { params: { id: string } }) {
   const access = await authorizeGuild(params.id,"welcome");
   if (!access.ok) return NextResponse.json({ error: access.error }, { status: access.status });
   const parsed = schema.safeParse(await req.json().catch(() => null));
@@ -64,3 +65,5 @@ export async function POST(req: Request, { params }: { params: { id: string } })
     return NextResponse.json({ error: "No se pudo guardar la configuración de bienvenida" }, { status: 500 });
   }
 }
+
+export const POST=withBotChange("welcome",handlePOST);

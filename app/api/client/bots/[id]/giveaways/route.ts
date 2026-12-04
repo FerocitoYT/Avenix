@@ -1,3 +1,4 @@
+import {signalBotChange} from "@/lib/bot-change-signal";
 import {NextResponse} from "next/server";
 import {z} from "zod";
 import {randomUUID} from "node:crypto";
@@ -39,7 +40,7 @@ async function postGiveaway(req:Request,{params}:{params:{id:string}}){
  if(raw.action==="cancel"){if(!["QUEUED","ACTIVE","PUBLISH_FAILED"].includes(v.status))throw Error("INVALID_STATE");v.status="CANCELLED";await tx.internalStockItem.updateMany({where:{reservationKey:{startsWith:"giveaway:"+v.id+":"},status:"RESERVED"},data:{status:"AVAILABLE",reservationKey:null}});}
  else{if(v.status==="PUBLISH_FAILED")v.status="QUEUED";else if(v.status==="ENDED"){for(const p of v.prizes)if(p.delivery==="FAILED")p.delivery="PENDING";}else throw Error("INVALID_STATE");}
  v.lastError=null;await tx.setting.update({where:{key},data:{value:JSON.stringify(v)}});
- });return NextResponse.json({success:true});}catch{return NextResponse.json({error:"No se pudo realizar esta acción en el estado actual."},{status:409});}
+ });await signalBotChange(a.guildId,"giveaways");return NextResponse.json({success:true});}catch{return NextResponse.json({error:"No se pudo realizar esta acción en el estado actual."},{status:409});}
  }
  const parsed=schema.safeParse(raw);if(!parsed.success)return NextResponse.json({error:"Revisa los campos del sorteo y los premios."},{status:400});
  if(a.sharedPlan==="BETA"&&parsed.data.prizes.some(p=>p.mode!=="MANUAL"||p.deliveryTemplate))return NextResponse.json({error:"Beta admite premios de entrega manual. La entrega automática requiere Premium."},{status:403});
@@ -68,7 +69,7 @@ async function postGiveaway(req:Request,{params}:{params:{id:string}}){
  }
  const v={id,botId:a.bot.id,guildId:a.guildId,createdAt:new Date().toISOString(),hostedBy:a.u.discordId||null,title:d.title,description:d.description,bannerUrl:d.bannerUrl,thumbnailUrl:d.thumbnailUrl,footerIconUrl:d.footerIconUrl,channelId:d.channelId,requiredRoleId:d.requiredRoleId||null,pingRoleId:d.pingRoleId||null,color:d.color,buttonLabel:d.buttonLabel,footer:d.footer,author:d.author,logoPosition:d.logoPosition,showTimestamp:d.showTimestamp,showFooterCount:d.showFooterCount,duration:d.duration,insufficientPolicy:d.insufficientPolicy,minimumParticipants:d.minimumParticipants,extensionMinutes:d.extensionMinutes,maxExtensions:d.maxExtensions,extensionsUsed:0,prizes:places,participants:[],status:"QUEUED",endsAt:null};
  await tx.setting.create({data:{key,value:JSON.stringify(v),category:"WEB_GIVEAWAY",isPublic:false}});
- },{timeout:15000});return NextResponse.json({success:true,id},{headers:{"Cache-Control":"private, no-store"}});}
+ },{timeout:15000});await signalBotChange(a.guildId,"giveaways");return NextResponse.json({success:true,id},{headers:{"Cache-Control":"private, no-store"}});}
  catch(e){return NextResponse.json({error:e instanceof Error&&e.message==="STOCK"?"Stock insuficiente o no pertenece a este bot.":e instanceof Error&&e.message==="TEXT"?"Introduce el contenido privado del premio.":e instanceof Error&&e.message==="PUBLIC_SECRET"?"El contenido privado del premio no puede aparecer en campos públicos.":"No se pudo guardar el sorteo."},{status:409});}
 }
 
