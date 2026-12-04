@@ -148,7 +148,7 @@ function CheckoutContent() {
           <div className="flex items-center gap-4 text-xs">
             <div className="hidden sm:flex items-center gap-1.5 text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-3 py-1 rounded-full font-semibold">
               <Lock className="w-3.5 h-3.5" />
-              <span>Checkout Cifrado SSL de 256 bits</span>
+              <span>Conexión segura HTTPS / TLS</span>
             </div>
             <Link
               href="/#tarifas"
@@ -293,7 +293,7 @@ function CheckoutContent() {
                   <label className="block text-xs font-bold uppercase tracking-wider text-slate-400">
                     3. Método de Pago Oficial
                   </label>
-                  <span className="text-[10px] text-blue-400 font-medium">Verificación Webhook / IPN</span>
+                  <span className="text-[10px] text-blue-400 font-medium">Conexión cifrada HTTPS / TLS</span>
                 </div>
 
                 <div className="space-y-3">
