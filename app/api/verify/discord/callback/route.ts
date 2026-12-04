@@ -3,6 +3,8 @@ import { prisma } from "@/lib/prisma";
 import { decryptSecret,encryptSecret } from "@/lib/crypto";
 import { captchaAnswerHash,verificationRedirectUri,verifyVerificationState } from "@/lib/verification-oauth";
 import crypto from "crypto";
+import {activeMemberMigration} from "@/lib/member-migration";
+import {cookies} from "next/headers";
 
 export const dynamic="force-dynamic";
 export async function GET(req:Request){
@@ -10,9 +12,11 @@ export async function GET(req:Request){
   const parsed=state?verifyVerificationState(state):null;
   const fail=(message:string)=>NextResponse.redirect(new URL(`/verify/discord?status=error&message=${encodeURIComponent(message)}`,url.origin));
   if(!code||!parsed)return fail("Solicitud de verificación inválida o caducada");
-  const instance=await prisma.botInstance.findFirst({where:{guildId:parsed.guildId},include:{configuration:true}});
+  const migration=parsed.migrationId?await activeMemberMigration(parsed.migrationId).catch(()=>null):null;
+  if(parsed.migrationId&&(!migration||migration.data.targetId!==parsed.guildId||cookies().get("axyon_migration_nonce")?.value!==parsed.nonce))return fail("La autorización de migración ha caducado. Abre de nuevo el enlace.");
+  const instance=migration?.instance||await prisma.botInstance.findFirst({where:{guildId:parsed.guildId},include:{configuration:true}});
   const config=await prisma.verificationConfig.findUnique({where:{guildId:parsed.guildId}});
-  if(!instance?.botClientId||!instance.configuration?.oauthClientSecretRef||!instance.configuration?.tokenSecretRef||!config?.enabled||config.mode!==parsed.mode)return fail("Verificación no disponible");
+  if(!instance?.botClientId||!instance.configuration?.oauthClientSecretRef||!instance.configuration?.tokenSecretRef||(!migration&&(!config?.enabled||config.mode!==parsed.mode)))return fail("Verificación no disponible");
   try{
     const clientSecret=decryptSecret(instance.configuration.oauthClientSecretRef);
     const form=new URLSearchParams({client_id:instance.botClientId,client_secret:clientSecret,grant_type:"authorization_code",code,redirect_uri:verificationRedirectUri()});
@@ -34,9 +38,14 @@ export async function GET(req:Request){
     const scopes=String(token.scope||"").split(/\s+/).filter(Boolean);
     if(!scopes.includes("guilds.join")||!token.refresh_token)throw new Error("Falta el permiso guilds.join");
     const botToken=decryptSecret(instance.configuration.tokenSecretRef);
+    if(migration){
+      const existing=await prisma.verificationRecord.findUnique({where:{guildId_discordUserId:{guildId:migration.data.sourceId,discordUserId:me.id}},select:{id:true}});
+      if(!existing){const member=await fetch("https://discord.com/api/v10/guilds/"+migration.data.sourceId+"/members/"+me.id,{headers:{Authorization:"Bot "+botToken},cache:"no-store",signal:AbortSignal.timeout(8000)});if(!member.ok)throw Error("No consta que seas miembro del servidor de origen.");}
+      if(!await activeMemberMigration(migration.data.id))throw Error("La licencia ya no permite esta migración.");
+    }
     const join=await fetch(`https://discord.com/api/v10/guilds/${parsed.guildId}/members/${me.id}`,{method:"PUT",headers:{Authorization:`Bot ${botToken}`,"Content-Type":"application/json"},body:JSON.stringify({access_token:token.access_token})});
     if(!join.ok&&join.status!==204)throw new Error("No se pudo confirmar la membresía en el servidor");
-    if(config.verifiedRoleId){
+    if(!migration&&config?.verifiedRoleId){
       const role=await fetch(`https://discord.com/api/v10/guilds/${parsed.guildId}/members/${me.id}/roles/${config.verifiedRoleId}`,{method:"PUT",headers:{Authorization:`Bot ${botToken}`}});
       if(!role.ok&&role.status!==204)throw new Error("Autorizado, pero el bot no pudo asignar el rol verificado");
     }
@@ -45,6 +54,7 @@ export async function GET(req:Request){
       create:{guildId:parsed.guildId,discordUserId:me.id,discordUsername:me.global_name||me.username,discordAvatar:me.avatar||null,method:"OAUTH",accessTokenEncrypted:encryptSecret(token.access_token),refreshTokenEncrypted:encryptSecret(token.refresh_token),tokenExpiresAt:new Date(Date.now()+Number(token.expires_in||604800)*1000),scopes,revokedAt:null,lastUsedAt:new Date()},
       update:{discordUsername:me.global_name||me.username,discordAvatar:me.avatar||null,method:"OAUTH",accessTokenEncrypted:encryptSecret(token.access_token),refreshTokenEncrypted:encryptSecret(token.refresh_token),tokenExpiresAt:new Date(Date.now()+Number(token.expires_in||604800)*1000),scopes,revokedAt:null,lastUsedAt:new Date(),verifiedAt:new Date()},
     });
-    return NextResponse.redirect(new URL("/verify/discord?status=success",url.origin));
+    if(migration){const key="backup:member-joined:"+migration.data.id+":"+me.id;await prisma.setting.upsert({where:{key},create:{key,category:"BOT_MEMBER_MIGRATION_RECEIPT",isPublic:false,value:JSON.stringify({joinedAt:Date.now()})},update:{value:JSON.stringify({joinedAt:Date.now()})}});}
+    const response=NextResponse.redirect(new URL("/verify/discord?status=success",url.origin));if(migration)response.cookies.set("axyon_migration_nonce","",{maxAge:0,path:"/api/verify/discord/callback"});return response;
   }catch(error){console.error("[Verification]",error);return fail(error instanceof Error?error.message:"No se pudo completar la verificación")}
 }
