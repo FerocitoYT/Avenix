@@ -53,10 +53,12 @@ if(b.action==="RESTORE_PERMISSIONS"||b.action==="RESTORE_MEMBER_ROLES"){
  if(!(botPerm&(admin|manageRoles)))return fail(403,"Falta Gestionar roles");
  // Restore only explicitly selected, non-privileged roles recreated by this backup.
  const safeMask=[6,10,11,12,14,15,16,18,20,21,25,26,31,35,36,37,38,39,42,45,46,49,50,51].reduce((n,b)=>n|(BigInt(1)<<BigInt(b)),BigInt(0));
+ const memberIds=b.action==="RESTORE_MEMBER_ROLES"?(Array.isArray(b.memberIds)?b.memberIds:[b.memberId]):[];
+ if(b.action==="RESTORE_MEMBER_ROLES"&&(!memberIds.length||memberIds.length>5||memberIds.some((m:unknown)=>typeof m!=="string"||!/^\d{17,22}$/.test(m))||memberIds.length*b.roleIds.length>5))return fail(400,"Selecciona hasta cinco asignaciones por operación");
  const targets=snapshot.roles.filter(r=>b.roleIds.includes(r.id)&&!r.managed&&r.id!==id).map(r=>({saved:r,live:current.roles.find(x=>x.id===restored[r.id])}));
  if(!targets.length)return fail(400,"No hay roles recreados seleccionados");
  const results:{name:string;ok:boolean;reason?:string}[]=[];
- const count=await prisma.setting.count({where:{key:{startsWith:prefix(id)},category:"BOT_BACKUP"}});if(count>=30)return fail(409,"Libera espacio para la copia preventiva");await store(id,current);
+ const count=await prisma.setting.count({where:{key:{startsWith:prefix(id)},category:"BOT_BACKUP"}});if(count>=30)return fail(409,"Libera espacio para la copia preventiva");if(b.action==="RESTORE_MEMBER_ROLES"){const preventive=await capture(id,call,true);if(!preventive.memberRoles)return fail(409,"No se pudo guardar una copia preventiva completa de asignaciones");await store(id,preventive);}else await store(id,current);
  for(const {saved,live} of targets){try{
  if(!live||live.managed||live.position>=highest||me.roles.includes(live.id))throw Error("Rol no gestionable");
  const permissions=BigInt(saved.permissions);
@@ -64,12 +66,14 @@ if(b.action==="RESTORE_PERMISSIONS"||b.action==="RESTORE_MEMBER_ROLES"){
  if(b.action==="RESTORE_PERMISSIONS"){await call("/guilds/"+id+"/roles/"+live.id,{permissions:saved.permissions},"PATCH");results.push({name:saved.name,ok:true});continue;}
  if(live.permissions!==saved.permissions)throw Error("Restaura primero los permisos del rol");
  if(!snapshot.memberRoles)throw Error("La copia no incluye asignaciones");
- if(typeof b.memberId!=="string"||!/^\d{17,22}$/.test(b.memberId))throw Error("Indica un miembro concreto");
- const member=snapshot.memberRoles.find(m=>m.userId===b.memberId&&m.roleIds.includes(saved.id));if(!member)throw Error("El miembro no tenía ese rol en la copia");
+ for(const memberId of Array.from(new Set<string>(memberIds))){try{
+ const member=snapshot.memberRoles.find(m=>m.userId===memberId&&m.roleIds.includes(saved.id));if(!member)throw Error("El miembro no tenía ese rol en la copia");
  const target=await call("/guilds/"+id+"/members/"+member.userId);
  if(target.user.bot||target.user.id===self.id||current.roles.some(r=>target.roles.includes(r.id)&&r.position>=highest))throw Error("Miembro no gestionable");
- await call("/guilds/"+id+"/members/"+member.userId+"/roles/"+live.id,undefined,"PUT");results.push({name:saved.name,ok:true});
+ await call("/guilds/"+id+"/members/"+member.userId+"/roles/"+live.id,undefined,"PUT");results.push({name:saved.name+" · "+memberId,ok:true});
+ }catch(e){results.push({name:saved.name+" · "+memberId,ok:false,reason:e instanceof Error?e.message:"Error"});}}
  }catch(e){results.push({name:saved.name,ok:false,reason:e instanceof Error?e.message:"Error"});}}
+ await prisma.setting.create({data:{key:"backup:audit:"+instance.id+":"+randomUUID(),value:JSON.stringify({at:Date.now(),action:b.action,backupKey:row.key,actor:a.user.id,results}),category:"BOT_BACKUP_AUDIT",isPublic:false}});
  return NextResponse.json({results});
 }
 if(b.action==="RESTORE_ROLES"){if(b.confirm!==true||!Array.isArray(b.roleIds)||b.roleIds.length>5)return fail(400,"Selecciona hasta cinco roles");const count=await prisma.setting.count({where:{key:{startsWith:prefix(id)},category:"BOT_BACKUP"}});if(count>=30)return fail(409,"Libera espacio para la copia preventiva");await store(id,current);const results=[];for(const role of missingRoles.filter(r=>b.roleIds.includes(r.id))){try{const created=await call("/guilds/"+id+"/roles",{name:role.name,color:role.color,hoist:role.hoist,mentionable:role.mentionable,permissions:"0"});await record(role.id,created.id);results.push({name:role.name,ok:true,reason:"Creado sin permisos; revisa la jerarquía y asigna permisos manualmente"});}catch(e){results.push({name:role.name,ok:false,reason:e instanceof Error?e.message:"Error"});}}return NextResponse.json({results});}
