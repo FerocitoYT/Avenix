@@ -1,3 +1,4 @@
+import {sharedGrantKey,parseSharedGrant,grantActive} from "@/lib/shared-plan";
 import {maintenanceState} from "@/lib/maintenance";
 import { NextResponse } from "next/server";
 import { z } from "zod";
@@ -42,11 +43,14 @@ export async function GET() {
   const guildIds = services.flatMap(s => s.botInstance?.guildId ? [s.botInstance.guildId] : []);
   const guilds = guildIds.length ? await prisma.guild.findMany({ where: { id: { in: guildIds } }, select: { id:true,name:true,icon:true } }) : [];
   const guildMap = new Map(guilds.map(g => [g.id,g]));
+  const sharedRows=await prisma.setting.findMany({where:{key:{in:guildIds.map(sharedGrantKey)},category:"BOT_SHARED_GRANT",isPublic:false}});
+  const shared=new Map(sharedRows.flatMap(row=>{const g=parseSharedGrant(row.value);return g&&g.userId===user.id?[[g.botId,g] as const]:[]}));
   const health = new Map<string,TokenHealth>();
-  await Promise.all(services.filter(s=>s.botInstance&&s.subscriptions.some(active)).map(async s=>{const b=s.botInstance!;health.set(b.id,await checkToken(b.configuration?.tokenSecretRef,b.botClientId));}));
+  await Promise.all(services.filter(s=>s.botInstance&&!shared.has(s.botInstance.id)&&s.subscriptions.some(active)).map(async s=>{const b=s.botInstance!;health.set(b.id,await checkToken(b.configuration?.tokenSecretRef,b.botClientId));}));
   return NextResponse.json({success:true,services:services.map(s=>({
     id:s.id,name:s.name,planName:s.planName,
-    subscriptionActive:s.subscriptions.some(active),
+    sharedPlan:s.botInstance?shared.get(s.botInstance.id)?.plan??null:null,
+    subscriptionActive:s.botInstance&&shared.has(s.botInstance.id)?grantActive(shared.get(s.botInstance.id)!):s.subscriptions.some(active),
     expiresAt:s.subscriptions.filter(active).sort((a,b)=>b.currentPeriodEnd.getTime()-a.currentPeriodEnd.getTime())[0]?.currentPeriodEnd ?? null,
     bot:s.botInstance?{
       observedStatus: s.botInstance.status === "RUNNING" && (!s.botInstance.lastPingAt || Date.now() - new Date(s.botInstance.lastPingAt).getTime() > 90000) ? "OFFLINE" : s.botInstance.status,
@@ -58,7 +62,7 @@ export async function GET() {
       serverLimit:1+s.botInstance.additionalGuildSlots,
       oauthConfigured:!!s.botInstance.configuration?.oauthClientSecretRef,
       tokenHealth:health.get(s.botInstance.id)??null,
-      tokenConfigured:!!s.botInstance.configuration?.tokenSecretRef
+      tokenConfigured:shared.has(s.botInstance.id)||!!s.botInstance.configuration?.tokenSecretRef
     }:null
   }))});
 }
@@ -75,6 +79,7 @@ export async function POST(req:Request) {
     include:{subscriptions:true,botInstance:{include:{configuration:true}}}
   });
   if(!service) return NextResponse.json({error:"Servicio no encontrado"},{status:404});
+  if(service.botInstance?.guildId&&await prisma.setting.findUnique({where:{key:sharedGrantKey(service.botInstance.guildId)}}))return NextResponse.json({error:"El bot oficial tiene credenciales gestionadas por Axyon."},{status:403});
   if(!service.subscriptions.some(active)) return NextResponse.json({error:"Suscripción no vigente"},{status:403});
   if(!service.botInstance) return NextResponse.json({error:"Instancia no provisionada"},{status:409});
   if(!botToken && !service.botInstance.configuration?.tokenSecretRef)
