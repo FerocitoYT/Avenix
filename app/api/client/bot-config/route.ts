@@ -81,6 +81,7 @@ export async function POST(req:Request) {
     return NextResponse.json({error:"Introduce el token del bot"},{status:400});
   // Saving an unchanged configuration must not disconnect a live Discord client.
   const current = service.botInstance;
+  if(current.guildId&&current.guildId!==guildId)return NextResponse.json({error:"El servidor ya está vinculado. Utiliza Backups y restauración → Transferir backup para cambiarlo."},{status:409});
   if(botToken||current.botClientId!==applicationId){
     const health=await checkToken(current.configuration?.tokenSecretRef,applicationId,botToken||undefined);
     if(health!=="VALID")return NextResponse.json({error:health==="INVALID"?"Discord ha rechazado el token. Introduce uno válido.":health==="MISMATCH"?"El token pertenece a otra aplicación de Discord.":health==="UNAVAILABLE"?"No se pudo verificar el token con Discord. Reintenta más tarde.":"Introduce un token válido para este bot."},{status:health==="UNAVAILABLE"?503:400});
@@ -101,9 +102,7 @@ export async function POST(req:Request) {
   const requestStart = credentialsChanged || mustStart;
   await prisma.$transaction(async tx=>{
     if (credentialsChanged) {
-      await tx.botInstance.update({where:{id:current.id},data:{
-        botClientId:applicationId,guildId,status:"RESTARTING"
-      }});
+      const changed=await tx.botInstance.updateMany({where:{id:current.id,guildId:current.guildId},data:{botClientId:applicationId,guildId,status:"RESTARTING"}});if(changed.count!==1)throw Error("La instancia cambió. Recarga el panel.");
     } else if (mustStart) {
       await tx.botInstance.update({where:{id:current.id},data:{status:"RESTARTING"}});
     }
