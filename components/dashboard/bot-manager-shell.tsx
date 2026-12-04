@@ -10,13 +10,13 @@ import {Activity,ArrowLeft,Bot,BookOpen,CalendarDays,CalendarCheck,ChevronDown,C
 type BotInfo={id:string;name:string;guildId:string|null;guildName?:string|null;guildIcon?:string|null;status:string;tokenHealth?:string|null};
 const groups=[
  {title:"Esenciales",keys:["welcome","verification","security","tickets","studio"]},
- {title:"Comunidad",keys:["voice","counters","polls","giveaways","invites","analytics"]},
+ {title:"Comunidad",keys:["voice","counters","polls","reviews","giveaways","invites","analytics"]},
  {title:"Personal",keys:["staff","absences","recruitment","employees"]},
  {title:"Automatización",keys:["events","appointments","translation","scheduled-messages","automations"]},
  {title:"Integraciones",keys:["integrations","deliveries"]},
  {title:"Sistema",keys:["backups","logs","performance","diagnostics"]}
 ];
-const icons:Record<string,React.ComponentType<{className?:string}>>={overview:LayoutDashboard,credentials:Settings,welcome:HandHeart,verification:UserCheck,security:Shield,tickets:Ticket,studio:Palette,voice:Volume2,counters:Activity,polls:MessageSquare,giveaways:Gift,invites:Users,analytics:Activity,staff:Users,absences:Clock,recruitment:ClipboardList,employees:UserCheck,events:CalendarDays,appointments:CalendarCheck,translation:Languages,"scheduled-messages":Clock,automations:Workflow,integrations:ShoppingBag,deliveries:History,backups:Database,logs:FileText,performance:Activity,diagnostics:Shield};
+const icons:Record<string,React.ComponentType<{className?:string}>>={overview:LayoutDashboard,credentials:Settings,welcome:HandHeart,verification:UserCheck,security:Shield,tickets:Ticket,studio:Palette,voice:Volume2,counters:Activity,polls:MessageSquare,reviews:Star,giveaways:Gift,invites:Users,analytics:Activity,staff:Users,absences:Clock,recruitment:ClipboardList,employees:UserCheck,events:CalendarDays,appointments:CalendarCheck,translation:Languages,"scheduled-messages":Clock,automations:Workflow,integrations:ShoppingBag,deliveries:History,backups:Database,logs:FileText,performance:Activity,diagnostics:Shield};
 const normalize=(s:string)=>s.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
 const labels:Record<string,string>={overview:"Panel de control",credentials:"Ajustes del bot",security:"Moderación y seguridad",voice:"Salas temporales",counters:"Contadores de voz",studio:"Studio de mensajes",backups:"Backups y restauración",diagnostics:"Diagnóstico"};
 const statusLabel=(s?:string)=>s==="RUNNING"?"En línea":s==="RESTARTING"?"Iniciando":s==="ERROR"?"Error":s?"Detenido":"Sin verificar";

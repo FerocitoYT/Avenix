@@ -10,7 +10,7 @@ import { useParams, useSearchParams } from "next/navigation";
 import {
   Activity, Bot, CheckCircle2, Clock3, History, LayoutDashboard, Palette,
   Settings, Shield, ShoppingBag, Ticket, UserCheck, Workflow, AlertCircle,
-  Server, CreditCard, ExternalLink,
+  Server, CreditCard, ExternalLink, Star, Gift, ArrowLeft, ChevronRight, Info, BookOpen,
 } from "lucide-react";
 import { orderedBotDashboardModules } from "@/lib/bot-dashboard-modules";
 import { BotDeliveriesPanel } from "@/components/dashboard/bot-deliveries-panel";
@@ -50,6 +50,8 @@ const icons: Record<string, any> = {
   "shopping-bag": ShoppingBag,
   history: History,
   activity: Activity,
+  star: Star,
+  gift: Gift,
 };
 
 const groupLabels: Record<string, string> = {
@@ -107,9 +109,9 @@ export default function BotInstanceDashboardPage() {
 
   const observed = service.bot?.observedStatus || service.bot?.status || "OFFLINE";
   const connected = observed === "RUNNING";
-  return <main className="mx-auto w-full min-w-0 max-w-7xl p-4 md:p-10 text-white space-y-6">
+  return <main className="mx-auto w-full min-w-0 max-w-[1600px] px-4 py-5 sm:px-6 lg:px-8 lg:py-7 text-white space-y-6">
     {service.bot&&<BotTokenWarning botId={service.bot.id} health={service.bot.tokenHealth}/> }
-    <div className="flex flex-col xl:flex-row xl:items-start justify-between gap-5 border-b border-slate-800 pb-6">
+    {selectedModule.key==="overview"&&<div className="flex flex-col xl:flex-row xl:items-start justify-between gap-5 border-b border-slate-800 pb-6">
       <div className="flex items-start gap-4">
         {service.bot?.guildId && service.bot?.guildIcon ? <img src={service.bot.guildIcon.startsWith("http") ? service.bot.guildIcon : `https://cdn.discordapp.com/icons/${service.bot.guildId}/${service.bot.guildIcon}.png?size=128`} alt={service.bot.guildName || "Servidor de Discord"} className="w-12 h-12 rounded-2xl border border-slate-700 object-cover"/> : <div className="w-12 h-12 rounded-2xl bg-blue-500/10 border border-blue-500/20 text-blue-400 flex items-center justify-center"><Bot className="w-6 h-6"/></div>}
         <div>
@@ -128,6 +130,7 @@ export default function BotInstanceDashboardPage() {
       </div>
     </div>
 
+    }
     {selectedModule.key==="overview"&&<section className="grid grid-cols-2 xl:grid-cols-4 gap-3">
       <div className="rounded-2xl border border-slate-800 bg-[#111827] p-5"><div className="flex items-center gap-2 text-xs text-slate-400"><Server className="w-4 h-4"/>Servidor</div><p className="mt-3 text-sm font-semibold break-all">{service.bot?.guildId || "Sin configurar"}</p></div>
       <div className="rounded-2xl border border-slate-800 bg-[#111827] p-5"><div className="flex items-center gap-2 text-xs text-slate-400"><CreditCard className="w-4 h-4"/>Renovación</div><p className="mt-3 text-sm font-semibold">{service.expiresAt ? new Date(service.expiresAt).toLocaleDateString("es-ES") : "Sin fecha"}</p></div>
@@ -137,16 +140,18 @@ export default function BotInstanceDashboardPage() {
 
     {selectedModule.key==="overview"&&<BotReviewPanel botId={botId}/>}
     <section className="min-w-0 space-y-5">
-      <div className="rounded-2xl border border-slate-800 bg-[#111827] p-6">
-        <div className="flex items-start gap-4">
-          {(() => { const Icon = icons[selectedModule.icon] || Settings; return <div className="w-10 h-10 rounded-xl bg-blue-500/10 border border-blue-500/20 text-blue-400 flex items-center justify-center"><Icon className="w-5 h-5"/></div>; })()}
-          <div className="flex-1">
-            <p className="text-[10px] uppercase tracking-widest text-blue-400 font-bold">{groupLabels[selectedModule.group]}</p>
-            <h2 className="mt-1 text-xl font-bold">{selectedModule.label}</h2>
-            <p className="mt-2 text-sm text-slate-400">{selectedModule.description}</p>
+      {selectedModule.key!=="overview"&&<nav aria-label="Ruta de navegación" className="flex flex-wrap items-center gap-2 text-xs font-medium text-slate-400"><Link href={`/dashboard/bot/${botId}`} className="inline-flex items-center gap-2 rounded-lg py-1 text-slate-300 hover:text-blue-300"><ArrowLeft className="h-4 w-4"/>Panel del bot</Link><ChevronRight className="h-3.5 w-3.5 text-slate-600"/><span>{groupLabels[selectedModule.group]}</span><ChevronRight className="h-3.5 w-3.5 text-slate-600"/><span aria-current="page" className="text-slate-100">{selectedModule.shortLabel}</span></nav>}
+      <header className="relative isolate overflow-hidden rounded-2xl border border-blue-900/50 bg-[#111b30] px-5 py-6 sm:px-7 sm:py-8 shadow-sm">
+        <div aria-hidden className="pointer-events-none absolute inset-0 -z-10 bg-gradient-to-br from-blue-500/10 via-transparent to-indigo-500/10"/>
+        <div aria-hidden className="pointer-events-none absolute -right-32 -top-32 -z-10 h-80 w-80 rounded-full border border-blue-400/10 bg-blue-500/5"/>
+        <div className="flex flex-wrap items-center justify-between gap-5">
+          <div className="flex min-w-0 items-center gap-4 sm:gap-5">
+            {(() => { const Icon=icons[selectedModule.icon]||Settings;return <span className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl border border-blue-400/25 bg-blue-500/10 text-blue-300 shadow-sm sm:h-16 sm:w-16"><Icon className="h-7 w-7"/></span>;})()}
+            <div className="min-w-0"><p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-blue-300">{groupLabels[selectedModule.group]}</p><h2 className="mt-1 text-2xl font-bold tracking-tight sm:text-3xl">{selectedModule.label}</h2><p className="mt-2 max-w-2xl text-sm leading-relaxed text-slate-300">{selectedModule.description}</p></div>
           </div>
+          <div className="flex flex-wrap items-center gap-2 text-xs"><span className={`inline-flex items-center gap-2 rounded-full border px-3 py-1.5 ${connected?"border-emerald-500/25 bg-emerald-500/10 text-emerald-300":"border-slate-600 bg-slate-800/80 text-slate-300"}`}><span className={`h-2 w-2 rounded-full ${connected?"bg-emerald-400":"bg-slate-400"}`}/>{connected?"Bot conectado":"Bot: "+(observed==="ERROR"?"error":observed==="RESTARTING"?"iniciando":"sin conexión")}</span><Link href="/documentacion" className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-900/40 px-3 py-1.5 text-slate-300 hover:text-white"><BookOpen className="h-3.5 w-3.5"/>Documentación</Link></div>
         </div>
-      </div>
+      </header>
 
       {selectedModule.key === "overview" ? (
         <div className="space-y-5"><label className="block text-sm text-slate-400">Buscar entre {modules.length-1} módulos<input value={moduleSearch} onChange={e=>setModuleSearch(e.target.value)} placeholder="Encuestas, invitaciones, eventos…" className="mt-2 w-full rounded-xl border border-slate-700 bg-slate-950 p-3 text-base text-white"/></label><div className="grid sm:grid-cols-2 xl:grid-cols-3 gap-3">
@@ -166,8 +171,8 @@ export default function BotInstanceDashboardPage() {
           })}
         </div></div>
       ) : (
-        <div className="rounded-2xl border border-slate-800 bg-[#111827] p-3 sm:p-6 space-y-4 min-w-0">
-          <p className="text-sm text-slate-300">Estás administrando exclusivamente <strong>{service.name}</strong>. Los cambios de esta sección se aplican únicamente a esta instancia.</p>
+        <div className="space-y-5 min-w-0" key={botId+":"+selectedModule.key}>
+          <div className="flex items-start gap-3 rounded-xl border border-blue-500/15 bg-blue-500/5 px-4 py-3 text-xs leading-relaxed text-slate-300"><Info className="mt-0.5 h-4 w-4 shrink-0 text-blue-300"/><div><strong className="text-slate-100">{service.bot?.guildName||service.name}</strong><span className="mx-2 text-slate-600">·</span>{service.name}<p className="mt-0.5 text-slate-400">Configuración de esta instancia.</p></div><span className="ml-auto hidden shrink-0 rounded-md bg-emerald-500/10 px-2 py-1 text-emerald-300 sm:block">Suscripción activa</span></div>
           {selectedModule.requiresGuild&&!service.bot?.guildId ? (<div className="rounded-xl border border-amber-800 p-4 text-sm">Vincula primero un servidor de Discord. <Link className="text-blue-400 underline" href={modules.find(m=>m.key==="credentials")!.href(botId)}>Configurar servidor</Link></div>) : selectedModule.key === "deliveries" ? (
             <BotDeliveriesPanel botId={botId} />
           ) : selectedModule.key === "absences" && service.bot?.guildId ? (
