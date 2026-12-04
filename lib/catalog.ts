@@ -111,6 +111,21 @@ export const OFFICIAL_CATALOG: ProductDefinition[] = [
     ],
   },
 
+  // Lifetime beta seats will be claimed through a dedicated, transactional entitlement flow, not checkout.
+  {
+    id: "prod-axyon-beta",
+    slug: "axyon-beta",
+    name: "Axyon Beta",
+    tagline: "Tres plazas gratuitas de por vida con el bot oficial.",
+    description: "Acceso beta limitado a un servidor por licencia, con configuración independiente y cinco módulos.",
+    category: "DISCORD_BOT",
+    features: ["3 plazas iniciales", "Acceso gratuito de por vida", "Tickets", "Bienvenidas", "Moderación básica", "Sorteos", "Encuestas"],
+    badge: "Beta · Próximamente",
+    isAvailable: false,
+    isFeatured: false,
+    prices: [{id:"price-axyon-beta-lifetime",name:"Beta vitalicia",billingType:"ONE_TIME",priceCents:0,vatIncluded:true,vatRatePercent:21,isAvailable:false}],
+  },
+
   // Shared bot is deliberately unavailable until the licensing and worker audit is complete.
   {
     id: "prod-axyon-premium",
