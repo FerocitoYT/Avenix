@@ -20,7 +20,7 @@ export async function processCreemTestEvent(e:any){
    if(row&&!row.isPublic&&row.category==="PAYMENTS"){
     const expected=JSON.parse(row.value);
     const amount=expected.plan==="price-bot-monthly"?900:expected.plan==="price-bot-annual"?7000:0;
-    if(subscriptionId&&customerId&&productId===expected.productId&&o.id===expected.checkoutId&&o.metadata?.orderId===orderId&&o.metadata?.userId===expected.userId&&o.order?.status==="paid"&&id(o.order.product,"prod_")===productId&&o.order.currency==="EUR"&&o.order.amount_paid===amount&&amount>0)binding={orderId,userId:expected.userId,productId,customerId,subscriptionId,plan:expected.plan,amount};
+    if(subscriptionId&&customerId&&productId===expected.productId&&o.id===expected.checkoutId&&o.metadata?.orderId===orderId&&o.metadata?.userId===expected.userId&&o.order?.status==="paid"&&id(o.order.product,"prod_")===productId&&o.order.currency==="EUR"&&(o.order.amount_paid??o.order.amount)===amount&&amount>0)binding={orderId,userId:expected.userId,productId,customerId,subscriptionId,plan:expected.plan,amount};
    }
   }
  }else if(subscriptionId){

@@ -5,6 +5,8 @@ import { getCurrentUser } from "@/lib/auth";
 import { OFFICIAL_CATALOG } from "@/lib/catalog";
 import { stripe } from "@/lib/stripe";
 import {paypalSettings} from "@/lib/paypal-settings";
+import {creemLiveReady} from "@/lib/creem";
+import {startCreemLiveCheckout} from "@/lib/creem-live";
 import {randomUUID} from "node:crypto";
 
 export const dynamic = "force-dynamic";
@@ -15,7 +17,7 @@ const checkoutSchema = z.object({
   customerEmail: z.string().email("Correo electrónico no válido"),
   companyName: z.string().optional(),
   taxId: z.string().optional(),
-  paymentMethod: z.enum(["STRIPE", "PAYPAL"]),
+  paymentMethod: z.enum(["STRIPE", "PAYPAL","CREEM"]),
   notes: z.string().optional(),
 });
 
@@ -85,6 +87,7 @@ export async function POST(req: Request) {
 
     if(selectedProduct.isAvailable===false||selectedPrice.isAvailable===false)return NextResponse.json({error:"Este plan todavía no está disponible para contratar."},{status:409});
     const totalAmountCents = selectedPrice.priceCents;
+    if(validated.paymentMethod==="CREEM"){if(!creemLiveReady())return NextResponse.json({error:"Creem todavía no está disponible."},{status:503});return NextResponse.json(await startCreemLiveCheckout(currentUser,selectedPrice.id,totalAmountCents));}
     const vatRate = selectedPrice.vatRatePercent || 21.0;
     const baseAmountCents = Math.round(totalAmountCents / (1 + vatRate / 100));
     const vatAmountCents = totalAmountCents - baseAmountCents;

@@ -34,3 +34,16 @@ export async function creemTestPortal(customerId:string){
  if(url.protocol!=="https:"||!["creem.io","www.creem.io","portal.creem.io","test-portal.creem.io","checkout.creem.io"].includes(url.hostname)||url.username||url.password)throw Error("INVALID_PORTAL");
  return url.href;
 }
+
+export function creemLiveReady(){
+ return process.env.CREEM_ENABLED==="true"&&creemMode()==="live"&&process.env.CREEM_LIVE_APPROVED==="true"&&!!process.env.CREEM_API_KEY&&!!process.env.CREEM_WEBHOOK_SECRET;
+}
+export async function creemLiveRequest(path:string,body?:Record<string,unknown>){
+ if(!creemLiveReady())throw Error("CREEM_LIVE_DISABLED");
+ const r=await fetch("https://api.creem.io/v1/"+path,{method:body?"POST":"GET",headers:{"x-api-key":process.env.CREEM_API_KEY!,"Content-Type":"application/json"},...(body?{body:JSON.stringify(body)}:{}),signal:AbortSignal.timeout(12000),cache:"no-store"});
+ if(!r.ok)throw Error("CREEM_API_FAILED");
+ return r.json();
+}
+export function trustedCreemUrl(value:string){
+ const u=new URL(value);if(u.protocol!=="https:"||!(u.hostname==="creem.io"||u.hostname.endsWith(".creem.io"))||u.username||u.password)throw Error("CREEM_URL");return u.href;
+}
