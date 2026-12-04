@@ -148,6 +148,20 @@ export default function HomePage() {
           <Link href="/dashboard/facturacion" className="shrink-0 text-center rounded-xl bg-slate-800 border border-slate-700 px-4 py-3 text-sm font-semibold text-white">Ver facturación</Link>
         </div>
       </section>
+      <section aria-labelledby="topgg-heading" className="mx-auto w-full max-w-5xl px-4 pb-8">
+        <div className="flex flex-col items-center justify-between gap-6 rounded-2xl border border-slate-700 bg-[#111827] p-6 sm:flex-row sm:p-8">
+          <div className="max-w-md">
+            <p className="mb-2 text-xs font-semibold uppercase tracking-widest text-blue-400">Axyon en Top.gg</p>
+            <h2 id="topgg-heading" className="text-xl font-bold text-white">Descubre y apoya al bot oficial</h2>
+            <p className="mt-2 text-sm leading-relaxed text-slate-400">Consulta nuestra ficha, estadísticas y valoraciones en Top.gg y apoya a la comunidad de Axyon con tu voto.</p>
+            <a href="https://top.gg/bot/1574356743125729351" target="_blank" rel="noopener noreferrer" className="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-blue-300 hover:text-blue-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-400">Ver Axyon en Top.gg <ArrowRight className="h-4 w-4"/></a>
+          </div>
+          <a href="https://top.gg/bot/1574356743125729351" target="_blank" rel="noopener noreferrer" aria-label="Abrir la ficha oficial de Axyon en Top.gg" className="block max-w-full shrink-0 rounded-xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-400">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="https://top.gg/api/widget/1574356743125729351.svg" alt="Widget oficial de Axyon en Top.gg" loading="lazy" decoding="async" referrerPolicy="no-referrer" className="h-auto max-w-full rounded-xl"/>
+          </a>
+        </div>
+      </section>
       {/* MÓDULOS Y FUNCIONALIDADES DETALLADAS DEL BOT */}
       <section className="py-24 bg-[#0B1220]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
