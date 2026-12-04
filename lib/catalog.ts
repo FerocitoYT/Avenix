@@ -111,6 +111,21 @@ export const OFFICIAL_CATALOG: ProductDefinition[] = [
     ],
   },
 
+  // Shared bot is deliberately unavailable until the licensing and worker audit is complete.
+  {
+    id: "prod-axyon-premium",
+    slug: "axyon-premium",
+    name: "Axyon Premium",
+    tagline: "Todos los módulos con el bot oficial de Axyon.",
+    description: "Gestiona un servidor de Discord con el bot oficial y Axyon Control, sin crear una aplicación ni aportar un token propio.",
+    category: "DISCORD_BOT",
+    features: ["Bot oficial compartido", "Un servidor por suscripción", "Configuración independiente por servidor", "Panel Axyon Control", "Acceso a todos los módulos compatibles"],
+    badge: "Próximamente",
+    isAvailable: false,
+    isFeatured: false,
+    prices: [{id:"price-axyon-premium-monthly",name:"Premium mensual",billingType:"RECURRING",interval:"MONTH",priceCents:200,vatIncluded:true,vatRatePercent:21,isAvailable:false}],
+  },
+
   // 3. Desarrollo Web
   {
     id: "prod-web-dev",

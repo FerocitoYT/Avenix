@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getCurrentUser } from "@/lib/auth";
 import { stripe } from "@/lib/stripe";
+import { OFFICIAL_CATALOG } from "@/lib/catalog";
 
 const checkoutSchema = z.object({
   priceId: z.string(),
@@ -24,6 +25,14 @@ export async function POST(req: Request) {
 
     const body = await req.json();
     const validated = checkoutSchema.parse(body);
+    const product=OFFICIAL_CATALOG.find(p=>p.prices.some(price=>price.id===validated.priceId));
+    const price=product?.prices.find(p=>p.id===validated.priceId);
+    if(!product||!price||!product.isAvailable||!price.isAvailable)return NextResponse.json({error:"Plan no disponible."},{status:400});
+    if(price.priceCents!==validated.amountCents||price.billingType!==validated.billingType)return NextResponse.json({error:"Importe o modalidad no válidos."},{status:400});
+    // Purchases must have a server-side pending order before the payment webhook can fulfill them.
+    return NextResponse.json({error:"Utiliza el proceso de contratación oficial.",checkoutUrl:"/checkout?plan="+encodeURIComponent(price.id)},{status:409});
+/* legacy checkout deliberately disabled: it creates sessions without an order
+
 
     const baseUrl = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
 
@@ -61,6 +70,7 @@ export async function POST(req: Request) {
       sessionId: session.id,
       url: session.url,
     });
+*/
   } catch (err: any) {
     if (err instanceof z.ZodError) {
       return NextResponse.json(

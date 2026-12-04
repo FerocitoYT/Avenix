@@ -83,6 +83,7 @@ export async function POST(req: Request) {
       }
     }
 
+    if(selectedProduct.isAvailable===false||selectedPrice.isAvailable===false)return NextResponse.json({error:"Este plan todavía no está disponible para contratar."},{status:409});
     const totalAmountCents = selectedPrice.priceCents;
     const vatRate = selectedPrice.vatRatePercent || 21.0;
     const baseAmountCents = Math.round(totalAmountCents / (1 + vatRate / 100));
