@@ -46,7 +46,7 @@ function invalid(error: z.ZodError) {
 }
 
 async function allowed(guildId: string) {
-  const access = await authorizeGuild(guildId);
+  const access = await authorizeGuild(guildId,"tickets");
   if (!access.ok) return { error: NextResponse.json({ error: access.error }, { status: access.status }) };
   if (access.user.role === "ADMIN") return {};
   const now = new Date();

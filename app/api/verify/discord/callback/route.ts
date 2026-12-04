@@ -1,3 +1,4 @@
+import {sharedGrantKey,parseSharedGrant,grantActive} from "@/lib/shared-plan";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { decryptSecret,encryptSecret } from "@/lib/crypto";
@@ -29,6 +30,8 @@ export async function GET(req:Request){
       return redirect(result.count===1?"success":"conflict");
     }catch{return redirect("error");}
   }
+  const sharedRow=await prisma.setting.findUnique({where:{key:sharedGrantKey(parsed.guildId)}});
+  if(sharedRow){const grant=parseSharedGrant(sharedRow.value);if(sharedRow.isPublic||sharedRow.category!=="BOT_SHARED_GRANT"||!grant||grant.guildId!==parsed.guildId||grant.plan!=="PREMIUM"||!grantActive(grant))return fail("Verificación OAuth no disponible para esta licencia");}
   const migration=parsed.migrationId?await activeMemberMigration(parsed.migrationId).catch(()=>null):null;
   if(parsed.migrationId&&(!migration||migration.data.targetId!==parsed.guildId||cookies().get("axyon_migration_nonce")?.value!==parsed.nonce))return fail("La autorización de migración ha caducado. Abre de nuevo el enlace.");
   const instance=migration?.instance||await prisma.botInstance.findFirst({where:{guildId:parsed.guildId},include:{configuration:true}});

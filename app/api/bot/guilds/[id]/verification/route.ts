@@ -20,7 +20,7 @@ const schema = z.object({
 });
 
 export async function GET(req: Request,{params}:{params:{id:string}}){
-  const access=await authorizeGuild(params.id);
+  const access=await authorizeGuild(params.id,"verification_reaction");
   if(!access.ok)return NextResponse.json({error:access.error},{status:access.status});
   const instance=await prisma.botInstance.findFirst({where:{guildId:params.id},include:{configuration:true}});
   if(!instance)return NextResponse.json({error:"Instancia de bot no encontrada"},{status:404});
@@ -35,18 +35,20 @@ export async function GET(req: Request,{params}:{params:{id:string}}){
   const origin=new URL(req.url).origin;
   return NextResponse.json({
     success:true,
-    oauthConfigured:!!instance.configuration?.oauthClientSecretRef,
+    sharedPlan:access.sharedPlan??null,
+    oauthConfigured:access.sharedPlan==="BETA"?false:!!instance.configuration?.oauthClientSecretRef,
     applicationId:instance.botClientId,
     verificationUrl:`${origin}/api/verify/discord/start?guildId=${encodeURIComponent(params.id)}`,
-    config:config||{enabled:false,mode:"REACTION",channelId:"",messageId:null,verifiedRoleId:"",reactionEmoji:"✅",embedTitle:"Verificación",embedDescription:"Completa la verificación para obtener acceso al servidor.",buttonLabel:"Verificar",targetGuildId:"",dmAfterVerify:true},
+    config:(access.sharedPlan==="BETA"&&config?.mode!=="REACTION"?null:config)||{enabled:false,mode:"REACTION",channelId:"",messageId:null,verifiedRoleId:"",reactionEmoji:"✅",embedTitle:"Verificación",embedDescription:"Completa la verificación para obtener acceso al servidor.",buttonLabel:"Verificar",targetGuildId:"",dmAfterVerify:true},
     verifiedCount:count,records,licensedGuilds:guilds,jobs,
   });
 }
 
 export async function POST(req:Request,{params}:{params:{id:string}}){
-  const access=await authorizeGuild(params.id);
+  const access=await authorizeGuild(params.id,"verification_reaction");
   if(!access.ok)return NextResponse.json({error:access.error},{status:access.status});
   const body=await req.json().catch(()=>null);
+  if(access.sharedPlan==="BETA"&&(body?.action!=="SAVE"||body?.config?.mode!=="REACTION"||body?.config?.targetGuildId))return NextResponse.json({error:"Beta solo permite verificación mediante reacción."},{status:403});
 
   if(body?.action==="SAVE_OAUTH_SECRET"){
     const clientSecret=typeof body.clientSecret==="string"?body.clientSecret.trim():"";

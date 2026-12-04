@@ -14,7 +14,7 @@ z.object({action:z.literal("CONFIG"),enabled:z.boolean(),channelId:z.union([snow
 z.object({action:z.literal("REVIEW"),id:snow,status:z.enum(["ACCEPTED","REJECTED"]),note:z.string().max(500)})
 ]);
 export async function GET(_r:Request,{params}:C){
- const a=await authorizeGuild(params.id);if(!a.ok)return NextResponse.json({error:a.error},{status:a.status});
+ const a=await authorizeGuild(params.id,"polls");if(!a.ok)return NextResponse.json({error:a.error},{status:a.status});
  const g=params.id;
  const [polls,votes,config,suggestions]=await Promise.all([
  prisma.setting.findMany({where:{category:"GUILD_POLL",key:{startsWith:"poll:config:"+g+":"}},orderBy:{updatedAt:"desc"},take:100}),
@@ -26,7 +26,7 @@ export async function GET(_r:Request,{params}:C){
  return NextResponse.json({polls:polls.map(r=>{const p=JSON.parse(r.value);return {...p,counts:(counts.get(p.id)||[0,0,0,0,0]).slice(0,p.options.length)}}),limited:votes.length===10000,config:config?JSON.parse(config.value):{enabled:false,channelId:""},suggestions:suggestions.map(r=>JSON.parse(r.value))});
 }
 async function handlePOST(req:Request,{params}:C){
- const a=await authorizeGuild(params.id);if(!a.ok)return NextResponse.json({error:a.error},{status:a.status});
+ const a=await authorizeGuild(params.id,"polls");if(!a.ok)return NextResponse.json({error:a.error},{status:a.status});
  const parsed=schema.safeParse(await req.json().catch(()=>null));if(!parsed.success)return NextResponse.json({error:"Datos inválidos"},{status:400});
  const d=parsed.data,g=params.id;
  if(d.action==="CREATE"){

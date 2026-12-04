@@ -24,7 +24,7 @@ const schema = z.object({
 });
 
 export async function POST(req: Request, { params }: { params: { id: string } }) {
-  const access = await authorizeGuild(params.id);
+  const access = await authorizeGuild(params.id,"welcome");
   if (!access.ok) return NextResponse.json({ error: access.error }, { status: access.status });
   const parsed = schema.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: "Configuración de bienvenida inválida", fields: parsed.error.flatten().fieldErrors }, { status: 400 });
