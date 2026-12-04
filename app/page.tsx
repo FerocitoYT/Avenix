@@ -83,7 +83,7 @@ export default function HomePage() {
     },
     {
       question:t("¿Puedo cancelar la suscripción en cualquier momento?","Can I cancel my subscription at any time?"),
-      answer:t("Sí. Puedes cancelar la renovación automática en cualquier momento desde tu panel de facturación de Stripe en Axyon Control sin penalizaciones.","Yes. You can cancel automatic renewal at any time through your Stripe billing dashboard in Axyon Control without penalties."),
+      answer:t("Sí. Puedes cancelar la renovación automática en cualquier momento desde tu portal de pagos disponible en Axyon Control sin penalizaciones.","Yes. You can cancel automatic renewal at any time through your payment portal in Axyon Control without penalties."),
     },
   ];
 

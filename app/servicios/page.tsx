@@ -37,7 +37,7 @@ export default function ServicesPage() {
         "Comandos Slash (/) con autocompletado y validación de permisos en servidor",
         "Modales emergentes, menús desplegables y botones con retroalimentación instantánea",
         "Sistema de tickets privado con transcript HTML descargable",
-        "Integración de pagos con asignación automática de rangos mediante Stripe/PayPal",
+        "Integración de pagos con asignación automática de rangos mediante Creem/PayPal",
         "Conexión con bases de datos PostgreSQL o Redis para persistencia inquebrantable",
         "Panel web de administración opcional conectado a Axyon Control",
       ],
@@ -73,7 +73,7 @@ export default function ServicesPage() {
         "Diseño a medida, fluido y 100% responsive para teléfonos, tablets y monitores",
         "Optimización de Core Web Vitals y metadatos SEO para indexación en Google",
         "Seguridad con cookies HTTP-only, protección CSRF y rate limiting",
-        "Integración de pasarelas de pago (Stripe, PayPal, Bizum) con confirmación segura",
+        "Integración de pasarelas de pago (Creem, PayPal, Bizum) con confirmación segura",
         "Paneles administrativos a medida para gestionar clientes, pedidos o contenidos",
       ],
       deliverables: [
@@ -123,7 +123,7 @@ export default function ServicesPage() {
         },
         {
           q: "¿Hay permanencia en las suscripciones de hosting?",
-          a: "No. Puedes cancelar tu suscripción en cualquier momento desde tu panel de facturación de Stripe sin penalizaciones.",
+          a: "No. Puedes cancelar tu suscripción en cualquier momento desde tu panel de facturación de Axyon Control sin penalizaciones.",
         },
       ],
       ctaLink: "/precios#hosting",

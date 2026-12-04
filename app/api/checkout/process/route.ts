@@ -3,7 +3,6 @@ import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { getCurrentUser } from "@/lib/auth";
 import { OFFICIAL_CATALOG } from "@/lib/catalog";
-import { stripe } from "@/lib/stripe";
 import {paypalSettings} from "@/lib/paypal-settings";
 import {creemLiveReady,premiumCreemReady} from "@/lib/creem";
 import {startCreemLiveCheckout} from "@/lib/creem-live";
@@ -17,7 +16,7 @@ const checkoutSchema = z.object({
   customerEmail: z.string().email("Correo electrónico no válido"),
   companyName: z.string().optional(),
   taxId: z.string().optional(),
-  paymentMethod: z.enum(["STRIPE", "PAYPAL","CREEM"]),
+  paymentMethod: z.enum(["PAYPAL","CREEM"]),
   notes: z.string().optional(),
 });
 
@@ -90,20 +89,15 @@ export async function POST(req: Request) {
     if(!premium&&(selectedProduct.isAvailable===false||selectedPrice.isAvailable===false))return NextResponse.json({error:"Este plan todavía no está disponible para contratar."},{status:409});
     const totalAmountCents = selectedPrice.priceCents;
     if(validated.paymentMethod==="CREEM"){if(!creemLiveReady())return NextResponse.json({error:"Creem todavía no está disponible."},{status:503});return NextResponse.json(await startCreemLiveCheckout(currentUser,selectedPrice.id,totalAmountCents));}
-    const vatRate = selectedPrice.vatRatePercent || 21.0;
-    const baseAmountCents = Math.round(totalAmountCents / (1 + vatRate / 100));
-    const vatAmountCents = totalAmountCents - baseAmountCents;
-
     const paypal=validated.paymentMethod==="PAYPAL"?await paypalSettings():null;
     if(paypal&&!paypal.enabled)return NextResponse.json({error:"PayPal no está disponible."},{status:503});
     if(paypal&&!["price-bot-monthly","price-bot-annual"].includes(selectedPrice.id))return NextResponse.json({error:"Plan no disponible mediante PayPal."},{status:400});
     const year = new Date().getFullYear();
     const randomSuffix = randomUUID().replace(/-/g,"").slice(0,16);
     const orderNumber = `AVX-${year}-${randomSuffix}`;
-    const invoiceNumber = `FAC-${year}-${randomSuffix}`;
 
     // 3. Create Pending Order in Neon Database
-    // Note: The order stays PENDING and will NOT be activated until Stripe Webhook or PayPal IPN confirms payment!
+    // Note: The order stays PENDING and will NOT be activated until PayPal IPN confirms payment!
     const order = await prisma.$transaction(async tx=>{const created=await tx.order.create({
       data: {
         orderNumber,
@@ -117,79 +111,9 @@ export async function POST(req: Request) {
 
     if(paypal)await tx.setting.create({data:{key:"paypal:order:"+created.id,value:JSON.stringify({receiver:paypal.email,planId:selectedPrice.id,amount:totalAmountCents,currency:"EUR"}),category:"PAYMENTS",isPublic:false}});
     return created;});
-    // 4. Create Initial Invoice (status: ISSUED / Unpaid)
-    if(!paypal)await prisma.invoice.create({
-      data: {
-        invoiceNumber,
-        userId: currentUser.id,
-        orderId: order.id,
-        amountCents: baseAmountCents,
-        vatAmountCents,
-        totalAmountCents,
-        status: "ISSUED",
-        dueDate: new Date(),
-        currency: "EUR",
-      },
-    });
-
     const baseUrl = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
 
-    // 5. Route to Gateway (Stripe or PayPal)
-    if (validated.paymentMethod === "STRIPE") {
-      const stripeKey = process.env.STRIPE_SECRET_KEY;
-      if (!stripeKey || stripeKey.includes("placeholder")) {
-        return NextResponse.json(
-          {
-            error:
-              "La pasarela de Stripe no está configurada aún en las variables de entorno del servidor. Por favor, configura STRIPE_SECRET_KEY o utiliza PayPal.",
-          },
-          { status: 400 }
-        );
-      }
-
-      const session = await stripe.checkout.sessions.create({
-        payment_method_types: ["card"],
-        mode: selectedPrice.billingType === "RECURRING" ? "subscription" : "payment",
-        customer_email: currentUser.email,
-        line_items: [
-          {
-            price_data: {
-              currency: "eur",
-              product_data: {
-                name: `${selectedProduct.name} — ${selectedPrice.name}`,
-                description: `Servicio oficial Avenix con soporte continuo. Ref: ${orderNumber}`,
-              },
-              unit_amount: totalAmountCents,
-              ...(selectedPrice.billingType === "RECURRING"
-                ? { recurring: { interval: selectedPrice.interval === "YEAR" ? "year" : "month" } }
-                : {}),
-            },
-            quantity: 1,
-          },
-        ],
-        success_url: `${baseUrl}/checkout/success?order=${orderNumber}&session_id={CHECKOUT_SESSION_ID}`,
-        cancel_url: `${baseUrl}/checkout?plan=${validated.planId}&cancelled=true`,
-        metadata: {
-          orderId: order.id,
-          orderNumber,
-          userId: currentUser.id,
-          priceId: selectedPrice.id,
-          productName: selectedProduct.name,
-        },
-        billing_address_collection: "required",
-      });
-
-      const response = NextResponse.json({
-        success: true,
-        orderNumber,
-        redirectUrl: session.url,
-      });
-
-
-
-      return response;
-    }
-
+    // PayPal alternative for personalized plans.
     if (validated.paymentMethod === "PAYPAL") {
       const paypalBase = "https://www.paypal.com/cgi-bin/webscr";
       const receiverEmail = paypal!.email;

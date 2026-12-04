@@ -56,7 +56,7 @@ export default function PrivacidadPage() {
               4. Conservación y destinatarios de los datos
             </h2>
             <p>
-              Los datos se conservarán durante el tiempo necesario para cumplir las obligaciones legales, fiscales y contables. No se cederán datos a terceros salvo imperativo legal o a proveedores de servicios esenciales (Stripe para pasarela de pagos, proveedores cloud con servidores en la Unión Europea).
+              Los datos se conservarán durante el tiempo necesario para cumplir las obligaciones legales, fiscales y contables. No se cederán datos a terceros salvo imperativo legal o a proveedores de servicios esenciales (Creem y PayPal para nuevos pagos, Stripe para la gestión de pagos y suscripciones anteriores, proveedores cloud con servidores en la Unión Europea).
             </p>
           </section>
 

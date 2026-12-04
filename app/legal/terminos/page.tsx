@@ -52,7 +52,7 @@ export default function TerminosPage() {
               4. Suscripciones y cancelaciones
             </h2>
             <p>
-              Las suscripciones mensuales de hosting o bots se renuevan de forma recurrente al término de cada periodo mensual a través de Stripe. El cliente puede cancelar la renovación en cualquier momento antes de la fecha de corte desde su panel de facturación en Axyon Control, manteniendo el servicio activo hasta el fin del ciclo ya abonado.
+              Las suscripciones recurrentes contratadas mediante Creem se renuevan al término de su periodo mensual o anual. Los pagos manuales mediante PayPal no se renuevan automáticamente. El cliente puede cancelar la renovación en cualquier momento antes de la fecha de corte desde su panel de facturación en Axyon Control, manteniendo el servicio activo hasta el fin del ciclo ya abonado.
             </p>
           </section>
 

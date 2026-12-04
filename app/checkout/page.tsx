@@ -37,12 +37,12 @@ function CheckoutContent() {
     customerEmail: "",
     companyName: "",
     taxId: "",
-    paymentMethod: "STRIPE" as "STRIPE" | "PAYPAL" | "CREEM",
+    paymentMethod: "CREEM" as "PAYPAL" | "CREEM",
     acceptTerms: false,
   });
 
   const [creem,setCreem]=useState<{configured:boolean;ready:boolean;monthly:boolean;annual:boolean;premium:boolean}|null>(null);
-  useEffect(()=>{fetch("/api/checkout/methods",{cache:"no-store"}).then(r=>r.ok?r.json():null).then(d=>{if(d?.creem){setCreem(d.creem);const plan=planParam==="price-axyon-premium-monthly"?"premium":planParam==="price-bot-annual"||planParam==="bot_anual_70"?"annual":"monthly";if(d.creem.ready&&d.creem[plan])setForm(prev=>prev.paymentMethod==="STRIPE"?{...prev,paymentMethod:"CREEM"}:prev);}}).catch(()=>{});},[planParam]);
+  useEffect(()=>{fetch("/api/checkout/methods",{cache:"no-store"}).then(r=>r.ok?r.json():null).then(d=>{if(d?.creem)setCreem(d.creem);}).catch(()=>{});},[]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -88,7 +88,6 @@ function CheckoutContent() {
   const currentPlan = plans.find((p) => p.id === selectedPlanId) || plans[0];
 
   const creemAvailable=!!(creem?.ready&&(currentPlan.id==="price-axyon-premium-monthly"?creem.premium:currentPlan.id==="price-bot-annual"?creem.annual:creem.monthly));
-  useEffect(()=>{if(!creemAvailable)setForm(prev=>prev.paymentMethod==="CREEM"?{...prev,paymentMethod:"STRIPE"}:prev);},[creemAvailable]);
   const premium=currentPlan.id==="price-axyon-premium-monthly";
   useEffect(()=>{if(premium&&creemAvailable)setForm(prev=>({...prev,paymentMethod:"CREEM"}));},[premium,creemAvailable]);
   const totalAmountCents = currentPlan.priceCents;
@@ -309,37 +308,6 @@ function CheckoutContent() {
                     </div>
                     <CreditCard className="w-5 h-5 text-indigo-400 shrink-0"/>
                   </label>
-                  {/* Stripe Option */}
-                  <label
-                    className={`p-4 rounded-xl border flex items-center justify-between cursor-pointer transition-all ${
-                      form.paymentMethod === "STRIPE"
-                        ? "bg-[#0B1220] border-blue-500 ring-1 ring-blue-500"
-                        : "bg-[#0B1220]/60 border-slate-800 hover:border-slate-700"
-                    }`}
-                  >
-                    <div className="flex items-center gap-3">
-                      <input
-                        type="radio"
-                        name="paymentMethod"
-                        disabled={premium} checked={form.paymentMethod === "STRIPE"}
-                        onChange={() => setForm({ ...form, paymentMethod: "STRIPE" })}
-                        className="text-blue-600 focus:ring-0"
-                      />
-                      <div>
-                        <div className="flex items-center gap-2">
-                          <span className="text-xs font-bold text-white">Tarjeta de Débito / Crédito (Stripe)</span>
-                          <span className="text-[10px] bg-blue-500/15 text-blue-400 border border-blue-500/30 px-2 py-0.2 rounded font-bold uppercase">
-                            Recomendado
-                          </span>
-                        </div>
-                        <p className="text-[11px] text-slate-400 mt-0.5">
-                          Pasarela oficial protegida con 3D Secure, Apple Pay y Google Pay.
-                        </p>
-                      </div>
-                    </div>
-                    <CreditCard className="w-5 h-5 text-indigo-400 shrink-0" />
-                  </label>
-
                   {/* PayPal Option */}
                   <label
                     className={`p-4 rounded-xl border flex items-center justify-between cursor-pointer transition-all ${
@@ -401,18 +369,18 @@ function CheckoutContent() {
               {/* Submit Button */}
               <button
                 type="submit"
-                disabled={loading||!form.acceptTerms||(premium&&!creemAvailable)}
+                disabled={loading||!form.acceptTerms||(form.paymentMethod==="CREEM"&&!creemAvailable)||(premium&&form.paymentMethod!=="CREEM")}
                 className="w-full py-3.5 px-6 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-sm font-bold shadow-lg shadow-blue-500/25 transition-all flex items-center justify-center gap-2 disabled:opacity-50 hover:scale-[1.01]"
               >
                 {loading ? (
                   <>
                     <Loader2 className="w-4 h-4 animate-spin" />
-                    <span>Conectando con {form.paymentMethod === "CREEM" ? "Creem" : form.paymentMethod === "STRIPE" ? "Stripe" : "PayPal"}...</span>
+                    <span>Conectando con {form.paymentMethod === "CREEM" ? "Creem" : "PayPal"}...</span>
                   </>
                 ) : (
                   <>
                     <span>
-                      Pagar con {form.paymentMethod === "CREEM" ? "Creem" : form.paymentMethod === "STRIPE" ? "Tarjeta (Stripe)" : "PayPal"} ({formatCurrency(totalAmountCents)})
+                      Pagar con {form.paymentMethod === "CREEM" ? "Creem" : "PayPal"} ({formatCurrency(totalAmountCents)})
                     </span>
                     <ArrowRight className="w-4 h-4" />
                   </>

@@ -170,7 +170,7 @@ function CheckoutSuccessContent() {
                 Verificando recepción del pago
               </h1>
               <p className="text-sm text-slate-300 max-w-lg mx-auto leading-relaxed">
-                Estamos esperando la confirmación criptográfica por Webhook / IPN de {gatewayParam === "creem" ? "Creem" : gatewayParam === "paypal" ? "PayPal" : "Stripe"}. Tu servicio se activará de forma automática inmediatamente en cuanto se reciba la señal.
+                Estamos esperando la confirmación segura del pago{gatewayParam === "creem" ? " de Creem" : gatewayParam === "paypal" ? " de PayPal" : ""}. Tu servicio se activará automáticamente cuando se confirme.
               </p>
             </div>
 
