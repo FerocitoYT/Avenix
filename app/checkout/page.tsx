@@ -37,10 +37,12 @@ function CheckoutContent() {
     customerEmail: "",
     companyName: "",
     taxId: "",
-    paymentMethod: "STRIPE" as "STRIPE" | "PAYPAL",
+    paymentMethod: "STRIPE" as "STRIPE" | "PAYPAL" | "CREEM",
     acceptTerms: true,
   });
 
+  const [creem,setCreem]=useState<{configured:boolean;ready:boolean;monthly:boolean;annual:boolean}|null>(null);
+  useEffect(()=>{fetch("/api/checkout/methods",{cache:"no-store"}).then(r=>r.ok?r.json():null).then(d=>{if(d?.creem)setCreem(d.creem);}).catch(()=>{});},[]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -84,6 +86,8 @@ function CheckoutContent() {
 
   const currentPlan = plans.find((p) => p.id === selectedPlanId) || plans[0];
 
+  const creemAvailable=!!(creem?.ready&&(currentPlan.id==="price-bot-annual"?creem.annual:creem.monthly));
+  useEffect(()=>{if(!creemAvailable)setForm(prev=>prev.paymentMethod==="CREEM"?{...prev,paymentMethod:"STRIPE"}:prev);},[creemAvailable]);
   const totalAmountCents = currentPlan.priceCents;
   const baseAmountCents = Math.round(totalAmountCents / 1.21);
   const vatAmountCents = totalAmountCents - baseAmountCents;
@@ -92,6 +96,7 @@ function CheckoutContent() {
     e.preventDefault();
     setError(null);
 
+    if(form.paymentMethod==="CREEM"&&!creemAvailable){setError("Creem todavía no está disponible para este plan.");return;}
     if (!form.acceptTerms) {
       setError("Debes aceptar las condiciones de contratación y la política de privacidad.");
       return;
@@ -292,6 +297,14 @@ function CheckoutContent() {
                 </div>
 
                 <div className="space-y-3">
+                  {/* Creem Option */}
+                  <label className={`p-4 rounded-xl border flex items-center justify-between transition-all ${!creemAvailable?"opacity-70 cursor-not-allowed border-slate-800":form.paymentMethod==="CREEM"?"bg-[#0B1220] border-blue-500 ring-1 ring-blue-500 cursor-pointer":"bg-[#0B1220]/60 border-slate-800 hover:border-slate-700 cursor-pointer"}`}>
+                    <div className="flex items-center gap-3">
+                      <input type="radio" name="paymentMethod" disabled={!creemAvailable} checked={form.paymentMethod==="CREEM"} onChange={()=>setForm({...form,paymentMethod:"CREEM"})} className="text-blue-600 focus:ring-0"/>
+                      <div><div className="flex flex-wrap items-center gap-2"><span className="text-xs font-bold text-white">Tarjeta de Débito / Crédito (Creem)</span><span className="text-[10px] bg-indigo-500/15 text-indigo-300 border border-indigo-500/30 px-2 py-0.5 rounded font-bold uppercase">{creemAvailable?"Disponible":"Pendiente de activación"}</span></div><p className="text-[11px] text-slate-400 mt-0.5">{creemAvailable?"Pago seguro y facturación gestionada por Creem.":"La pasarela se habilitará cuando finalice la configuración de producción."}</p></div>
+                    </div>
+                    <CreditCard className="w-5 h-5 text-indigo-400 shrink-0"/>
+                  </label>
                   {/* Stripe Option */}
                   <label
                     className={`p-4 rounded-xl border flex items-center justify-between cursor-pointer transition-all ${
@@ -390,12 +403,12 @@ function CheckoutContent() {
                 {loading ? (
                   <>
                     <Loader2 className="w-4 h-4 animate-spin" />
-                    <span>Conectando con {form.paymentMethod === "STRIPE" ? "Stripe" : "PayPal"}...</span>
+                    <span>Conectando con {form.paymentMethod === "CREEM" ? "Creem" : form.paymentMethod === "STRIPE" ? "Stripe" : "PayPal"}...</span>
                   </>
                 ) : (
                   <>
                     <span>
-                      Pagar con {form.paymentMethod === "STRIPE" ? "Tarjeta (Stripe)" : "PayPal"} ({formatCurrency(totalAmountCents)})
+                      Pagar con {form.paymentMethod === "CREEM" ? "Creem" : form.paymentMethod === "STRIPE" ? "Tarjeta (Stripe)" : "PayPal"} ({formatCurrency(totalAmountCents)})
                     </span>
                     <ArrowRight className="w-4 h-4" />
                   </>
