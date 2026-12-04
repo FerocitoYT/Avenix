@@ -16,7 +16,7 @@ import {
 } from "lucide-react";
 
 export default function MiCuentaPage() {
-  const [profile,setProfile]=useState({name:"",email:"",companyName:"",taxId:"",address:"",city:"",postalCode:"",country:"",discordUsername:""});
+  const [profile,setProfile]=useState({name:"",email:"",companyName:"",taxId:"",address:"",city:"",postalCode:"",country:"",discordUsername:"",discordId:""});
   const [ready,setReady]=useState(false),[error,setError]=useState(""),[busy,setBusy]=useState(false);
   useEffect(()=>{let alive=true;fetch("/api/customer/account",{cache:"no-store"}).then(async r=>{const d=await r.json();if(!r.ok)throw Error(d.error);if(alive){setProfile(Object.fromEntries(Object.keys(profile).map(k=>[k,d.profile[k]??""])) as typeof profile);setReady(true)}}).catch(e=>{if(alive)setError(e.message)});return()=>{alive=false}},[]);
 
@@ -44,7 +44,7 @@ export default function MiCuentaPage() {
         </p>
       </div>
 
-      {error&&<p role="alert" className="text-red-400">{error}</p>}
+      <div className="rounded-2xl border border-slate-700 bg-[#111827] p-5 space-y-3"><h2 className="font-semibold">Cuenta de Discord</h2><p className="text-sm text-slate-400">{profile.discordId?"Discord vinculado correctamente.":"Vincula tu identidad de Discord para verificar la propiedad de servidores y transferir backups."}</p>{!profile.discordId&&<a href="/api/customer/account/discord" className="inline-flex rounded-xl bg-[#5865f2] px-4 py-2.5 text-sm font-semibold">Vincular Discord</a>}<p className="text-xs text-slate-400">Requiere una instancia activa con Client Secret OAuth2 configurado y su URL de redirección de verificación.</p>{typeof window!=="undefined"&&new URLSearchParams(window.location.search).has("discordLink")&&<p role="status" className="text-sm text-blue-300">{({success:"Cuenta vinculada.",unavailable:"Configura primero el Client Secret OAuth2 de tu bot.",conflict:"La identidad ya está vinculada o no se puede sustituir.",error:"No se pudo vincular Discord. Comprueba las credenciales y la URL de redirección."} as Record<string,string>)[new URLSearchParams(window.location.search).get("discordLink")||""]}</p>}</div>{error&&<p role="alert" className="text-red-400">{error}</p>}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
         {/* Left Column: Profile & Billing Data */}
         <div className="lg:col-span-2 space-y-8">

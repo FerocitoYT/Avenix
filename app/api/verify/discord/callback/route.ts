@@ -5,6 +5,7 @@ import { captchaAnswerHash,verificationRedirectUri,verifyVerificationState } fro
 import crypto from "crypto";
 import {activeMemberMigration} from "@/lib/member-migration";
 import {cookies} from "next/headers";
+import {accountLinkContext} from "@/lib/discord-account-link";
 
 export const dynamic="force-dynamic";
 export async function GET(req:Request){
@@ -12,6 +13,22 @@ export async function GET(req:Request){
   const parsed=state?verifyVerificationState(state):null;
   const fail=(message:string)=>NextResponse.redirect(new URL(`/verify/discord?status=error&message=${encodeURIComponent(message)}`,url.origin));
   if(!code||!parsed)return fail("Solicitud de verificación inválida o caducada");
+  if(parsed.accountLink){
+    const redirect=(status:string)=>{const res=NextResponse.redirect(new URL("/dashboard/cuenta?discordLink="+status,url.origin));res.cookies.set("axyon_account_link","",{maxAge:0,path:"/api/verify/discord/callback"});return res;};
+    try{
+      if(cookies().get("axyon_account_link")?.value!==parsed.nonce)return redirect("error");
+      const ctx=await accountLinkContext(parsed.accountLink.botId);
+      if(!ctx||ctx.user.id!==parsed.accountLink.userId||ctx.bot.guildId!==parsed.guildId)return redirect("error");
+      const tokenRes=await fetch("https://discord.com/api/v10/oauth2/token",{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body:new URLSearchParams({client_id:ctx.bot.botClientId!,client_secret:decryptSecret(ctx.bot.configuration!.oauthClientSecretRef!),grant_type:"authorization_code",code,redirect_uri:verificationRedirectUri()}),signal:AbortSignal.timeout(10000),cache:"no-store"});
+      if(!tokenRes.ok)return redirect("error");const token=await tokenRes.json();
+      const meRes=await fetch("https://discord.com/api/v10/users/@me",{headers:{Authorization:"Bearer "+token.access_token},signal:AbortSignal.timeout(10000),cache:"no-store"});
+      if(!meRes.ok)return redirect("error");const me=await meRes.json();
+      if(typeof me.id!=="string"||!/^\d{17,22}$/.test(me.id)||me.bot)return redirect("error");
+      if(ctx.user.discordId&&ctx.user.discordId!==me.id)return redirect("conflict");
+      const result=await prisma.user.updateMany({where:{id:ctx.user.id,isActive:true,OR:[{discordId:null},{discordId:me.id}]},data:{discordId:me.id,discordUsername:me.username}});
+      return redirect(result.count===1?"success":"conflict");
+    }catch{return redirect("error");}
+  }
   const migration=parsed.migrationId?await activeMemberMigration(parsed.migrationId).catch(()=>null):null;
   if(parsed.migrationId&&(!migration||migration.data.targetId!==parsed.guildId||cookies().get("axyon_migration_nonce")?.value!==parsed.nonce))return fail("La autorización de migración ha caducado. Abre de nuevo el enlace.");
   const instance=migration?.instance||await prisma.botInstance.findFirst({where:{guildId:parsed.guildId},include:{configuration:true}});
