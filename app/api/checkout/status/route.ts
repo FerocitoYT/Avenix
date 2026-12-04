@@ -1,12 +1,13 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { stripe } from "@/lib/stripe";
-import { fulfillOrder } from "@/lib/fulfillment";
+import { getCurrentUser } from "@/lib/auth";
 
 export const dynamic = "force-dynamic";
 
 export async function GET(req: Request) {
   try {
+    const user=await getCurrentUser();if(!user)return NextResponse.json({error:"No autorizado"},{status:401});
     const { searchParams } = new URL(req.url);
     const orderNumber = searchParams.get("order");
     const orderId = searchParams.get("orderId");
@@ -56,41 +57,14 @@ export async function GET(req: Request) {
       }
     }
 
-    if (!order) {
+    if (!order || order.userId!==user.id) {
       return NextResponse.json(
         { error: "Pedido no encontrado" },
         { status: 404 }
       );
     }
 
-    // If order is still PENDING, but customer completed Stripe Checkout session:
-    // Sync status right away to prevent customer from waiting unnecessarily
-    if (order.status === "PENDING" && sessionId && process.env.STRIPE_SECRET_KEY) {
-      try {
-        const session = await stripe.checkout.sessions.retrieve(sessionId);
-        if (session.payment_status === "paid") {
-          const transactionId = (session.payment_intent as string) || session.id;
-          await fulfillOrder({
-            orderId: order.id,
-            orderNumber: order.orderNumber,
-            userId: order.userId,
-            paymentGateway: "STRIPE",
-            gatewayTransactionId: transactionId,
-            amountPaidCents: session.amount_total || order.totalAmountCents,
-            planId: session.metadata?.priceId,
-          });
-
-          // Reload order
-          order = await prisma.order.findUnique({
-            where: { id: order.id },
-            include: { invoices: true, services: { include: { botInstance: true } } },
-          });
-        }
-      } catch (syncErr) {
-        console.error("Error synchronizing Stripe session status:", syncErr);
-      }
-    }
-
+    // Read-only: verified webhooks are the sole payment fulfillment path.
     const isPaid = order!.status === "ACCEPTED" || order!.status === "COMPLETED";
     const invoice = order!.invoices?.[0];
     const service = order!.services?.[0];
@@ -108,11 +82,11 @@ export async function GET(req: Request) {
       serviceActive: service?.status === "ACTIVE",
       botRunning: botInstance?.status === "RUNNING",
       createdAt: order!.createdAt,
-    });
+    },{headers:{"Cache-Control":"private, no-store"}});
   } catch (err: any) {
-    console.error("Error checking order status:", err);
+    console.error("Error checking order status");
     return NextResponse.json(
-      { error: err.message || "Error al comprobar el estado del pedido" },
+      { error: "Error al comprobar el estado del pedido" },
       { status: 500 }
     );
   }

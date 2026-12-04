@@ -48,7 +48,7 @@ export function decryptSecret(encryptedPayload: string): string {
   }
 
   const [ivHex, authTagHex, ciphertextHex] = parts;
-  if (!ivHex || !authTagHex || !ciphertextHex) {
+  if (!/^[0-9a-f]{24}$/i.test(ivHex) || !/^[0-9a-f]{32}$/i.test(authTagHex) || !/^(?:[0-9a-f]{2})+$/i.test(ciphertextHex)) {
     throw new Error('Componentes de descifrado incompletos');
   }
 
@@ -70,7 +70,5 @@ export function decryptSecret(encryptedPayload: string): string {
 export function maskToken(token: string): string {
   if (!token) return '••••••••';
   if (token.length <= 10) return '••••••••';
-  const prefix = token.slice(0, 4);
-  const suffix = token.slice(-4);
-  return `${prefix}...••••••••...${suffix}`;
+  return "••••••••••••";
 }

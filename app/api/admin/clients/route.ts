@@ -61,6 +61,7 @@ export async function PATCH(req: Request) {
     const updated = await prisma.user.update({
       where: { id: userId },
       data,
+      select:{id:true,name:true,email:true,role:true,isActive:true},
     });
 
     return NextResponse.json({ success: true, user: updated });

@@ -3,6 +3,7 @@ import {useLanguage} from "@/components/language-provider";
 
 import React, { useState } from "react";
 import Link from "next/link";
+import {AvenixLogoIcon} from "@/components/brand/logo";
 import { Navbar } from "@/components/navbar";
 import { Footer } from "@/components/footer";
 import {
@@ -107,7 +108,7 @@ export default function HomePage() {
             </div>
             <div className="relative rounded-3xl border border-blue-400/20 bg-[#111827] p-3 shadow-2xl shadow-blue-950/60 sm:p-5">
               <div className="flex items-center justify-between border-b border-slate-700/70 pb-4">
-                <div className="flex items-center gap-3"><div className="rounded-xl bg-blue-600/20 p-3 text-blue-300"><Bot className="h-6 w-6" /></div><div><p className="font-bold text-white">Axyon Control</p><p className="text-xs text-slate-400">{t("Vista ilustrativa del panel","Illustrative dashboard preview")}</p></div></div>
+                <div className="flex items-center gap-3"><div className="rounded-xl bg-blue-600/20 p-3 text-blue-300"><AvenixLogoIcon size="md"/></div><div><p className="font-bold text-white">Axyon Control</p><p className="text-xs text-slate-400">{t("Vista ilustrativa del panel","Illustrative dashboard preview")}</p></div></div>
                 <span className="rounded-full bg-blue-500/10 px-3 py-1 text-xs text-blue-300">Dashboard</span>
               </div>
               <div className="mt-5 grid grid-cols-2 gap-3">

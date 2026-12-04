@@ -16,7 +16,11 @@ export interface SessionUser {
   companyName?: string | null;
 }
 
-const JWT_SECRET = process.env.JWT_SECRET || process.env.AUTH_SECRET || "avenix-secure-jwt-key-2026-production";
+function sessionSecret():string {
+ const key=process.env.JWT_SECRET||process.env.AUTH_SECRET;
+ if(!key||key.trim().length<32||/^(cambia-esto|change-me|placeholder)/i.test(key)||key==="avenix-secure-jwt-key-2026-production")throw Error("SESSION_SECRET_NOT_CONFIGURED");
+ return key;
+}
 const COOKIE_NAME = "avenix_session_token";
 
 export async function hashPassword(password: string): Promise<string> {
@@ -29,14 +33,15 @@ export async function verifyPassword(password: string, hash: string): Promise<bo
 }
 
 export function signToken(payload: SessionUser): string {
-  return jwt.sign(payload, JWT_SECRET, {
+  return jwt.sign({id:payload.id}, sessionSecret(), {
+    algorithm:"HS256",
     expiresIn: "7d",
   });
 }
 
 export function verifyToken(token: string): SessionUser | null {
   try {
-    return jwt.verify(token, JWT_SECRET) as SessionUser;
+    return jwt.verify(token, sessionSecret(), {algorithms:["HS256"]}) as SessionUser;
   } catch {
     return null;
   }
@@ -54,7 +59,7 @@ export async function setSessionCookie(token: string) {
     });
   } catch (e) {
     // May happen in certain serverless environments where response cookies are used
-    console.warn("Cookie set note:", e);
+    console.warn("Session cookie could not be set");
   }
 }
 
@@ -63,8 +68,6 @@ export async function clearSessionCookie() {
   cookieStore.delete(COOKIE_NAME);
 }
 
-// In-memory fallback user session for local demo/development if Prisma is offline or initial
-let inMemoryDevUsers: Array<SessionUser & { passwordHash: string }> = [];
 
 export async function getCurrentUser(): Promise<SessionUser | null> {
   try {
@@ -105,10 +108,8 @@ export async function getCurrentUser(): Promise<SessionUser | null> {
         companyName: user.companyName,
       };
     } catch {
-      // In case DB is not yet connected during local design inspection, return the verified signed token payload
-      const found = inMemoryDevUsers.find((u) => u.id === payload.id);
-      if (found) return found;
-      return payload;
+      // Never authorize from stale claims when the database is unavailable.
+      return null;
     }
   } catch {
     return null;

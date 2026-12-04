@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getCurrentUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { sharedGrantKey } from "@/lib/shared-plan";
 import { encryptSecret, decryptSecret } from "@/lib/crypto";
 
 export const dynamic = "force-dynamic";
@@ -16,6 +17,7 @@ async function ownedBot(id: string) {
   if (!user) return { error: NextResponse.json({ error: "Inicia sesión" }, { status: 401 }) };
   const bot = await prisma.botInstance.findUnique({ where: { id }, include: { configuration: true, service: { include: { subscriptions: true } } } });
   if (!bot || (bot.service.userId !== user.id && user.role !== "ADMIN")) return { error: NextResponse.json({ error: "Bot no encontrado" }, { status: 404 }) };
+  if(bot.service.status!=="ACTIVE")return {error:NextResponse.json({error:"Servicio inactivo"},{status:403})};
   const valid = bot.service.subscriptions.some(s => ["ACTIVE", "TRIALING"].includes(s.status) && s.currentPeriodEnd > new Date());
   if (!valid) return { error: NextResponse.json({ error: "Suscripción caducada o inactiva" }, { status: 403 }) };
   return { bot };
@@ -36,6 +38,9 @@ export async function PUT(req: Request, { params }: { params: { id: string } }) 
   const { clientId, guildId, token } = parsed.data;
   if (token && !process.env.ENCRYPTION_MASTER_KEY) return NextResponse.json({ error: "Falta ENCRYPTION_MASTER_KEY en el servidor" }, { status: 503 });
   const bot = result.bot!;
+  if(bot.botClientId==="1574356743125729351"||(bot.guildId&&await prisma.setting.findUnique({where:{key:sharedGrantKey(bot.guildId)}})))return NextResponse.json({error:"Credenciales gestionadas por Axyon"},{status:403});
+  if(bot.guildId&&bot.guildId!==guildId)return NextResponse.json({error:"Utiliza la transferencia autorizada de servidor"},{status:409});
+  if(clientId==="1574356743125729351")return NextResponse.json({error:"Aplicación reservada"},{status:403});
   let tokenChanged = Boolean(token);
   if (token && bot.configuration?.tokenSecretRef) {
     try { tokenChanged = decryptSecret(bot.configuration.tokenSecretRef) !== token; }
