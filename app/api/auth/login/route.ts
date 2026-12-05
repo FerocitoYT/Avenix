@@ -8,7 +8,7 @@ import { verifyPassword, signToken, setSessionCookie } from "@/lib/auth";
 const loginSchema = z.object({
   email: z.string().email("Correo electrónico no válido"),
   password: z.string().min(1).max(1024),
-  totp:z.string().max(6).optional(),
+  totp:z.string().max(27).optional(),
 });
 
 export async function POST(req: Request) {

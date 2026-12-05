@@ -127,7 +127,7 @@ export default function LoginPage() {
               </div>
             </div>
 
-            {totpRequired&&<label className="block text-xs text-slate-300">{t("Código de autenticación","Authenticator code")}<input autoComplete="one-time-code" inputMode="numeric" pattern="[0-9]{6}" maxLength={6} required value={totp} onChange={e=>setTotp(e.target.value)} className="mt-2 w-full rounded-lg border border-slate-700 bg-slate-950 p-3"/></label>}
+            {totpRequired&&<label className="block text-xs text-slate-300">{t("Código de autenticación o recuperación","Authenticator or recovery code")}<input autoComplete="one-time-code" inputMode="text" maxLength={27} required value={totp} onChange={e=>setTotp(e.target.value)} className="mt-2 w-full rounded-lg border border-slate-700 bg-slate-950 p-3"/></label>}
             <button
               type="submit"
               disabled={loading}

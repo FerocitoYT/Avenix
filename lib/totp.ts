@@ -1,4 +1,4 @@
-import {createHmac,randomBytes,timingSafeEqual} from "node:crypto";
+import {createHmac,randomBytes,timingSafeEqual,createHash} from "node:crypto";
 import {encryptSecret,decryptSecret} from "@/lib/crypto";
 import {prisma} from "@/lib/prisma";
 const alphabet="ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
@@ -7,5 +7,7 @@ function decode(s:string){let bits=0,value=0;const out:number[]=[];for(const c o
 export function totpStep(secret:string,code:string,now=Date.now()){if(!/^\d{6}$/.test(code))return null;const current=Math.floor(now/30000);for(const step of [current,current-1,current+1]){const counter=Buffer.alloc(8);counter.writeBigUInt64BE(BigInt(step));const hash=createHmac("sha1",decode(secret)).update(counter).digest();const offset=hash[hash.length-1]&15;const expected=String((hash.readUInt32BE(offset)&0x7fffffff)%1000000).padStart(6,"0");if(timingSafeEqual(Buffer.from(expected),Buffer.from(code)))return step;}return null;}
 export const totpKey=(id:string)=>"security:totp:"+id;
 export async function totpEnabled(id:string){const row=await prisma.setting.findUnique({where:{key:totpKey(id)}});return !!row&&row.category==="TOTP_ACTIVE"&&!row.isPublic;}
-export async function consumeTotp(id:string,code:string){return prisma.$transaction(async tx=>{const key=totpKey(id);await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtext(${key}))::text AS locked`;const row=await tx.setting.findUnique({where:{key}});if(!row||row.category!=="TOTP_ACTIVE"||row.isPublic)return false;const v=JSON.parse(row.value);const step=totpStep(decryptSecret(v.secret),code);if(step===null||step<=v.lastStep)return false;await tx.setting.update({where:{key},data:{value:JSON.stringify({...v,lastStep:step})}});return true;});}
+export function recoveryDigest(code:string){return createHash("sha256").update(code.trim().toUpperCase()).digest("hex");}
+export function newRecoveryCodes(){return Array.from({length:10},()=>randomBytes(12).toString("hex").toUpperCase().match(/.{1,6}/g)!.join("-"));}
+export async function consumeTotp(id:string,code:string){return prisma.$transaction(async tx=>{const key=totpKey(id);await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtext(${key}))::text AS locked`;const row=await tx.setting.findUnique({where:{key}});if(!row||row.category!=="TOTP_ACTIVE"||row.isPublic)return false;const v=JSON.parse(row.value);if(/^[A-Fa-f0-9]{6}(?:-[A-Fa-f0-9]{6}){3}$/.test(code)){const digest=recoveryDigest(code);const codes:string[]=Array.isArray(v.recovery)?v.recovery:[];if(!codes.includes(digest))return false;await tx.setting.update({where:{key},data:{value:JSON.stringify({...v,recovery:codes.filter(c=>c!==digest)})}});return true;}const step=totpStep(decryptSecret(v.secret),code);if(step===null||step<=v.lastStep)return false;await tx.setting.update({where:{key},data:{value:JSON.stringify({...v,lastStep:step})}});return true;});}
 export {encryptSecret,decryptSecret};

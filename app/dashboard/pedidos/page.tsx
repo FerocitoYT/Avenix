@@ -33,6 +33,8 @@ export default function MisPedidosPage() {
   const [orders, setOrders] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [checking,setChecking]=useState<string|null>(null),[paymentMessage,setPaymentMessage]=useState("");
+  async function checkPayment(id:string){setChecking(id);setPaymentMessage("");try{const r=await fetch("/api/customer/reconcile-payment",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({orderId:id})});const d=await r.json();if(!r.ok)throw Error();if(["RECOVERED","ALREADY_COMPLETED"].includes(d.status)){setOrders(prev=>prev.map(o=>o.id===id?{...o,status:"COMPLETED"}:o));setPaymentMessage("Pago confirmado. Consulta tus servicios.");}else setPaymentMessage("El pago aún no se ha podido confirmar. Si ya pagaste, no vuelvas a pagar; contacta con soporte.");}catch{setPaymentMessage("No se pudo verificar el pago. No repitas el cobro.");}finally{setChecking(null);}}
 
   useEffect(() => {
     let active = true;
@@ -138,6 +140,7 @@ export default function MisPedidosPage() {
         </Link>
       </div>
 
+      {paymentMessage&&<p role="status" className="rounded-xl border border-indigo-500/30 p-4 text-sm">{paymentMessage}</p>}
       {error && <div className="rounded-xl border border-red-800 bg-red-950/40 p-4 text-sm text-red-300">{error}</div>}
       {loading ? (
         <div className="rounded-2xl bg-[#111827] border border-slate-800 p-8 text-center text-sm text-slate-400">Cargando tus pedidos…</div>
@@ -174,6 +177,7 @@ export default function MisPedidosPage() {
                   </div>
                 </div>
 
+                {order.status==="PENDING"&&String(order.orderNumber).startsWith("AVX-C-")&&<button disabled={checking!==null} onClick={()=>void checkPayment(order.id)} className="rounded-lg bg-indigo-600 px-4 py-3 text-sm disabled:opacity-50">{checking===order.id?"Verificando con Creem…":"Comprobar pago con Creem"}</button>}
                 {/* Progress Stepper Bar */}
                 <div className="space-y-2">
                   <div className="flex items-center justify-between text-[11px] font-semibold text-slate-400">
