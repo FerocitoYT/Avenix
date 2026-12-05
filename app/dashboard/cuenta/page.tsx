@@ -36,6 +36,7 @@ export default function MiCuentaPage() {
   if(!ready)return <div className="p-8 text-slate-300">{error||"Cargando datos reales de tu cuenta…"}</div>;
   return (
     <div className="p-6 md:p-10 space-y-8 max-w-5xl mx-auto">
+      <a href="/dashboard/seguridad" className="block rounded-xl border border-indigo-500/40 bg-indigo-950/30 p-4 font-semibold text-indigo-200">Axyon Security Center →</a>
       {/* Header */}
       <div className="pb-6 border-b border-slate-800">
         <h1 className="text-2xl sm:text-3xl font-extrabold text-white font-display">

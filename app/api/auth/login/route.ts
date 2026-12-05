@@ -1,3 +1,4 @@
+import {totpEnabled,consumeTotp} from "@/lib/totp";
 import {authLimit,clientIp} from "@/lib/auth-rate-limit";
 import { NextResponse } from "next/server";
 import { z } from "zod";
@@ -7,12 +8,13 @@ import { verifyPassword, signToken, setSessionCookie } from "@/lib/auth";
 const loginSchema = z.object({
   email: z.string().email("Correo electrónico no válido"),
   password: z.string().min(1).max(1024),
+  totp:z.string().max(6).optional(),
 });
 
 export async function POST(req: Request) {
   try {
     const body = await req.json();
-    const { email, password } = loginSchema.parse(body);
+    const { email, password,totp } = loginSchema.parse(body);
 
     if(!await authLimit("login-ip",clientIp(req),40,900)||!await authLimit("login-account",email.toLowerCase().trim(),10,900))return NextResponse.json({error:"Demasiados intentos. Inténtalo más tarde."},{status:429,headers:{"Retry-After":"900"}});
     const user = await prisma.user.findUnique({
@@ -41,6 +43,8 @@ export async function POST(req: Request) {
       );
     }
 
+    const enabled=await totpEnabled(user.id);
+    if(enabled&&(!totp||!await consumeTotp(user.id,totp)))return NextResponse.json({error:"Introduce un código válido de tu autenticador.",totpRequired:true},{status:401});
     const sessionPayload = {
       id: user.id,
       email: user.email,

@@ -20,11 +20,12 @@ export default function LoginPage() {
  const {t}=useLanguage();
   const router = useRouter();
   const [email, setEmail] = useState("");
+  const [totp,setTotp]=useState("");const [totpRequired,setTotpRequired]=useState(false);
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [discordError,setDiscordError]=useState("");
-  React.useEffect(()=>{const status=new URLSearchParams(window.location.search).get("discordLogin");const messages:Record<string,string>={unavailable:"El acceso con Discord no está disponible temporalmente.",unlinked:"Esta cuenta de Discord no está vinculada a Axyon. Entra con tu correo y contraseña y vincúlala desde Mi cuenta.",expired:"La autorización ha caducado. Vuelve a iniciar sesión con Discord.",denied:"No has autorizado el acceso con Discord.",error:"No se pudo iniciar sesión con Discord. Inténtalo de nuevo."};if(status)setDiscordError(messages[status]||messages.error);},[]);
+  React.useEffect(()=>{const status=new URLSearchParams(window.location.search).get("discordLogin");const messages:Record<string,string>={unavailable:"El acceso con Discord no está disponible temporalmente.",unlinked:"Esta cuenta de Discord no está vinculada a Axyon. Entra con tu correo y contraseña y vincúlala desde Mi cuenta.",expired:"La autorización ha caducado. Vuelve a iniciar sesión con Discord.",denied:"No has autorizado el acceso con Discord.",error:"No se pudo iniciar sesión con Discord. Inténtalo de nuevo."};if(status==="totp"){setTotpRequired(true);setDiscordError("Usa tu correo, contraseña y autenticador para acceder.");}else if(status)setDiscordError(messages[status]||messages.error);},[]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -36,11 +37,12 @@ export default function LoginPage() {
       const res = await fetch("/api/auth/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, password }),
+        body: JSON.stringify({ email, password,totp }),
       });
 
       const data = await res.json();
       if (!res.ok) {
+        if(data.totpRequired)setTotpRequired(true);
         throw new Error(data.error || t("Error al iniciar sesión.","Unable to sign in."));
       }
 
@@ -125,6 +127,7 @@ export default function LoginPage() {
               </div>
             </div>
 
+            {totpRequired&&<label className="block text-xs text-slate-300">{t("Código de autenticación","Authenticator code")}<input autoComplete="one-time-code" inputMode="numeric" pattern="[0-9]{6}" maxLength={6} required value={totp} onChange={e=>setTotp(e.target.value)} className="mt-2 w-full rounded-lg border border-slate-700 bg-slate-950 p-3"/></label>}
             <button
               type="submit"
               disabled={loading}

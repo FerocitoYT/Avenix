@@ -1,6 +1,7 @@
 import {NextResponse} from "next/server";
 import {cookies} from "next/headers";
 import {prisma} from "@/lib/prisma";
+import {totpEnabled} from "@/lib/totp";
 import {signToken,type SessionUser} from "@/lib/auth";
 import {verifyVerificationState} from "@/lib/verification-oauth";
 export const dynamic="force-dynamic";
@@ -26,6 +27,8 @@ export async function GET(req:Request){
  // Only a previously verified Discord ID can authenticate an existing account.
  const user=await prisma.user.findUnique({where:{discordId:me.id},select:{id:true,email:true,name:true,role:true,discordId:true,discordUsername:true,companyName:true,isActive:true}});
  if(!user?.isActive)return fail("unlinked");
+ if(await totpEnabled(user.id))return fail("totp");
+ if(user.role!=="CLIENT"&&process.env.AXYON_ADMIN_TOTP_REQUIRED==="true")return fail("totp");
  const session:SessionUser={id:user.id,email:user.email,name:user.name,role:user.role as SessionUser["role"],discordId:user.discordId,discordUsername:user.discordUsername,companyName:user.companyName};
  const res=redirect(user.role==="ADMIN"?"/admin":"/dashboard");
  res.cookies.set("avenix_session_token",await signToken(session),{httpOnly:true,secure:true,sameSite:"lax",path:"/",maxAge:604800});
