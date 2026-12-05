@@ -4,6 +4,7 @@ import {useLanguage} from "@/components/language-provider";
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import {AvenixLogoIcon} from "@/components/brand/logo";
+import {RotatingBanner} from "@/components/rotating-banner";
 import { Navbar } from "@/components/navbar";
 import { Footer } from "@/components/footer";
 import {
@@ -94,7 +95,8 @@ export default function HomePage() {
       <Navbar />
 
       <main>
-      <section className="relative isolate overflow-hidden bg-tech-grid pt-32 pb-16 md:pt-40 md:pb-24">
+      <div className="pt-24"><RotatingBanner placement="HOME"/></div>
+      <section className="relative isolate overflow-hidden bg-tech-grid pt-8 pb-16 md:pt-16 md:pb-24">
         <div aria-hidden="true" className="absolute inset-0 -z-10 bg-gradient-to-br from-blue-950/60 via-[#0B1220] to-indigo-950/40" />
         <div className="mx-auto max-w-7xl px-5 sm:px-8">
           <div className="grid items-center gap-12 lg:grid-cols-2 lg:gap-16">
