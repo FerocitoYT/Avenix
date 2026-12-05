@@ -43,7 +43,7 @@ export default function FacturacionPage() {
             Facturación y Suscripciones
           </h1>
           <p className="text-xs text-slate-400 mt-1">
-            Historial de facturas oficiales con IVA desglosado y gestión segura de métodos de pago.
+            Facturas propias y pagos registrados por Creem. Descarga los documentos oficiales de Creem desde su portal.
           </p>
         </div>
 
@@ -102,7 +102,7 @@ export default function FacturacionPage() {
               href="/#tarifas"
               className="inline-block text-xs text-blue-400 hover:underline font-medium"
             >
-              Ver suscripciones para bots (desde 9 €/mes)
+              Ver suscripciones para bots (desde 2,40 €/mes)
             </Link>
           </div>
         )}
@@ -138,29 +138,29 @@ export default function FacturacionPage() {
                 {invoices.map((inv) => (
                   <tr key={inv.id} className="hover:bg-slate-800/30 transition-colors">
                     <td className="py-3.5 pl-2 font-mono font-bold text-blue-400">
-                      {inv.invoiceNumber}
+                      {inv.invoiceNumber}{inv.paymentProvider==="CREEM"&&<span className="block text-xs font-normal text-slate-400">{t("Referencia Creem","Creem reference")}</span>}
                     </td>
                     <td className="py-3.5 text-white font-medium">{inv.description}</td>
                     <td className="py-3.5 text-slate-400">{formatDate(inv.createdAt)}</td>
-                    <td className="py-3.5 text-slate-300">{formatCurrency(inv.baseAmountCents)}</td>
-                    <td className="py-3.5 text-slate-400">{formatCurrency(inv.vatAmountCents)}</td>
+                    <td className="py-3.5 text-slate-300">{inv.baseAmountCents===null?"—":formatCurrency(inv.baseAmountCents)}</td>
+                    <td className="py-3.5 text-slate-400">{inv.vatAmountCents===null?"—":formatCurrency(inv.vatAmountCents)}</td>
                     <td className="py-3.5 font-bold text-white font-display">
                       {formatCurrency(inv.totalAmountCents)}
                     </td>
                     <td className="py-3.5">
                       <span className="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-                        {inv.statusLabel}
+                        {inv.paymentProvider==="CREEM"?t("Pago registrado","Payment recorded"):inv.statusLabel}
                       </span>
                     </td>
                     <td className="py-3.5 pr-2 text-right">
-                      <button
+                      {inv.paymentProvider==="CREEM"?<button disabled={cancelBusy!==null} onClick={()=>void creemPortal(inv.subscriptionId)} className="text-blue-300 underline">{t("Factura en Creem","Invoice in Creem")}</button>:<button
                         disabled={downloading!==null||!["Pagada","ISSUED","UNCOLLECTIBLE","Emitida","Impagada"].includes(inv.statusLabel)}
                         onClick={() => void download(inv)}
                         className="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white transition-colors"
                         title="Descargar PDF de Factura" aria-label="Descargar factura"
                       >
                         {downloading===inv.id?<RotateCw className="w-3.5 h-3.5 animate-spin"/>:<Download className="w-3.5 h-3.5" />}
-                      </button>
+                      </button>}
                     </td>
                   </tr>
                 ))}

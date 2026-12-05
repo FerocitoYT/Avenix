@@ -20,11 +20,11 @@ interface InvoiceRecord {
   clientName: string;
   clientTaxId?: string;
   concept: string;
-  baseAmountCents: number;
-  vatAmountCents: number;
+  baseAmountCents: number|null;
+  vatAmountCents: number|null;
   totalAmountCents: number;
   status: "DRAFT" | "ISSUED" | "PAID" | "VOID";
-  paymentProvider: "STRIPE" | "PAYPAL" | "BANK_TRANSFER" | "MANUAL";
+  paymentProvider: "CREEM" | "STRIPE" | "PAYPAL" | "BANK_TRANSFER" | "MANUAL";
   stripeVerified: boolean;
   createdAt: string;
 }
@@ -63,7 +63,7 @@ export default function AdminFacturacionPage() {
             Facturación Oficial y Registro de Pagos
           </h1>
           <p className="text-xs text-slate-400 mt-1">
-            Facturas propias de Axyon y pagos registrados por el servidor.
+            Facturas propias y referencias de pagos verificados de Creem. Los documentos fiscales de Creem se emiten en su portal.
           </p>
         </div>
       </div>
@@ -96,15 +96,15 @@ export default function AdminFacturacionPage() {
                 invoices.map((inv) => (
                   <tr key={inv.id} className="hover:bg-slate-800/30 transition-colors">
                     <td className="py-3.5 pl-2 font-mono font-bold text-indigo-400">
-                      {inv.invoiceNumber}
+                      {inv.invoiceNumber}{inv.paymentProvider==="CREEM"&&<span className="block text-xs font-normal text-slate-400">Referencia Creem (no número fiscal)</span>}
                     </td>
                     <td className="py-3.5">
                       <span className="font-bold text-white block">{inv.clientName}</span>
                       <span className="text-[10px] text-slate-400">{inv.clientTaxId || "Sin NIF"}</span>
                     </td>
                     <td className="py-3.5 text-slate-300 font-medium">{inv.concept}</td>
-                    <td className="py-3.5 text-slate-400">{formatCurrency(inv.baseAmountCents)}</td>
-                    <td className="py-3.5 text-slate-400">{formatCurrency(inv.vatAmountCents)}</td>
+                    <td className="py-3.5 text-slate-400">{inv.baseAmountCents===null?"—":formatCurrency(inv.baseAmountCents)}</td>
+                    <td className="py-3.5 text-slate-400">{inv.vatAmountCents===null?"—":formatCurrency(inv.vatAmountCents)}</td>
                     <td className="py-3.5 font-bold text-white font-display">
                       {formatCurrency(inv.totalAmountCents)}
                     </td>
@@ -112,7 +112,7 @@ export default function AdminFacturacionPage() {
                       {inv.stripeVerified ? (
                         <span className="inline-flex items-center gap-1 text-[10px] text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded border border-emerald-500/20 font-bold uppercase">
                           <ShieldCheck className="w-3 h-3" />
-                          {inv.paymentProvider === "STRIPE" ? "Stripe · Pagada" : inv.paymentProvider === "PAYPAL" ? "PayPal · Pagada" : "Pagada"}
+                          {inv.paymentProvider === "CREEM" ? "Creem · Pago registrado" : inv.paymentProvider === "STRIPE" ? "Stripe · Pagada" : inv.paymentProvider === "PAYPAL" ? "PayPal · Pagada" : "Pagada"}
                         </span>
                       ) : (
                         <span className="inline-flex items-center gap-1 text-[10px] text-amber-400 bg-amber-500/10 px-2 py-0.5 rounded border border-amber-500/20 font-bold uppercase">
@@ -124,14 +124,14 @@ export default function AdminFacturacionPage() {
                     <td className="py-3.5 pr-2 text-right">
                       <div className="flex items-center justify-end gap-2">
                         
-                        <button
+                        {inv.paymentProvider==="CREEM"?<a href="https://creem.io/dashboard" target="_blank" rel="noopener noreferrer" className="text-indigo-300 underline">Ver en Creem</a>:<button
                           disabled={downloading!==null||!["PAID","ISSUED","UNCOLLECTIBLE"].includes(inv.status)}
                           onClick={() => void download(inv)}
                           className="disabled:opacity-40 p-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-slate-300 hover:text-white border border-slate-800"
                           title="Descargar PDF" aria-label="Descargar factura"
                         >
                           <Download className="w-3.5 h-3.5" />
-                        </button>
+                        </button>}
                       </div>
                     </td>
                   </tr>

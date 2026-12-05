@@ -1,3 +1,4 @@
+import {creemBillingHistory} from "@/lib/creem-billing-history";
 import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
@@ -18,6 +19,7 @@ export async function GET() {
   const creemRows=await prisma.setting.findMany({where:{key:{in:subscriptions.map(s=>"creem:local:"+s.id)},category:"PAYMENTS",isPublic:false},select:{key:true}});const creemIds=new Set(creemRows.map(r=>r.key.slice("creem:local:".length)));
   const activeSubscriptions=subscriptions.filter(s=>["ACTIVE","TRIALING"].includes(s.status)&&s.currentPeriodEnd>now);
   const activeIds=new Set(activeSubscriptions.map(s=>s.serviceId).filter(Boolean));
+  const external=await creemBillingHistory(user.id);
   return NextResponse.json({
    subscriptions:subscriptions.map(s=>({id:s.id,paymentGateway:creemIds.has(s.id)?"CREEM":s.stripeSubscriptionId?"STRIPE":"OTHER",planName:s.planName,status:s.status,statusLabel:s.currentPeriodEnd<=now?"Caducada":s.status==="ACTIVE"?"Activa":s.status,renewalDate:s.currentPeriodEnd,amountCents:s.amountCents,interval:s.interval==="MONTH"?"mes":"año",cancelAtPeriodEnd:s.cancelAtPeriodEnd,isActive:activeSubscriptions.some(a=>a.id===s.id)})),
    services:services.map(s=>{
@@ -44,7 +46,7 @@ export async function GET() {
       hasSubscription:hasActiveSubscription,isActive:effectiveActive
     };
    }),
-   invoices:invoices.map(i=>({id:i.id,invoiceNumber:i.invoiceNumber,description:"Servicio Axyon",createdAt:i.createdAt,baseAmountCents:i.amountCents,vatAmountCents:i.vatAmountCents,totalAmountCents:i.totalAmountCents,statusLabel:i.status==="PAID"?"Pagada":i.status})),
+   invoices:[...invoices.map(i=>({id:i.id,invoiceNumber:i.invoiceNumber,description:"Servicio Axyon",createdAt:i.createdAt,baseAmountCents:i.amountCents,vatAmountCents:i.vatAmountCents,totalAmountCents:i.totalAmountCents,statusLabel:i.status==="PAID"?"Pagada":i.status})),...external].sort((a,b)=>new Date(b.createdAt).getTime()-new Date(a.createdAt).getTime()),
    overview:{servicesCount:services.filter(s=>s.status==="ACTIVE"&&activeIds.has(s.id)).length,subscriptionsCount:activeSubscriptions.length,pendingInvoicesCount:invoices.filter(i=>i.status==="ISSUED").length,activeOrdersCount:orders.filter(o=>["PENDING","ACCEPTED","IN_DEVELOPMENT","IN_REVIEW"].includes(o.status)).length,openTicketsCount:tickets,notifications,recentOrders:orders,activeServices:services.filter(s=>s.status==="ACTIVE"&&activeIds.has(s.id)&&s.botInstance).map(s=>({id:s.id,name:s.name,node:s.botInstance?.nodeHost,planName:s.planName,botId:s.botInstance?.id,botStatus:s.botInstance?.status||"STOPPED"}))}
   });
  }catch(error){console.error("Customer overview:",error);return NextResponse.json({error:"No se pudieron cargar los datos de la cuenta"},{status:500});}
