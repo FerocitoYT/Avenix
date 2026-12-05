@@ -12,11 +12,12 @@ const setupAdminSchema = z.object({
 
 export async function POST(req: Request) {
   try {
+    if(process.env.AXYON_INITIAL_SETUP_ENABLED!=="true")return NextResponse.json({error:"No disponible"},{status:404});
     const body = await req.json();
     const validated = setupAdminSchema.parse(body);
 
     const expectedToken = process.env.ADMIN_INITIAL_SETUP_TOKEN;
-    if (!expectedToken || validated.setupToken !== expectedToken) {
+    if (!expectedToken || expectedToken.length<32 || validated.setupToken !== expectedToken) {
       return NextResponse.json(
         { error: "Token de inicialización de administrador no válido o no configurado en .env" },
         { status: 403 }
@@ -130,7 +131,7 @@ export async function POST(req: Request) {
       );
     }
     return NextResponse.json(
-      { error: err?.message || "Error interno al inicializar el administrador" },
+      { error: "Error interno al inicializar el administrador" },
       { status: 500 }
     );
   }

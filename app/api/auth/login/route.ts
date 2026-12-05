@@ -1,3 +1,4 @@
+import {authLimit,clientIp} from "@/lib/auth-rate-limit";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
@@ -5,7 +6,7 @@ import { verifyPassword, signToken, setSessionCookie } from "@/lib/auth";
 
 const loginSchema = z.object({
   email: z.string().email("Correo electrónico no válido"),
-  password: z.string().min(6, "La contraseña debe tener al menos 6 caracteres"),
+  password: z.string().min(1).max(1024),
 });
 
 export async function POST(req: Request) {
@@ -13,6 +14,7 @@ export async function POST(req: Request) {
     const body = await req.json();
     const { email, password } = loginSchema.parse(body);
 
+    if(!await authLimit("login-ip",clientIp(req),40,900)||!await authLimit("login-account",email.toLowerCase().trim(),10,900))return NextResponse.json({error:"Demasiados intentos. Inténtalo más tarde."},{status:429,headers:{"Retry-After":"900"}});
     const user = await prisma.user.findUnique({
       where: { email: email.toLowerCase().trim() },
     });

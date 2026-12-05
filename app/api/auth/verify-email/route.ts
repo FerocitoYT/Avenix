@@ -6,7 +6,7 @@ import {flushMail} from "@/lib/transactional-mail";
 export const dynamic="force-dynamic";
 export async function POST(req:Request){
  if(!["https://www.axyon.es","https://axyon.es"].includes(req.headers.get("origin")||""))return NextResponse.json({error:"ORIGIN"},{status:403});
- const u=await getCurrentUser();if(!u)return NextResponse.json({error:"AUTH"},{status:401});
+ const u=await getCurrentUser(true);if(!u)return NextResponse.json({error:"AUTH"},{status:401});
  const p=await req.json().catch(()=>null);
  const result=await prisma.$transaction(async tx=>{
  await tx.$queryRaw`SELECT pg_advisory_xact_lock(8242096)::text AS locked`;

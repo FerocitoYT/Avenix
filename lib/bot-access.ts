@@ -16,7 +16,7 @@ export async function authorizeGuild(guildId: string, module?: string) {
   if(!module||!permits(grant,module))return {ok:false as const,status:403,error:"Este módulo no está habilitado para tu licencia"};
   const account=await prisma.user.findFirst({where:{id:user.id,isActive:true},select:{id:true}});
   const instance=await prisma.botInstance.findFirst({where:{id:grant.botId,guildId,botClientId:grant.applicationId,service:{userId:user.id,status:"ACTIVE"}},select:{id:true}});
-  if(!account||!instance)return {ok:false as const,status:403,error:"Instancia compartida no disponible"};
+  if(!account||!instance||!await licensedBot(guildId,user.id))return {ok:false as const,status:403,error:"Instancia compartida no disponible"};
   return {ok:true as const,user,sharedPlan:grant.plan};
  }
  if (user.role === "ADMIN") {

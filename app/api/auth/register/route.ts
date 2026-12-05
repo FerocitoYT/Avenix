@@ -1,3 +1,4 @@
+import {authLimit,clientIp} from "@/lib/auth-rate-limit";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
@@ -9,7 +10,7 @@ const registerSchema = z.object({
   locale:z.enum(["es","en"]).default("es"),
   name: z.string().min(2, "El nombre debe tener al menos 2 caracteres").max(100),
   email: z.string().email("Correo electrónico no válido"),
-  password: z.string().min(8, "La contraseña debe tener al menos 8 caracteres"),
+  password: z.string().min(8).max(72).refine(v=>Buffer.byteLength(v)<=72,"Contraseña demasiado larga"),
   discordUsername: z.string().max(100).optional(),
   companyName: z.string().max(100).optional(),
 });
@@ -19,6 +20,7 @@ export async function POST(req: Request) {
     const body = await req.json();
     const validated = registerSchema.parse(body);
 
+    if(!await authLimit("register-ip",clientIp(req),8,3600))return NextResponse.json({error:"Demasiadas solicitudes."},{status:429});
     const email = validated.email.toLowerCase().trim();
 
     // Check if user already exists

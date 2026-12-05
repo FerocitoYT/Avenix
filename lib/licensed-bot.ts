@@ -10,6 +10,7 @@ export async function licensedBot(guildId:string,userId?:string){
   const b=eligible.length===1?eligible[0]:null;
   if(!b||b.id!==grant.botId||b.guildId!==guildId||b.botClientId!==grant.applicationId||b.service.userId!==grant.userId||b.configuration?.tokenSecretRef)return null;
   if(!await prisma.user.findFirst({where:{id:grant.userId,isActive:true},select:{id:true}}))return null;
+  if(grant.plan==="PREMIUM"&&!await prisma.subscription.findFirst({where:{userId:grant.userId,serviceId:b.serviceId,status:"ACTIVE",currentPeriodStart:{lte:new Date()},currentPeriodEnd:{gt:new Date()}},select:{id:true}}))return null;
   return b;
  }
  const now=new Date();

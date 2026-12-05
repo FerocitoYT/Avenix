@@ -69,7 +69,7 @@ export async function clearSessionCookie() {
 }
 
 
-export async function getCurrentUser(): Promise<SessionUser | null> {
+export async function getCurrentUser(allowUnverified=false): Promise<SessionUser | null> {
   try {
     const cookieStore = cookies();
     const token = cookieStore.get(COOKIE_NAME)?.value;
@@ -80,6 +80,7 @@ export async function getCurrentUser(): Promise<SessionUser | null> {
 
     // Verify against DB if DB is accessible
     try {
+      if(!allowUnverified){const state=await prisma.setting.findUnique({where:{key:"email:verify:"+payload.id}});if(state?.category==="EMAIL_VERIFY"&&!state.isPublic)return null;}
       const user = await prisma.user.findUnique({
         where: { id: payload.id },
         select: {
