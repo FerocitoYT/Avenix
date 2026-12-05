@@ -240,7 +240,7 @@ export default function HomePage() {
           </div>
 
           {/* Shared Premium plan */}
-          <article className="max-w-4xl mx-auto mb-8 rounded-3xl border border-indigo-500/50 bg-[#111827] p-8 flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between"><div className="space-y-3"><span className="text-xs font-bold uppercase text-indigo-300">{t("Bot oficial compartido","Official shared bot")}</span><h3 className="text-2xl font-bold text-white">Axyon Premium</h3><div className="flex items-baseline gap-2"><span className="text-4xl font-extrabold text-white">{t("2,40 €","€2.40")}</span><span className="text-sm text-slate-400">{t("/ mes · impuestos incluidos","/ month · tax included")}</span></div><p className="text-sm text-slate-300">{t("Un servidor de Discord, todos los módulos compatibles y acceso a Axyon Control. Sin necesidad de crear un bot propio ni proporcionar un token.","One Discord server, all compatible modules and access to Axyon Control. No need to create your own bot or provide a token.")}</p></div><Link href="/checkout?plan=price-axyon-premium-monthly" className="shrink-0 rounded-xl bg-indigo-600 px-5 py-3 text-center text-sm font-bold text-white hover:bg-indigo-500">{premiumReady?t("Contratar por 2,40 €/mes","Subscribe for €2.40/month"):t("Ver plan Premium","View Premium plan")}</Link></article>
+          <article className="max-w-4xl mx-auto mb-8 rounded-3xl border border-indigo-500/50 bg-[#111827] p-8 flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between"><div className="space-y-3"><span className="text-xs font-bold uppercase text-indigo-300">{t("Bot oficial compartido","Official shared bot")}</span><h3 className="text-2xl font-bold text-white">Axyon Premium</h3><div className="flex flex-wrap items-baseline gap-x-2 gap-y-1"><span className="shrink-0 whitespace-nowrap text-4xl font-extrabold text-white">{t("2,40 €","€2.40")}</span><span className="text-sm text-slate-400">{t("/ mes · impuestos incluidos","/ month · tax included")}</span></div><p className="text-sm text-slate-300">{t("Un servidor de Discord, todos los módulos compatibles y acceso a Axyon Control. Sin necesidad de crear un bot propio ni proporcionar un token.","One Discord server, all compatible modules and access to Axyon Control. No need to create your own bot or provide a token.")}</p></div><Link href="/checkout?plan=price-axyon-premium-monthly" className="shrink-0 rounded-xl bg-indigo-600 px-5 py-3 text-center text-sm font-bold text-white hover:bg-indigo-500">{premiumReady?t("Contratar por 2,40 €/mes","Subscribe for €2.40/month"):t("Ver plan Premium","View Premium plan")}</Link></article>
           {/* Pricing Cards Grid */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-8 max-w-4xl mx-auto">
             {/* Plan Mensual */}
@@ -262,8 +262,8 @@ export default function HomePage() {
                   {t("Ideal para probar todas las funciones o servidores con necesidades mensuales.","Ideal for trying all features or servers with monthly needs.")}
                 </p>
 
-                <div className="mb-6 flex items-baseline gap-1">
-                  <span className="text-5xl font-extrabold text-white font-display">{t("9,00 €","€9.00")}</span>
+                <div className="mb-6 flex flex-wrap items-baseline gap-x-2 gap-y-1">
+                  <span className="shrink-0 whitespace-nowrap text-4xl sm:text-5xl font-extrabold text-white font-display">{t("9,00 €","€9.00")}</span>
                   <span className="text-xs text-slate-400">{t("/ mes (21% IVA inc.)","/ month (21% VAT incl.)")}</span>
                 </div>
 
@@ -323,8 +323,8 @@ export default function HomePage() {
                   {t("Pago único anual equivalente a tan solo ~5,83 € al mes con soporte prioritario continuo.","Annual payment equivalent to about €5.83 per month with ongoing priority support.")}
                 </p>
 
-                <div className="mb-6 flex items-baseline gap-1">
-                  <span className="text-5xl font-extrabold text-white font-display">{t("70,00 €","€70.00")}</span>
+                <div className="mb-6 flex flex-wrap items-baseline gap-x-2 gap-y-1">
+                  <span className="shrink-0 whitespace-nowrap text-4xl sm:text-5xl font-extrabold text-white font-display">{t("70,00 €","€70.00")}</span>
                   <span className="text-xs text-slate-400">{t("/ año (21% IVA inc.)","/ year (21% VAT incl.)")}</span>
                 </div>
 
