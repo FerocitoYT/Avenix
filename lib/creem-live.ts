@@ -1,3 +1,4 @@
+import {queueMail,flushMail,notifyMail} from "@/lib/transactional-mail";
 import {prisma} from "@/lib/prisma";
 import {creemLiveRequest,creemProduct,trustedCreemUrl,inspectCreemProduct,creemLiveReady,premiumCreemReady} from "@/lib/creem";
 import {randomUUID,createHash} from "node:crypto";
@@ -18,6 +19,7 @@ export async function startCreemLiveCheckout(user:{id:string;email:string},plan:
  if(!["prod","live"].includes(checkout.mode)||!id(checkout,"ch_"))throw Error("CHECKOUT_MISMATCH");
  const url=trustedCreemUrl(checkout.checkout_url);
  await prisma.setting.update({where:{key:"creem:live:order:"+order.id},data:{value:JSON.stringify({userId:user.id,productId,plan,amount,checkoutId:checkout.id})}});
+ await notifyMail({userId:user.id,kind:"pending",reference:order.id});
  return {success:true,orderNumber:order.orderNumber,redirectUrl:url};
 }
 export async function processCreemLiveEvent(e:any){
@@ -74,12 +76,15 @@ export async function processCreemLiveEvent(e:any){
  if(premium)await tx.setting.create({data:{key:"axyon:premium:seat:"+sub.id,category:"BOT_PREMIUM_SEAT",isPublic:false,value:JSON.stringify({userId:next.userId,botId:bot.id,subscriptionId:sub.id,serviceId:service.id})}});
  await tx.setting.create({data:{key:"creem:local:"+sub.id,category:"PAYMENTS",isPublic:false,value:remoteId}});
  await tx.order.update({where:{id:order.id},data:{status:"COMPLETED"}});
+ await queueMail(tx,{userId:next.userId,kind:"service",reference:order.id});
  }else if(!next.review&&eventAt>=Number(next.lastEventAt||0)&&end>=Number(next.periodEnd||0)){
  const updated=await tx.subscription.updateMany({where:{id:next.localSubscriptionId,userId:next.userId,serviceId:next.serviceId,stripeSubscriptionId:null},data:{status:"ACTIVE",currentPeriodStart:new Date(start),currentPeriodEnd:new Date(end),cancelAtPeriodEnd:false}});
  if(updated.count!==1)throw Error("LOCAL_SUBSCRIPTION_MISMATCH");
  await tx.service.updateMany({where:{id:next.serviceId,userId:next.userId,status:"ACTIVE"},data:{renewalDate:new Date(end)}});
  }
  if(!next.review&&eventAt>=Number(next.lastEventAt||0)&&end>=Number(next.periodEnd||0)){next.lastEventAt=eventAt;next.periodEnd=end;next.state="PAID";}
+ await queueMail(tx,{userId:next.userId,kind:"paid",reference:payment.id});
+ await queueMail(tx,{userId:next.userId,kind:"invoice",reference:payment.id});
  // Creem is the seller of record: keep payment evidence, not an Axyon tax invoice.
  await tx.setting.create({data:{key:receiptKey,category:"CREEM_RECEIPT",isPublic:false,value:JSON.stringify({remoteId,userId:next.userId,subscriptionId:next.localSubscriptionId,transactionId:payment.id,amount:payment.amount_paid,tax:payment.tax_amount??null,currency:"EUR",periodEnd:end,paidAt:payment.created_at})}});
  }
@@ -104,4 +109,5 @@ export async function processCreemLiveEvent(e:any){
  await tx.setting.upsert({where:{key},create:{key,category:"CREEM_LIVE_SUBSCRIPTION",isPublic:false,value:JSON.stringify(next)},update:{value:JSON.stringify(next)}});
  await tx.setting.create({data:{key:eventKey,category:"CREEM_LIVE_EVENT",isPublic:false,value:JSON.stringify({kind,remoteId,at:eventAt})}});
  });
+ await flushMail(5).catch(()=>{});
 }

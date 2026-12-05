@@ -1,9 +1,12 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
+import {createVerification,mailReady} from "@/lib/email-verification";
+import {flushMail} from "@/lib/transactional-mail";
 import { hashPassword, signToken, setSessionCookie } from "@/lib/auth";
 
 const registerSchema = z.object({
+  locale:z.enum(["es","en"]).default("es"),
   name: z.string().min(2, "El nombre debe tener al menos 2 caracteres").max(100),
   email: z.string().email("Correo electrónico no válido"),
   password: z.string().min(8, "La contraseña debe tener al menos 8 caracteres"),
@@ -32,7 +35,7 @@ export async function POST(req: Request) {
 
     const passwordHash = await hashPassword(validated.password);
 
-    const newUser = await prisma.user.create({
+    const newUser = await prisma.$transaction(async tx=>{const created=await tx.user.create({
       data: {
         name: validated.name,
         email,
@@ -44,6 +47,8 @@ export async function POST(req: Request) {
       },
     });
 
+    if(mailReady())await createVerification(tx,created.id,validated.locale);
+    return created;});
     const sessionPayload = {
       id: newUser.id,
       email: newUser.email,
@@ -81,6 +86,7 @@ export async function POST(req: Request) {
     const response = NextResponse.json({
       success: true,
       user: sessionPayload,
+      emailVerificationRequired:mailReady(),
     });
 
     response.cookies.set("avenix_session_token", token, {
@@ -91,6 +97,7 @@ export async function POST(req: Request) {
       maxAge: 60 * 60 * 24 * 7,
     });
 
+    await flushMail(5).catch(()=>{});
     return response;
   } catch (err: any) {
     if (err instanceof z.ZodError) {

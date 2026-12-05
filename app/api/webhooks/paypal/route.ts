@@ -1,5 +1,6 @@
 import {NextResponse} from "next/server";
 import {prisma} from "@/lib/prisma";
+import {notifyMail} from "@/lib/transactional-mail";
 import {fulfillOrder} from "@/lib/fulfillment";
 import {createHash} from "node:crypto";
 export const dynamic="force-dynamic";
@@ -63,6 +64,7 @@ export async function POST(req:Request){try{
  if(claim==="busy")return reply(503);
  if(claim!=="claimed")return reply(400);
  await fulfillOrder({orderId:order.id,paymentGateway:"PAYPAL",gatewayTransactionId:txn,amountPaidCents:cents,planId:expected.planId});
+ for(const kind of ["paid","invoice","service"] as const)await notifyMail({userId:order.userId,kind,reference:order.id});
  await prisma.setting.update({where:{key},data:{value:JSON.stringify({orderId:order.id,done:true})}});
  return reply(200);
  }catch{console.error("[PayPal IPN] Processing failed");return reply(503);}}

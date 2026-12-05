@@ -17,7 +17,7 @@ import {
 } from "lucide-react";
 
 export default function RegisterPage() {
- const {t}=useLanguage();
+ const {t,lang}=useLanguage();
   const router = useRouter();
   const [form, setForm] = useState({
     name: "",
@@ -38,7 +38,7 @@ export default function RegisterPage() {
       const res = await fetch("/api/auth/register", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(form),
+        body: JSON.stringify({...form,locale:lang}),
       });
 
       const data = await res.json();
@@ -46,7 +46,7 @@ export default function RegisterPage() {
         throw new Error(data.error || t("Error al crear la cuenta.","Unable to create account."));
       }
 
-      router.push("/dashboard");
+      router.push(data.emailVerificationRequired?"/auth/verify-email":"/dashboard");
       router.refresh();
     } catch (err: any) {
       setError(err.message || t("No se pudo registrar la cuenta.","Registration failed."));

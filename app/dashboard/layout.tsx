@@ -72,6 +72,7 @@ function DashboardLayoutInner({
         return res.json();
       })
       .then((data) => {
+        if(data?.emailVerificationRequired){router.replace("/auth/verify-email");return;}
         if (data && data.user) {
           setUser(data.user);
         }

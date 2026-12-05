@@ -1,3 +1,5 @@
+import {emailVerificationRequired} from "@/lib/email-verification";
+import {notifyMail} from "@/lib/transactional-mail";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
@@ -30,6 +32,7 @@ export async function POST(req: Request) {
     // 1. Identify or create User
     const currentUser=await getCurrentUser();
     if(!currentUser)return NextResponse.json({error:"Inicia sesión o crea una cuenta antes de contratar."},{status:401});
+    if(await emailVerificationRequired(currentUser.id))return NextResponse.json({error:"Verifica tu correo antes de contratar."},{status:403});
     if(currentUser.email.toLowerCase()!==email)return NextResponse.json({error:"El correo debe coincidir con tu cuenta."},{status:400});
     // 2. Identify Product & Price
     let selectedPrice: any = null;
@@ -137,6 +140,7 @@ export async function POST(req: Request) {
         charset: "utf-8",
       });
 
+      await notifyMail({userId:currentUser.id,kind:"pending",reference:order.id});
       const paypalUrl = `${paypalBase}?${paypalParams.toString()}`;
 
       const response = NextResponse.json({

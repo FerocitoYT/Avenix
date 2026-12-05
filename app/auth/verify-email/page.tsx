@@ -1,0 +1,10 @@
+"use client";
+import {useState} from "react";
+import {useLanguage} from "@/components/language-provider";
+import {AvenixLogo} from "@/components/brand/logo";
+import Link from "next/link";
+export default function VerifyEmail(){
+ const {t,lang}=useLanguage();const [code,setCode]=useState(""),[status,setStatus]=useState(""),[busy,setBusy]=useState(false);
+ async function submit(action:string){setBusy(true);try{const r=await fetch("/api/auth/verify-email",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action,code,locale:lang})});const d=await r.json();setStatus(d.status||"error");if(d.status==="verified")location.assign("/dashboard");}catch{setStatus("error");}finally{setBusy(false);}}
+ return <main className="min-h-screen flex items-center justify-center p-6 bg-[#0B1220]"><div className="max-w-md w-full rounded-2xl bg-[#111827] border border-slate-700 p-7 space-y-5"><AvenixLogo/><h1 className="text-xl font-bold">{t("Verifica tu correo","Verify your email")}</h1><p>{t("Introduce el código enviado desde noreply@axyon.es. Revisa también el correo no deseado.","Enter the code sent from noreply@axyon.es. Check your spam folder too.")}</p><input aria-label={t("Código","Code")} className="w-full rounded-lg bg-slate-950 border border-slate-700 p-3" value={code} onChange={e=>setCode(e.target.value.trim())}/><button disabled={busy||!code} onClick={()=>void submit("verify")} className="w-full rounded-lg bg-blue-600 p-3 disabled:opacity-50">{t("Verificar","Verify")}</button><button disabled={busy} onClick={()=>void submit("resend")} className="text-blue-300">{t("Reenviar correo","Resend email")}</button>{status&&<p role="status">{status==="sent"?t("Solicitud de reenvío registrada.","Resend requested."):status==="wait"?t("Espera dos minutos entre envíos.","Wait two minutes between requests."):t("Código no válido, caducado o servicio no disponible.","Invalid or expired code, or service unavailable.")}</p>}<Link className="block text-sm text-slate-400" href="/auth/login">{t("Iniciar sesión","Sign in")}</Link></div></main>;
+}
