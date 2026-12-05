@@ -1,6 +1,7 @@
 "use client";
 import {useLanguage,LanguageSelector} from "@/components/language-provider";
 
+import {Turnstile,turnstileClientEnabled} from "@/components/turnstile";
 import React, { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -26,6 +27,7 @@ export default function RegisterPage() {
     discordUsername: "",
     companyName: "",
   });
+  const [captcha,setCaptcha]=useState("");const [captchaReset,setCaptchaReset]=useState(0);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -38,7 +40,7 @@ export default function RegisterPage() {
       const res = await fetch("/api/auth/register", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({...form,locale:lang}),
+        body: JSON.stringify({...form,locale:lang,turnstileToken:captcha}),
       });
 
       const data = await res.json();
@@ -51,7 +53,7 @@ export default function RegisterPage() {
     } catch (err: any) {
       setError(err.message || t("No se pudo registrar la cuenta.","Registration failed."));
     } finally {
-      setLoading(false);
+      setLoading(false);setCaptchaReset(v=>v+1);
     }
   };
 
@@ -171,9 +173,10 @@ export default function RegisterPage() {
               .
             </p>
 
+            <Turnstile action="register" onToken={setCaptcha} reset={captchaReset}/>
             <button
               type="submit"
-              disabled={loading}
+              disabled={loading||(turnstileClientEnabled&&!captcha)}
               className="w-full mt-2 py-3 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold flex items-center justify-center gap-2 shadow-lg shadow-blue-500/25 transition-all disabled:opacity-50 hover:scale-[1.01]"
             >
               {loading ? (

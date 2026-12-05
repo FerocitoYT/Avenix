@@ -1,4 +1,5 @@
 import {authLimit,clientIp} from "@/lib/auth-rate-limit";
+import {verifyTurnstile} from "@/lib/turnstile";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
@@ -7,6 +8,7 @@ import {flushMail} from "@/lib/transactional-mail";
 import { hashPassword, signToken, setSessionCookie } from "@/lib/auth";
 
 const registerSchema = z.object({
+  turnstileToken:z.string().max(2048).optional(),
   locale:z.enum(["es","en"]).default("es"),
   name: z.string().min(2, "El nombre debe tener al menos 2 caracteres").max(100),
   email: z.string().email("Correo electrónico no válido"),
@@ -21,6 +23,7 @@ export async function POST(req: Request) {
     const validated = registerSchema.parse(body);
 
     if(!await authLimit("register-ip",clientIp(req),8,3600))return NextResponse.json({error:"Demasiadas solicitudes."},{status:429});
+    if(!await verifyTurnstile(validated.turnstileToken,"register"))return NextResponse.json({error:"Completa la verificación de seguridad."},{status:403});
     const email = validated.email.toLowerCase().trim();
 
     // Check if user already exists
