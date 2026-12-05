@@ -1,7 +1,7 @@
 "use client";
 import {useLanguage} from "@/components/language-provider";
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import {AvenixLogoIcon} from "@/components/brand/logo";
 import { Navbar } from "@/components/navbar";
@@ -29,6 +29,8 @@ import {
 
 export default function HomePage() {
  const {t}=useLanguage();
+ const [premiumReady,setPremiumReady]=useState(false);
+ useEffect(()=>{fetch("/api/checkout/methods",{cache:"no-store"}).then(r=>r.ok?r.json():null).then(d=>setPremiumReady(d?.creem?.premium===true)).catch(()=>{});},[]);
   const [billingCycle, setBillingCycle] = useState<"MONTHLY" | "ANNUAL">("MONTHLY");
 
   const botFeatures = [
@@ -101,7 +103,7 @@ export default function HomePage() {
               <h1 className="mt-7 max-w-2xl font-display text-4xl font-extrabold leading-tight tracking-tight text-white sm:text-6xl">{t("Tu comunidad.","Your community.")}<br/><span className="bg-gradient-to-r from-blue-400 to-indigo-300 bg-clip-text text-transparent">{t("Todo bajo control.","Everything under control.")}</span></h1>
               <p className="mt-6 max-w-xl text-lg leading-relaxed text-slate-300">{t("Potencia tu servidor de Discord con Axyon Bot. Automatiza tareas, protege a tus miembros y centraliza el soporte desde un único panel: Axyon Control.","Power up your Discord server with Axyon Bot. Automate tasks, protect your members and centralize support in Axyon Control.")}</p>
               <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-                <a href="#tarifas" className="inline-flex items-center justify-center gap-2 rounded-xl bg-blue-600 px-6 py-4 font-semibold text-white shadow-lg shadow-blue-600/25 transition hover:bg-blue-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-300">{t("Empezar desde 9 €/mes","Get started from €9/month")} <ArrowRight className="h-5 w-5" /></a>
+                <a href="#tarifas" className="inline-flex items-center justify-center gap-2 rounded-xl bg-blue-600 px-6 py-4 font-semibold text-white shadow-lg shadow-blue-600/25 transition hover:bg-blue-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-300">{t("Ver planes desde 2 €/mes","View plans from €2/month")} <ArrowRight className="h-5 w-5" /></a>
                 <Link href="/dashboard" className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-600 bg-slate-900/70 px-6 py-4 font-semibold text-white transition hover:border-blue-400"><Terminal className="h-5 w-5 text-blue-400" /> Axyon Control</Link>
               </div>
               <p className="mt-5 text-sm text-slate-400">{t("Plan anual por 70 € · Ahorra 38 € al año","Annual plan for €70 · Save €38 per year")}</p>
@@ -235,6 +237,8 @@ export default function HomePage() {
             </div>
           </div>
 
+          {/* Shared Premium plan */}
+          <article className="max-w-4xl mx-auto mb-8 rounded-3xl border border-indigo-500/50 bg-[#111827] p-8 flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between"><div className="space-y-3"><span className="text-xs font-bold uppercase text-indigo-300">{t("Bot oficial compartido","Official shared bot")}</span><h3 className="text-2xl font-bold text-white">Axyon Premium</h3><div className="flex items-baseline gap-2"><span className="text-4xl font-extrabold text-white">{t("2,00 €","€2.00")}</span><span className="text-sm text-slate-400">{t("/ mes · impuestos incluidos","/ month · tax included")}</span></div><p className="text-sm text-slate-300">{t("Un servidor de Discord, todos los módulos compatibles y acceso a Axyon Control. Sin necesidad de crear un bot propio ni proporcionar un token.","One Discord server, all compatible modules and access to Axyon Control. No need to create your own bot or provide a token.")}</p></div><Link href="/checkout?plan=price-axyon-premium-monthly" className="shrink-0 rounded-xl bg-indigo-600 px-5 py-3 text-center text-sm font-bold text-white hover:bg-indigo-500">{premiumReady?t("Contratar por 2 €/mes","Subscribe for €2/month"):t("Ver plan Premium","View Premium plan")}</Link></article>
           {/* Pricing Cards Grid */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-8 max-w-4xl mx-auto">
             {/* Plan Mensual */}
@@ -411,7 +415,7 @@ export default function HomePage() {
               href="#tarifas"
               className="w-full sm:w-auto px-8 py-3.5 rounded-xl font-semibold text-white bg-blue-600 hover:bg-blue-500 shadow-lg shadow-blue-500/25 transition-all hover:scale-[1.02] flex items-center justify-center gap-2"
             >
-              <span>{t("Empezar por 9 €/mes o 70 €/año","Get started for €9/month or €70/year")}</span>
+              <span>{t("Ver planes desde 2 €/mes","View plans from €2/month")}</span>
               <ArrowRight className="w-4 h-4" />
             </a>
 

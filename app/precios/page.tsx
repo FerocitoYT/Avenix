@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { Navbar } from "@/components/navbar";
 import { Footer } from "@/components/footer";
@@ -24,6 +24,8 @@ import {
 export default function PricingPage() {
   const [filterCategory, setFilterCategory] = useState<string>("ALL");
 
+  const [premiumReady,setPremiumReady]=useState(false);
+  useEffect(()=>{fetch("/api/checkout/methods",{cache:"no-store"}).then(r=>r.ok?r.json():null).then(d=>setPremiumReady(d?.creem?.premium===true)).catch(()=>{});},[]);
   const categories = [
     { id: "ALL", label: "Todas las tarifas" },
     { id: "DISCORD_BOT", label: "Bots de Discord" },
@@ -91,7 +93,7 @@ export default function PricingPage() {
                             : "bg-amber-500/15 text-amber-400 border-amber-500/30"
                         }`}
                       >
-                        {product.badge}
+                        {product.id==="prod-axyon-premium"?(premiumReady?"Disponible":"Próximamente"):product.badge}
                       </span>
                     )}
                   </div>
@@ -105,7 +107,7 @@ export default function PricingPage() {
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                 {product.prices.map((price) => {
                   const vatBreakdown = calculateBaseFromTotal(price.priceCents, price.vatRatePercent);
-                  const isAvailable = product.isAvailable && price.isAvailable;
+                  const isAvailable = price.id==="price-axyon-premium-monthly"?premiumReady:product.isAvailable && price.isAvailable;
 
                   return (
                     <div
@@ -138,7 +140,7 @@ export default function PricingPage() {
                             {formatCurrency(price.priceCents)}
                           </span>
                           {price.billingType === "RECURRING" && (
-                            <span className="text-xs text-slate-400">/ mes</span>
+                            <span className="text-xs text-slate-400">{price.interval==="YEAR"?"/ año":"/ mes"}</span>
                           )}
                         </div>
 

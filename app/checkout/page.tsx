@@ -64,7 +64,7 @@ function CheckoutContent() {
   }, []);
 
   const plans = [
-    ...(creem?.premium||planParam==="price-axyon-premium-monthly"?[{id:"price-axyon-premium-monthly",name:"Axyon Premium",priceCents:200,intervalLabel:"/ mes",description:"Bot oficial compartido. Un servidor, sin token propio.",badge:"Premium",badgeColor:"bg-indigo-500/10 text-indigo-300 border-indigo-500/20"}]:[]),
+    {id:"price-axyon-premium-monthly",name:"Axyon Premium",priceCents:200,intervalLabel:"/ mes",description:"Bot oficial compartido. Un servidor, sin token propio.",badge:creem?.premium?"Premium":"Pendiente de activación",badgeColor:"bg-indigo-500/10 text-indigo-300 border-indigo-500/20"},
     {
       id: "price-bot-monthly",
       name: "Axyon Bot Mensual",
