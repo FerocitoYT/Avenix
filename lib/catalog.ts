@@ -138,7 +138,7 @@ export const OFFICIAL_CATALOG: ProductDefinition[] = [
     badge: "Próximamente",
     isAvailable: false,
     isFeatured: false,
-    prices: [{id:"price-axyon-premium-monthly",name:"Premium mensual",billingType:"RECURRING",interval:"MONTH",priceCents:200,vatIncluded:true,vatRatePercent:21,isAvailable:false}],
+    prices: [{id:"price-axyon-premium-monthly",name:"Premium mensual",billingType:"RECURRING",interval:"MONTH",priceCents:240,vatIncluded:true,vatRatePercent:21,isAvailable:false}],
   },
 
   // 3. Desarrollo Web

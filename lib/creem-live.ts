@@ -4,7 +4,7 @@ import {creemLiveRequest,creemProduct,trustedCreemUrl,inspectCreemProduct,creemL
 import {randomUUID,createHash} from "node:crypto";
 const hash=(v:string)=>createHash("sha256").update(v).digest("hex");
 const id=(v:any,prefix:string):string=>{const s=typeof v==="string"?v:v?.id;return typeof s==="string"&&s.startsWith(prefix)&&/^[A-Za-z0-9_]{5,100}$/.test(s)?s:"";};
-const amountFor=(plan:string)=>plan==="price-bot-monthly"?900:plan==="price-bot-annual"?7000:plan==="price-axyon-premium-monthly"?200:0;
+const amountFor=(plan:string)=>plan==="price-bot-monthly"?900:plan==="price-bot-annual"?7000:plan==="price-axyon-premium-monthly"?240:0;
 export async function startCreemLiveCheckout(user:{id:string;email:string},plan:string,amount:number){
  if(!creemLiveReady()||(plan==="price-axyon-premium-monthly"&&!premiumCreemReady()))throw Error("CREEM_DISABLED");
  const productId=creemProduct(plan);
@@ -37,7 +37,7 @@ export async function processCreemLiveEvent(e:any){
  const row=await prisma.setting.findUnique({where:{key:"creem:live:order:"+orderId}});
  if(!row||row.isPublic||row.category!=="PAYMENTS")throw Error("UNBOUND_ORDER");
  const v=JSON.parse(row.value);
- if(v.checkoutId!==o.id||o.metadata?.orderId!==orderId||o.metadata?.userId!==v.userId||id(o.product,"prod_")!==v.productId||o.order?.status!=="paid"||o.order?.currency!=="EUR"||id(o.order.product,"prod_")!==v.productId||o.order.amount_paid!==v.amount||v.amount!==amountFor(v.plan)||!id(o.customer,"cust_"))throw Error("CHECKOUT_MISMATCH");
+ if(v.checkoutId!==o.id||o.metadata?.orderId!==orderId||o.metadata?.userId!==v.userId||id(o.product,"prod_")!==v.productId||o.order?.status!=="paid"||o.order?.currency!=="EUR"||id(o.order.product,"prod_")!==v.productId||o.order.amount_paid!==v.amount||!(v.amount===amountFor(v.plan)||(v.plan==="price-axyon-premium-monthly"&&v.amount===200))||!id(o.customer,"cust_"))throw Error("CHECKOUT_MISMATCH");
  binding={...v,orderId,remoteId,customerId:id(o.customer,"cust_")};
  }
  if(!binding){if(kind==="subscription.paid"||financial||["subscription.canceled","subscription.scheduled_cancel","subscription.expired","subscription.unpaid","subscription.paused","subscription.past_due"].includes(kind))throw Error("UNBOUND_SUBSCRIPTION");return;}

@@ -50,7 +50,7 @@ export function trustedCreemUrl(value:string){
 
 export async function inspectCreemProduct(plan:string){
  const productId=creemProduct(plan);
- const amount=plan==="price-bot-monthly"?900:plan==="price-bot-annual"?7000:plan==="price-axyon-premium-monthly"?200:0;
+ const amount=plan==="price-bot-monthly"?900:plan==="price-bot-annual"?7000:plan==="price-axyon-premium-monthly"?240:0;
  if(!productId||!/^prod_[A-Za-z0-9]+$/.test(productId)||!amount)return {ok:false,reason:"PRODUCT_NOT_CONFIGURED"};
  try{const p=await creemLiveRequest("products?product_id="+encodeURIComponent(productId));
  const checks=[
