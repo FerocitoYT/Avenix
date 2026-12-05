@@ -6,7 +6,7 @@ export async function creemBillingHistory(userId?:string){
  const date=new Date(v.paidAt);const tax=Number.isSafeInteger(v.tax)&&v.tax>=0&&v.tax<=v.amount?v.tax:null;
  return [{userId:v.userId,subscriptionId:v.subscriptionId,transactionId:v.transactionId,amount:v.amount,tax,createdAt:Number.isFinite(date.getTime())?date.toISOString():row.updatedAt.toISOString()}];
  }catch{return [];}});
- const ids=[...new Set(records.map(r=>r.subscriptionId))];
+ const ids=Array.from(new Set<string>(records.map(r=>r.subscriptionId)));
  const subs=await prisma.subscription.findMany({where:{id:{in:ids},...(userId?{userId}:{})},select:{id:true,userId:true,planName:true,user:{select:{name:true,taxId:true}}}});
  const map=new Map(subs.map(s=>[s.id,s]));
  return records.flatMap(r=>{const s=map.get(r.subscriptionId);if(!s||s.userId!==r.userId)return [];
