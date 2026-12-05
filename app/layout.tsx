@@ -1,5 +1,6 @@
 import {headers,cookies} from "next/headers";
 import {LanguageProvider} from "@/components/language-provider";
+import {SiteCampaignPopup} from "@/components/site-campaign-popup";
 import {CookieNotice} from "@/components/cookie-notice";
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
@@ -68,7 +69,7 @@ export default function RootLayout({
       <body className="font-sans antialiased bg-[#0B1220] text-[#F8FAFC] min-h-screen selection:bg-blue-500/30 selection:text-white">
         <div className="relative flex min-h-screen flex-col">
           <LanguageProvider initialLanguage={lang}>{children}
-          <CookieNotice /><LiveChat /></LanguageProvider>
+          <CookieNotice /><LiveChat /><SiteCampaignPopup /></LanguageProvider>
         </div>
       </body>
     </html>

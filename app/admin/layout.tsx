@@ -59,6 +59,7 @@ export default function AdminLayout({
     { label: "Documentación", href: "/admin/documentacion", icon: FileCheck2 },
     { label: "Dashboard", href: "/admin", icon: LayoutDashboard },
     { label: "Comunicaciones", href: "/admin/comunicaciones", icon: Users },
+    { label: "Campañas y anuncios", href: "/admin/campanas", icon: ShoppingBag },
     { label: "Clientes", href: "/admin/clientes", icon: Users },
     { label: "Catálogo & Precios", href: "/admin/catalogo", icon: ShoppingBag },
     { label: "Pedidos", href: "/admin/pedidos", icon: PackageCheck },
