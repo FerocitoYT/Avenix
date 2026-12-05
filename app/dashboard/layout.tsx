@@ -73,6 +73,7 @@ function DashboardLayoutInner({
         return res.json();
       })
       .then((data) => {
+        if(data?.staffEnrollmentRequired&&window.location.pathname!=="/dashboard/seguridad"){router.replace("/dashboard/seguridad");return;}
         if(data?.emailVerificationRequired){router.replace("/auth/verify-email");return;}
         if (data && data.user) {
           setUser(data.user);

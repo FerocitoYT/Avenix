@@ -5,3 +5,7 @@
 - Before an incident: enable database backups/PITR, verify retention, practice restoration in a separate database, document recovery access and maintain a secure offline backup of admin TOTP recovery codes.
 - After an incident: disable compromised accounts, revoke sessions, preserve logs, rotate affected external credentials, review payment evidence and licenses, notify affected users where required. Do not retry charges blindly.
 - Dependency upgrades must update the lockfile with npm, pass build and authorization/payment regression tests before production deployment.
+
+- Staff MFA: after every active administrator/employee enrolls and stores recovery codes, set AXYON_ADMIN_TOTP_REQUIRED=true. Protected server requests reject staff without enrolled TOTP. Test with a separate staff account first. The Security Center remains available for enrollment.
+- Public /status checks web/database and maintenance status. Payments and bots remain explicitly unmonitored until external probes exist. Host status independently for outage visibility.
+- Admin /admin/seguridad shows operational risk indicators, not fraud verdicts. Review before taking action.

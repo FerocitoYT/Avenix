@@ -44,6 +44,7 @@ export default function AdminLayout({
         return res.json();
       })
       .then((data) => {
+        if(data?.staffEnrollmentRequired){router.replace("/dashboard/seguridad");return;}
         if (!data || !data.user || data.user.role !== "ADMIN") {
           // If not admin, redirect to regular dashboard
           router.push("/dashboard");
@@ -59,6 +60,7 @@ export default function AdminLayout({
     { label: "Documentación", href: "/admin/documentacion", icon: FileCheck2 },
     { label: "Dashboard", href: "/admin", icon: LayoutDashboard },
     { label: "Comunicaciones", href: "/admin/comunicaciones", icon: Users },
+    { label: "Seguridad y riesgos", href: "/admin/seguridad", icon: ShieldCheck },
     { label: "Campañas y anuncios", href: "/admin/campanas", icon: ShoppingBag },
     { label: "Banners rotativos", href: "/admin/banners", icon: ShoppingBag },
     { label: "Clientes", href: "/admin/clientes", icon: Users },

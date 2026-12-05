@@ -74,7 +74,7 @@ export async function clearSessionCookie() {
 }
 
 
-export async function getCurrentUser(allowUnverified=false): Promise<SessionUser | null> {
+export async function getCurrentUser(allowUnverified=false,allowStaffEnrollment=false): Promise<SessionUser | null> {
   try {
     const cookieStore = cookies();
     const token = cookieStore.get(COOKIE_NAME)?.value;
@@ -106,6 +106,7 @@ export async function getCurrentUser(allowUnverified=false): Promise<SessionUser
         return null;
       }
 
+      if(user.role!=="CLIENT"&&process.env.AXYON_ADMIN_TOTP_REQUIRED==="true"&&!allowStaffEnrollment){const factor=await prisma.setting.findUnique({where:{key:"security:totp:"+user.id}});if(!factor||factor.category!=="TOTP_ACTIVE"||factor.isPublic)return null;}
       return {
         id: user.id,
         email: user.email,
