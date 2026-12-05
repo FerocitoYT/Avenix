@@ -102,7 +102,7 @@ export async function POST(req: Request) {
       companyName: "Avenix Staff",
     };
 
-    const token = signToken(sessionPayload);
+    const token = await signToken(sessionPayload);
     try {
       await setSessionCookie(token);
     } catch {}

@@ -61,7 +61,7 @@ export async function POST(req: Request) {
       companyName: newUser.companyName,
     };
 
-    const token = signToken(sessionPayload);
+    const token = await signToken(sessionPayload);
     await setSessionCookie(token);
 
     // Create a welcome notification

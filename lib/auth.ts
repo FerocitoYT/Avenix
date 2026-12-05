@@ -1,4 +1,6 @@
 import { cookies } from "next/headers";
+import {sessionVersion} from "./session-state";
+import {randomUUID,createHash} from "node:crypto";
 import jwt from "jsonwebtoken";
 import bcrypt from "bcryptjs";
 import { prisma } from "./prisma";
@@ -32,14 +34,15 @@ export async function verifyPassword(password: string, hash: string): Promise<bo
   return bcrypt.compare(password, hash);
 }
 
-export function signToken(payload: SessionUser): string {
-  return jwt.sign({id:payload.id}, sessionSecret(), {
+export async function signToken(payload: SessionUser): Promise<string> {
+  const version=await sessionVersion(payload.id);
+  return jwt.sign({id:payload.id,version,jti:randomUUID()}, sessionSecret(), {
     algorithm:"HS256",
     expiresIn: "7d",
   });
 }
 
-export function verifyToken(token: string): SessionUser | null {
+export function verifyToken(token: string): (SessionUser & {version?:string;jti?:string}) | null {
   try {
     return jwt.verify(token, sessionSecret(), {algorithms:["HS256"]}) as SessionUser;
   } catch {
@@ -65,6 +68,8 @@ export async function setSessionCookie(token: string) {
 
 export async function clearSessionCookie() {
   const cookieStore = cookies();
+  const token=cookieStore.get(COOKIE_NAME)?.value;
+  if(token){const p=verifyToken(token);if(p?.jti){const key="security:revoked:"+createHash("sha256").update(p.jti).digest("hex");await prisma.setting.upsert({where:{key},create:{key,category:"SESSION_REVOKED",isPublic:false,value:"1"},update:{}});}}
   cookieStore.delete(COOKIE_NAME);
 }
 
@@ -80,6 +85,8 @@ export async function getCurrentUser(allowUnverified=false): Promise<SessionUser
 
     // Verify against DB if DB is accessible
     try {
+      if((payload.version||"0")!==await sessionVersion(payload.id))return null;
+      if(payload.jti&&await prisma.setting.findUnique({where:{key:"security:revoked:"+createHash("sha256").update(payload.jti).digest("hex")}}))return null;
       if(!allowUnverified){const state=await prisma.setting.findUnique({where:{key:"email:verify:"+payload.id}});if(state?.category==="EMAIL_VERIFY"&&!state.isPublic)return null;}
       const user = await prisma.user.findUnique({
         where: { id: payload.id },

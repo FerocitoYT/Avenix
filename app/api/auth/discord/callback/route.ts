@@ -28,7 +28,7 @@ export async function GET(req:Request){
  if(!user?.isActive)return fail("unlinked");
  const session:SessionUser={id:user.id,email:user.email,name:user.name,role:user.role as SessionUser["role"],discordId:user.discordId,discordUsername:user.discordUsername,companyName:user.companyName};
  const res=redirect(user.role==="ADMIN"?"/admin":"/dashboard");
- res.cookies.set("avenix_session_token",signToken(session),{httpOnly:true,secure:true,sameSite:"lax",path:"/",maxAge:604800});
+ res.cookies.set("avenix_session_token",await signToken(session),{httpOnly:true,secure:true,sameSite:"lax",path:"/",maxAge:604800});
  return res;
  }catch{return fail("error");}
 }

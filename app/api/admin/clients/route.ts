@@ -1,3 +1,5 @@
+import {z} from "zod";
+import {revokeSessions} from "@/lib/session-state";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAdmin } from "@/lib/auth";
@@ -46,25 +48,21 @@ export async function GET() {
 
 export async function PATCH(req: Request) {
   try {
-    await requireAdmin();
-    const body = await req.json();
-    const { userId, role, isActive } = body;
-
-    if (!userId) {
-      return NextResponse.json({ error: "ID de usuario requerido" }, { status: 400 });
-    }
-
-    const data: any = {};
-    if (role !== undefined) data.role = role;
-    if (isActive !== undefined) data.isActive = isActive;
-
-    const updated = await prisma.user.update({
-      where: { id: userId },
-      data,
-      select:{id:true,name:true,email:true,role:true,isActive:true},
+    const actor=await requireAdmin();
+    const p=z.object({userId:z.string().min(1).max(100),role:z.enum(["CLIENT","EMPLOYEE","ADMIN"]).optional(),isActive:z.boolean().optional()}).strict().safeParse(await req.json());
+    if(!p.success)return NextResponse.json({error:"Datos inválidos"},{status:400});
+    const {userId,role,isActive}=p.data;
+    if(userId===actor.id)return NextResponse.json({error:"No puedes modificar tus propios permisos"},{status:409});
+    const updated=await prisma.$transaction(async tx=>{
+      const target=await tx.user.findUnique({where:{id:userId},select:{role:true,isActive:true}});
+      if(!target||target.role==="ADMIN"||role==="ADMIN")return null;
+      const result=await tx.user.update({where:{id:userId},data:{role,isActive},select:{id:true,name:true,email:true,role:true,isActive:true}});
+      if(target.role!==result.role||target.isActive!==result.isActive)await revokeSessions(tx,userId);
+      await tx.auditLog.create({data:{userId:actor.id,action:"ACCOUNT_PERMISSIONS_UPDATED",entityType:"USER",entityId:userId,detailsJson:{previous:target,role:result.role,isActive:result.isActive}}});
+      return result;
     });
-
-    return NextResponse.json({ success: true, user: updated });
+    if(!updated)return NextResponse.json({error:"Operación administrativa restringida"},{status:403});
+    return NextResponse.json({success:true,user:updated});
   } catch (err: any) {
     return NextResponse.json({ error: "Error al actualizar usuario" }, { status: 500 });
   }

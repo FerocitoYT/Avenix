@@ -51,7 +51,7 @@ export async function POST(req: Request) {
       companyName: user.companyName,
     };
 
-    const token = signToken(sessionPayload);
+    const token = await signToken(sessionPayload);
     await setSessionCookie(token);
 
     // Audit log
