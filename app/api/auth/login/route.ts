@@ -1,3 +1,4 @@
+import {sessionVersion} from "@/lib/session-state";
 import {totpEnabled,consumeTotp} from "@/lib/totp";
 import {authLimit,clientIp} from "@/lib/auth-rate-limit";
 import { NextResponse } from "next/server";
@@ -21,6 +22,7 @@ export async function POST(req: Request) {
       where: { email: email.toLowerCase().trim() },
     });
 
+    const authenticatedVersion = user ? await sessionVersion(user.id) : "0";
     const isValid = await verifyPassword(password, user?.passwordHash || "$2b$12$C6UzMDM.H6dfI/f/IKcEe.5v/3Kc7z/FH8JXn4kYTrJDrmZoBvGQW");
     if (!user || !user.passwordHash || !user.isActive || !isValid) {
       return NextResponse.json({error:"Credenciales de acceso incorrectas"},{status:401});
@@ -38,7 +40,9 @@ export async function POST(req: Request) {
       companyName: user.companyName,
     };
 
-    const token = await signToken(sessionPayload);
+    const fresh=await prisma.user.findUnique({where:{id:user.id},select:{passwordHash:true,isActive:true,role:true}});
+    if(!fresh?.isActive || fresh.passwordHash!==user.passwordHash || fresh.role!==user.role || authenticatedVersion!==await sessionVersion(user.id))return NextResponse.json({error:"Credenciales de acceso incorrectas"},{status:401});
+    const token = await signToken(sessionPayload, authenticatedVersion);
     await setSessionCookie(token);
 
     // Audit log
