@@ -5,7 +5,7 @@ import { NextResponse } from "next/server";
 export const dynamic = "force-dynamic";
 
 export async function GET(_request: Request, { params }: { params: { id: string } }) {
-  const access = await authorizeGuild(params.id);
+  const access = await authorizeGuild(params.id,"diagnostics");
   if (!access.ok) return NextResponse.json({ error: access.error }, { status: access.status });
 
   const now = Date.now();
