@@ -39,7 +39,7 @@ const schema = z.object({
 export async function GET(_req: Request, { params }: { params: { id: string } }) {
   const access = await authorizeGuild(params.id);
   if (!access.ok) return NextResponse.json({ error: access.error }, { status: access.status });
-  const [config, recentCases, advancedSetting, lockdown, lockdownRequest, lockdownResult, logConfig] = await Promise.all([
+  const [config, recentCases, advancedSetting, lockdown, lockdownRequest, lockdownResult, logConfig, incidentRows] = await Promise.all([
     prisma.securityConfig.findUnique({ where: { guildId: params.id } }),
     prisma.modCase.findMany({ where: { guildId: params.id }, orderBy: { createdAt: "desc" }, take: 20 }),
     prisma.setting.findUnique({where:{key:'security:advanced:'+params.id}}),
@@ -47,6 +47,7 @@ export async function GET(_req: Request, { params }: { params: { id: string } })
     prisma.setting.findUnique({where:{key:'security:lockdown-request:'+params.id}}),
     prisma.setting.findUnique({where:{key:'security:lockdown-result:'+params.id}}),
     prisma.guildLogConfig.findUnique({where:{guildId:params.id}}),
+    prisma.setting.findMany({where:{key:{startsWith:'security:incident:'+params.id+':'},isPublic:false},orderBy:{updatedAt:'desc'},take:50}),
   ]);
   return NextResponse.json({
     success: true,
@@ -58,6 +59,7 @@ export async function GET(_req: Request, { params }: { params: { id: string } })
       minAccountAgeDays: 3, bannedWords: [], exemptRoleIds: [], exemptChannelIds: [], logChannelId: null,
     }),logChannelId:logConfig?logConfig.moderationChannelId:config?.logChannelId??null},
     recentCases,
+    incidents: incidentRows.flatMap(row=>{try{return [{id:row.key,...JSON.parse(row.value)}]}catch{return []}}),
     emergency:{active:!!lockdown,pending:!!lockdownRequest,result:lockdownResult?JSON.parse(lockdownResult.value):null},
     advanced: advancedSetting ? advancedSchema.parse(JSON.parse(advancedSetting.value)) : advancedDefaults,
   });
@@ -69,6 +71,7 @@ async function handlePOST(req: Request, { params }: { params: { id: string } }) 
   const parsed = schema.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: "Configuración de seguridad inválida", fields: parsed.error.flatten().fieldErrors }, { status: 400 });
   const d = parsed.data;
+  if(d.advanced?.trustedRoles.includes(params.id)) return NextResponse.json({error:'El rol @everyone no puede incluirse en la lista de confianza.'},{status:400});
   const data = {
     ...(d.antiSpamEnabled !== undefined ? { antispamEnabled: d.antiSpamEnabled } : {}),
     ...(d.spamThreshold !== undefined ? { spamThreshold: d.spamThreshold } : {}),
