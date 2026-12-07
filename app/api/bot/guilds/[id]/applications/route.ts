@@ -9,12 +9,12 @@ const formSchema=z.object({enabled:z.boolean(),title:z.string().trim().min(1).ma
 const defaults={enabled:false,title:"Contrataciones",description:"Completa el formulario para presentar tu candidatura.",channelId:"",questions:["¿Por qué quieres entrar?"]};
 type Context={params:{id:string}};
 export async function GET(_req:Request,{params}:Context){
- const a=await authorizeGuild(params.id);if(!a.ok)return NextResponse.json({error:a.error},{status:a.status});
+ const a=await authorizeGuild(params.id,"recruitment");if(!a.ok)return NextResponse.json({error:a.error},{status:a.status});
  const [form,records]=await Promise.all([prisma.setting.findUnique({where:{key:"recruitment:config:"+params.id}}),prisma.setting.findMany({where:{key:{startsWith:"recruitment:record:"+params.id+":"}},orderBy:{updatedAt:"desc"},take:100})]);
  return NextResponse.json({config:form?formSchema.parse(JSON.parse(form.value)):defaults,records:records.map(r=>({id:r.key.split(":").pop(),...JSON.parse(r.value)}))});
 }
 async function handlePOST(req:Request,{params}:Context){
- const a=await authorizeGuild(params.id);if(!a.ok)return NextResponse.json({error:a.error},{status:a.status});
+ const a=await authorizeGuild(params.id,"recruitment");if(!a.ok)return NextResponse.json({error:a.error},{status:a.status});
  const parsed=formSchema.safeParse(await req.json().catch(()=>null));if(!parsed.success)return NextResponse.json({error:"Formulario inválido: entre 1 y 5 preguntas de hasta 45 caracteres."},{status:400});
  if(parsed.data.enabled&&!parsed.data.channelId)return NextResponse.json({error:"Indica el canal de publicación"},{status:400});
  const key="recruitment:config:"+params.id,value=JSON.stringify(parsed.data);
@@ -22,7 +22,7 @@ async function handlePOST(req:Request,{params}:Context){
  return NextResponse.json({success:true});
 }
 async function handlePUT(req:Request,{params}:Context){
- const a=await authorizeGuild(params.id);if(!a.ok)return NextResponse.json({error:a.error},{status:a.status});
+ const a=await authorizeGuild(params.id,"recruitment");if(!a.ok)return NextResponse.json({error:a.error},{status:a.status});
  const parsed=z.discriminatedUnion("action",[z.object({action:z.literal("PUBLISH")}),z.object({action:z.literal("REVIEW"),id:snowflake,status:z.enum(["ACCEPTED","REJECTED"]),note:z.string().max(1000)})]).safeParse(await req.json().catch(()=>null));
  if(!parsed.success)return NextResponse.json({error:"Acción inválida"},{status:400});
  const d=parsed.data;
