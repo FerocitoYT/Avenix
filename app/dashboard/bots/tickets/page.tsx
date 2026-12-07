@@ -4,6 +4,8 @@ import Link from "next/link";
 import TranscriptAccess from "@/components/dashboard/transcript-access";
 import { useSearchParams } from "next/navigation";
 
+type Sla={periodDays:number;total:number;capped:boolean;firstResponseMs:number|null;firstResponseCount:number;assignmentMs:number|null;assignmentCount:number;resolutionMs:number|null;resolutionCount:number;staff:{staffId:string;assigned:number;responded:number;resolved:number;firstResponseMs:number|null}[]};
+const duration=(ms:number|null)=>{if(ms===null)return "—";const s=Math.floor(ms/1000);return s<60?s+" s":s<3600?Math.floor(s/60)+" min "+s%60+" s":Math.floor(s/3600)+" h "+Math.floor(s%3600/60)+" min";};
 type Appearance={content:string;placeholder:string;buttonStyle:"Primary"|"Secondary"|"Success"|"Danger";authorName:string;authorIcon:string;footerIcon:string;titleUrl:string;timestamp:boolean;embedEnabled:boolean};
 const appearanceDefault:Appearance={content:"",placeholder:"Elige el tipo de ticket",buttonStyle:"Primary",authorName:"",authorIcon:"",footerIcon:"",titleUrl:"",timestamp:false,embedEnabled:true};
 type Panel = { appearance?:Partial<Appearance>; id?: string; channelId:string; title:string; description:string; colorHex:string; imageUrl:string; thumbnailUrl:string; footerText:string; componentType:"BUTTON"|"SELECT"; messageId?:string|null };
@@ -24,6 +26,7 @@ export default function TicketSettings(){
  const [category,setCategory]=useState<Category>(categoryDefault);
  const [roles,setRoles]=useState("");
  const [saving,setSaving]=useState(false);
+ const [sla,setSla]=useState<Sla|null>(null);
  const [ratingEnabled,setRatingEnabled]=useState(false);
  const [ratingLoaded,setRatingLoaded]=useState(false);
  const [ratings,setRatings]=useState<Array<{ticketId:string;score:number;at:number}>>([]);
@@ -41,10 +44,10 @@ export default function TicketSettings(){
    const response=await fetch(`/api/bot/guilds/${guildId}/tickets`,{cache:"no-store"});
    const data=await response.json();
    if(!response.ok)throw new Error(data.error||"Error cargando tickets");
-   setPanels(data.panels||[]);setCategories(data.categories||[]);setRatingEnabled(data.ratingEnabled===true);setRatings(data.ratings||[]);setRatingLoaded(true);
+   setPanels(data.panels||[]);setCategories(data.categories||[]);setRatingEnabled(data.ratingEnabled===true);setRatings(data.ratings||[]);setSla(data.sla||null);setRatingLoaded(true);
   }catch(e){setError(e instanceof Error?e.message:"Error de conexión")}
  }
- useEffect(()=>{setRatingLoaded(false);setRatings([]);void load();setPanel(panelDefault());setCategory(categoryDefault());},[guildId]);
+ useEffect(()=>{setRatingLoaded(false);setRatings([]);setSla(null);void load();setPanel(panelDefault());setCategory(categoryDefault());},[guildId]);
  async function save(action:string,payload:any){
   setSaving(true);setError("");setNotice("");
   try {
@@ -75,6 +78,7 @@ export default function TicketSettings(){
   {error&&<p role="alert" className="rounded-lg bg-red-950 border border-red-700 p-3 text-red-300">{error}</p>}
   {notice&&<p role="status" className="rounded-lg bg-emerald-950 border border-emerald-700 p-3 text-emerald-300">{notice}</p>}
   {guildId&&<TranscriptAccess key={guildId} guildId={guildId}/>}
+  {guildId&&sla&&<section className="rounded-2xl border border-slate-800 bg-slate-900 p-5 space-y-4"><h2 className="text-lg font-bold">Rendimiento del soporte</h2><p className="text-sm text-slate-400">Tickets abiertos durante los últimos {sla.periodDays} días: {sla.total}{sla.capped?" (límite de 1.000)":""}. Las medias incluyen únicamente expedientes con la medición disponible; reclamar un ticket no cuenta como respuesta real.</p><div className="grid gap-3 sm:grid-cols-3">{[{label:"Primera respuesta",ms:sla.firstResponseMs,count:sla.firstResponseCount},{label:"Asignación",ms:sla.assignmentMs,count:sla.assignmentCount},{label:"Resolución",ms:sla.resolutionMs,count:sla.resolutionCount}].map(m=><div key={m.label} className="rounded-xl border border-slate-700 p-4"><p className="text-sm text-slate-400">{m.label}</p><p className="text-2xl font-bold">{duration(m.ms)}</p><p className="text-xs text-slate-500">{m.count} expedientes medidos</p></div>)}</div><h3 className="font-bold">Estadísticas del equipo</h3><div className="overflow-x-auto"><table className="w-full text-left text-sm"><thead className="text-xs text-slate-400"><tr>{["ID del empleado","Asignados","Primeras respuestas","Cerrados","Respuesta media"].map(l=><th key={l} className="p-2">{l}</th>)}</tr></thead><tbody>{sla.staff.map(s=><tr key={s.staffId} className="border-t border-slate-800"><td className="p-2 font-mono text-xs">{s.staffId}</td><td className="p-2">{s.assigned}</td><td className="p-2">{s.responded}</td><td className="p-2">{s.resolved}</td><td className="p-2">{duration(s.firstResponseMs)}</td></tr>)}</tbody></table></div>{!sla.staff.length&&<p className="text-sm text-slate-400">Todavía no existen mediciones individuales verificadas.</p>}<p className="text-xs text-slate-500">Los cierres realizados por clientes se incluyen en la media general de resolución, no en el contador del personal. Las métricas nuevas se registran desde la actualización del bot.</p></section>}
   {guildId&&<section className="rounded-2xl border border-slate-800 bg-slate-900 p-5 space-y-4">
    <h2 className="text-lg font-bold">Valoraciones de soporte</h2>
    <p className="text-sm text-slate-400">Solicita al creador del ticket una puntuación de 1 a 5 estrellas por mensaje privado al cerrar su expediente. Una valoración por ticket.</p>
