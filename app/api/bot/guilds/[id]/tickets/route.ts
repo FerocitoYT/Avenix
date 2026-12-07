@@ -132,7 +132,7 @@ export async function GET(_req: Request, { params }: { params: { id: string } })
     const byId=new Map(linkedTickets.map(t=>[t.id,t]));
     const history=continuations.flatMap(x=>{const previous=byId.get(x.previousId),current=byId.get(x.ticketId);return previous&&current?[{previous,current,at:x.at}]:[]});
     const [aiRow,aiUsageRow]=await Promise.all([prisma.setting.findUnique({where:{key:"tickets:ai:"+params.id}}),prisma.setting.findUnique({where:{key:"tickets:ai-usage:"+params.id}})]);
-    const aiDefaults={enabled:false,knowledge:"",conversationEnabled:false,dailyLimit:10};
+    const aiDefaults={enabled:false,knowledge:"",conversationEnabled:false,dailyLimit:10,documents:[]};
     let ai=aiDefaults,aiUsage=0;
     try{if(aiRow?.category==="TICKET_AI"&&!aiRow.isPublic)ai={...aiDefaults,...JSON.parse(aiRow.value)}}catch{}
     try{if(aiUsageRow?.category==="TICKET_AI_USAGE"&&!aiUsageRow.isPublic){const v=JSON.parse(aiUsageRow.value);if(v.day===new Date().toISOString().slice(0,10))aiUsage=Number(v.count)||0}}catch{}
@@ -152,7 +152,7 @@ async function handlePOST(req: Request, { params }: { params: { id: string } }) 
 
   try {
     if(body.action==="SAVE_AI"){
-      const p=z.object({enabled:z.boolean(),knowledge:z.string().max(12000),conversationEnabled:z.boolean(),dailyLimit:z.number().int().min(1).max(50)}).safeParse(body.ai);
+      const p=z.object({enabled:z.boolean(),knowledge:z.string().max(12000),conversationEnabled:z.boolean(),dailyLimit:z.number().int().min(1).max(50),documents:z.array(z.object({title:z.string().trim().min(1).max(100),text:z.string().trim().min(1).max(6000)})).max(20).default([])}).safeParse(body.ai);
       if(!p.success)return invalid(p.error);
       if(p.data.conversationEnabled&&!p.data.enabled)return NextResponse.json({error:"Activa el copiloto antes de permitir resúmenes."},{status:400});
       const key="tickets:ai:"+guildId,value=JSON.stringify(p.data);
