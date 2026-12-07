@@ -39,7 +39,7 @@ const schema = z.object({
 export async function GET(_req: Request, { params }: { params: { id: string } }) {
   const access = await authorizeGuild(params.id);
   if (!access.ok) return NextResponse.json({ error: access.error }, { status: access.status });
-  const [config, recentCases, advancedSetting, lockdown, lockdownRequest, lockdownResult, logConfig, scanRequest, scanResult, incidentRows, runtimeRow] = await Promise.all([
+  const [config, recentCases, advancedSetting, lockdown, lockdownRequest, lockdownResult, logConfig, scanRequest, scanResult, incidentRows, runtimeRow, containmentRows, restoreRows, guildOwner] = await Promise.all([
     prisma.securityConfig.findUnique({ where: { guildId: params.id } }),
     prisma.modCase.findMany({ where: { guildId: params.id }, orderBy: { createdAt: "desc" }, take: 20 }),
     prisma.setting.findUnique({where:{key:'security:advanced:'+params.id}}),
@@ -51,6 +51,9 @@ export async function GET(_req: Request, { params }: { params: { id: string } })
     prisma.setting.findUnique({where:{key:'security:scan-result:'+params.id}}),
     prisma.setting.findMany({where:{key:{startsWith:'security:incident:'+params.id+':'},isPublic:false},orderBy:{updatedAt:'desc'},take:50}),
     prisma.setting.findUnique({where:{key:'security:runtime:'+params.id}}),
+    prisma.setting.findMany({where:{key:{startsWith:'security:containment:'+params.id+':'},isPublic:false},orderBy:{updatedAt:'desc'},take:200}),
+    prisma.setting.findMany({where:{key:{startsWith:'security:restore-request:'+params.id+':'},isPublic:false},take:200}),
+    prisma.guild.findUnique({where:{id:params.id},select:{ownerId:true}}),
   ]);
   return NextResponse.json({
     success: true,
@@ -62,6 +65,8 @@ export async function GET(_req: Request, { params }: { params: { id: string } })
       minAccountAgeDays: 3, bannedWords: [], exemptRoleIds: [], exemptChannelIds: [], logChannelId: null,
     }),logChannelId:logConfig?logConfig.moderationChannelId:config?.logChannelId??null},
     recentCases,
+    containment:containmentRows.flatMap(row=>{try{const saved=JSON.parse(row.value);return [{...saved,pending:restoreRows.some(r=>r.key==='security:restore-request:'+params.id+':'+saved.userId)}]}catch{return []}}),
+    canRestoreContainment:!!access.user.discordId&&guildOwner?.ownerId===access.user.discordId,
     runtime:runtimeRow?JSON.parse(runtimeRow.value):null,
     diagnostic:{pending:!!scanRequest,result:scanResult?JSON.parse(scanResult.value):null},
     incidents: incidentRows.flatMap(row=>{try{return [{id:row.key,...JSON.parse(row.value)}]}catch{return []}}),
@@ -143,7 +148,26 @@ async function handlePATCH(_req:Request,{params}:{params:{id:string}}){
   await prisma.setting.upsert({where:{key},create:{key,value,category:'SECURITY',isPublic:false},update:{value}});
   return NextResponse.json({success:true,pending:true},{status:202});
 }
+async function handleRestore(req:Request,{params}:{params:{id:string}}){
+  const access=await authorizeGuild(params.id);
+  if(!access.ok)return NextResponse.json({error:access.error},{status:access.status});
+  const guild=await prisma.guild.findUnique({where:{id:params.id},select:{ownerId:true}});
+  if(!access.user.discordId||guild?.ownerId!==access.user.discordId)return NextResponse.json({error:'Solo el propietario puede restaurar roles.'},{status:403});
+  const parsed=z.object({userId:snowflake,roleIds:z.array(snowflake).min(1).max(250),snapshotAt:z.number().int().positive(),confirm:z.literal(true)}).safeParse(await req.json().catch(()=>null));
+  if(!parsed.success)return NextResponse.json({error:'Solicitud de restauración inválida.'},{status:400});
+  const {userId,snapshotAt}=parsed.data,roleIds=Array.from(new Set(parsed.data.roleIds));
+  const snapshot=await prisma.setting.findUnique({where:{key:'security:containment:'+params.id+':'+userId}});
+  if(!snapshot)return NextResponse.json({error:'No existe una contención registrada.'},{status:404});
+  const saved=JSON.parse(snapshot.value);
+  if(saved.at!==snapshotAt||saved.userId!==userId||!['ACTIVE','REVIEW'].includes(saved.status)||!Array.isArray(saved.roleIds)||!Array.isArray(saved.roleDetails)||roleIds.some(id=>!saved.roleIds.includes(id)||!saved.roleDetails.some((r:{id:string})=>r.id===id)))return NextResponse.json({error:'La contención ha cambiado o los roles requieren revisión manual.'},{status:409});
+  const key='security:restore-request:'+params.id+':'+userId;
+  const value=JSON.stringify({userId,roleIds,snapshotAt,requestedBy:access.user.discordId,at:Date.now()});
+  try{await prisma.setting.create({data:{key,value,category:'SECURITY',isPublic:false}});}
+  catch{return NextResponse.json({error:'No se pudo registrar la solicitud o ya hay una pendiente.'},{status:409});}
+  return NextResponse.json({success:true,pending:true},{status:202});
+}
 export const PATCH=withBotChange('security',handlePATCH);
+export const DELETE=withBotChange('security',handleRestore);
 
 export const POST=withBotChange("security",handlePOST);
 export const PUT=withBotChange("security",handlePUT);
