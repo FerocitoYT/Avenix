@@ -15,7 +15,7 @@ const schema=z.object({
 });
 
 export async function GET(_req:Request,{params}:{params:{id:string}}){
-  const access=await authorizeGuild(params.id);
+  const access=await authorizeGuild(params.id,"logs");
   if(!access.ok)return NextResponse.json({error:access.error},{status:access.status});
   const config=await prisma.guildLogConfig.findUnique({where:{guildId:params.id}});const legacy=await prisma.securityConfig.findUnique({where:{guildId:params.id},select:{logChannelId:true}});
   return NextResponse.json({
@@ -26,7 +26,7 @@ export async function GET(_req:Request,{params}:{params:{id:string}}){
 }
 
 export async function POST(req:Request,{params}:{params:{id:string}}){
-  const access=await authorizeGuild(params.id);
+  const access=await authorizeGuild(params.id,"logs");
   if(!access.ok)return NextResponse.json({error:access.error},{status:access.status});
   const parsed=schema.safeParse(await req.json().catch(()=>null));
   if(!parsed.success)return NextResponse.json({error:"Configuración de logs inválida",fields:parsed.error.flatten().fieldErrors},{status:400});
