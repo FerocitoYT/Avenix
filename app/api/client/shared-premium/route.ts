@@ -1,7 +1,7 @@
 import {NextResponse} from "next/server";
 import {getCurrentUser} from "@/lib/auth";
 import {prisma} from "@/lib/prisma";
-import {sharedGrantKey} from "@/lib/shared-plan";
+import {sharedGrantKey,parseSharedGrant} from "@/lib/shared-plan";
 import {z} from "zod";
 export const dynamic="force-dynamic";
 const fail=(status:number,error:string)=>NextResponse.json({error},{status});
@@ -26,7 +26,27 @@ export async function POST(req:Request){
  const v=seat&&!seat.isPublic&&seat.category==="BOT_PREMIUM_SEAT"?JSON.parse(seat.value):null;
  const bot=sub.service?.botInstance;
  if(!seat||!v||!bot||v.userId!==u.id||v.serviceId!==serviceId||v.subscriptionId!==sub.id||v.botId!==bot.id||v.guildId||bot.guildId||bot.botClientId!==applicationId||bot.configuration?.tokenSecretRef)throw Error("LICENSE");
- if(await tx.setting.findUnique({where:{key:sharedGrantKey(guildId)}})||await tx.botInstance.findFirst({where:{OR:[{guildId},{allowedGuildIds:{has:guildId}}]}}))throw Error("GUILD_OCCUPIED");
+ const grantRow=await tx.setting.findUnique({where:{key:sharedGrantKey(guildId)}});
+ const occupants=await tx.botInstance.findMany({where:{OR:[{guildId},{allowedGuildIds:{has:guildId}}]},include:{service:true,configuration:true}});
+ if(grantRow){
+ const grant=grantRow.category==="BOT_SHARED_GRANT"&&!grantRow.isPublic?parseSharedGrant(grantRow.value):null;
+ if(!grant||grant.plan!=="BETA"||grant.userId!==u.id||grant.guildId!==guildId||grant.applicationId!==applicationId||grant.status!=="ACTIVE"||!grant.test)throw Error("GUILD_OCCUPIED");
+ const beta=occupants.length===1?occupants[0]:null;
+ const betaSeat=await tx.setting.findUnique({where:{key:"axyon:beta:test:"+u.id}});
+ const b=betaSeat&&betaSeat.category==="BOT_BETA_TEST"&&!betaSeat.isPublic?JSON.parse(betaSeat.value):null;
+ if(!beta||beta.id!==grant.botId||beta.guildId!==guildId||beta.botClientId!==applicationId||beta.service.userId!==u.id||beta.service.status!=="ACTIVE"||beta.configuration?.tokenSecretRef||beta.allowedGuildIds.length||!b||b.userId!==u.id||b.guildId!==guildId||b.botId!==beta.id||b.plan!=="BETA"||b.test!==true||b.lifetime!==true)throw Error("GUILD_OCCUPIED");
+ const existing=await tx.guild.findUnique({where:{id:guildId}});
+ if(!existing||existing.ownerId!==guild.owner_id)throw Error("GUILD_OCCUPIED");
+ // Keep the paid instance and billing association; retain all guild-scoped data.
+ await tx.botInstance.update({where:{id:beta.id},data:{guildId:null,status:"STOPPED"}});
+ await tx.botInstance.update({where:{id:bot.id},data:{guildId,status:"STOPPED"}});
+ await tx.setting.update({where:{key:grantRow.key},data:{value:JSON.stringify({botId:bot.id,userId:u.id,guildId,applicationId,plan:"PREMIUM",status:"ACTIVE",expiresAt:sub.currentPeriodEnd.getTime(),test:false})}});
+ await tx.setting.update({where:{key:seat.key},data:{value:JSON.stringify({...v,guildId,previousBetaBotId:beta.id})}});
+ await tx.setting.update({where:{key:betaSeat!.key},data:{value:JSON.stringify({...b,status:"UPGRADED",premiumBotId:bot.id})}});
+ await tx.auditLog.create({data:{userId:u.id,action:"BETA_UPGRADED_TO_PREMIUM",entityType:"BOT",entityId:bot.id,detailsJson:{guildId,previousBotId:beta.id,subscriptionId:sub.id}}});
+ return bot.id;
+ }
+ if(occupants.length)throw Error("GUILD_OCCUPIED");
  const existing=await tx.guild.findUnique({where:{id:guildId}});
  if(existing){
  if(existing.ownerId!==guild.owner_id)throw Error("GUILD_OCCUPIED");
@@ -73,5 +93,5 @@ export async function POST(req:Request){
  return bot.id;
  },{isolationLevel:"Serializable"});
  return NextResponse.json({ok:true,botId});
- }catch{return fail(409,"ACTIVATION_FAILED");}
+ }catch(e){const code=e instanceof Error?e.message:"";return fail(409,["GUILD_OCCUPIED","LICENSE","OWNER_REQUIRED","DISCORD"].includes(code)?code:"ACTIVATION_FAILED");}
 }
