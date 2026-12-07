@@ -1,22 +1,24 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
-import { getCurrentUser } from "@/lib/auth";
+import { authLimit, clientIp } from "@/lib/auth-rate-limit";
+import { getCurrentUser, requireStaff } from "@/lib/auth";
 
 const quoteSchema = z.object({
-  serviceType: z.string().min(1),
-  selectedFeatures: z.array(z.string()).default([]),
-  estimatedBudget: z.string().min(1),
-  timeline: z.string().optional(),
-  name: z.string().min(2, "El nombre debe tener al menos 2 caracteres"),
-  email: z.string().email("Correo electrónico no válido"),
+  serviceType: z.string().min(1).max(100),
+  selectedFeatures: z.array(z.string().max(200)).max(50).default([]),
+  estimatedBudget: z.string().min(1).max(100),
+  timeline: z.string().max(100).optional(),
+  name: z.string().min(2, "El nombre debe tener al menos 2 caracteres").max(100),
+  email: z.string().max(254).email("Correo electrónico no válido"),
   discordTag: z.string().max(100).optional(),
   company: z.string().max(100).optional(),
-  description: z.string().min(10, "La descripción debe tener al menos 10 caracteres"),
+  description: z.string().min(10, "La descripción debe tener al menos 10 caracteres").max(4000),
 });
 
 export async function POST(req: Request) {
   try {
+    if (!await authLimit("quote-ip", clientIp(req), 10, 3600)) return NextResponse.json({error:"Demasiadas solicitudes"},{status:429,headers:{"Retry-After":"3600"}});
     const body = await req.json();
     const validated = quoteSchema.parse(body);
 
@@ -65,9 +67,9 @@ export async function POST(req: Request) {
             email: validated.email,
           },
         },
-      });
+      }).catch(() => undefined);
     } catch (dbErr) {
-      console.warn("DB offline or pending, fallback generated:", dbErr);
+      return NextResponse.json({error:"No se pudo guardar el presupuesto"},{status:503});
     }
 
     return NextResponse.json({
@@ -88,7 +90,10 @@ export async function POST(req: Request) {
   }
 }
 
+export const dynamic = "force-dynamic";
+
 export async function GET() {
+  try { await requireStaff(); } catch { return NextResponse.json({error:"Acceso no autorizado"},{status:403}); }
   try {
     const quotes = await prisma.quote.findMany({
       orderBy: { createdAt: "desc" },
