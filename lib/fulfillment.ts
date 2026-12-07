@@ -113,8 +113,7 @@ export async function fulfillOrder(params: FulfillOrderParams) {
     });
   
     // 5. Provision Service & BotInstance
-    let service = existingService;
-    if (!service) {
+    const service = await (async () => {
       // Determine interval and plan name
       const isAnnual =
         planId === "price-bot-annual" ||
@@ -133,7 +132,7 @@ export async function fulfillOrder(params: FulfillOrderParams) {
   
       const randomBotNum = Math.floor(1000 + Math.random() * 9000);
   
-      service = await tx.service.create({
+      const service = await tx.service.create({
         data: {
           userId: effectiveUserId,
           orderId: order.id,
@@ -195,7 +194,8 @@ export async function fulfillOrder(params: FulfillOrderParams) {
               : undefined,
         },
       });
-    }
+      return service;
+    })();
   
     // Standard Axyon bots are ready-made products: once the service has been
     // provisioned there is no development/review phase. Complete the order immediately.
