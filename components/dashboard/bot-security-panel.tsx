@@ -50,7 +50,7 @@ export function BotSecurityPanel({guildId}:{guildId:string}){
   }catch(e){if(alive)setError(e instanceof Error?e.message:"Error cargando Seguridad")}finally{if(alive)setLoading(false)}})();return()=>{alive=false}},[guildId]);
 
   const save=async()=>{setSaving(true);setError("");setMessage("");try{
-    const payload={...config,advanced:{...advanced,antiPhishing:{...advanced.antiPhishing,blockedDomains:[...new Set(ids(blockedDomains).map(d=>d.toLowerCase()))]},trustedUsers:ids(trustedUsers),trustedRoles:ids(trustedRoles)},bannedWords:banned.split(",").map(x=>x.trim()).filter(Boolean),exemptRoleIds:ids(roles),exemptChannelIds:ids(channels)};
+    const payload={...config,advanced:{...advanced,antiPhishing:{...advanced.antiPhishing,blockedDomains:Array.from(new Set(ids(blockedDomains).map(d=>d.toLowerCase())))},trustedUsers:ids(trustedUsers),trustedRoles:ids(trustedRoles)},bannedWords:banned.split(",").map(x=>x.trim()).filter(Boolean),exemptRoleIds:ids(roles),exemptChannelIds:ids(channels)};
     const r=await fetch(`/api/bot/guilds/${guildId}/security`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
     const d=await r.json();if(!r.ok){const detail=d.fields?Object.values(d.fields as Record<string,string[]>).flat().filter(Boolean).join(". "):"";throw new Error(detail||d.error||"No se pudo guardar")}
     setMessage("Seguridad actualizada. El bot aplicará los cambios sin reiniciar.");
