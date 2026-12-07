@@ -16,7 +16,7 @@ const embedSchema = z.object({
 });
 
 export async function GET(_req: Request, { params }: { params: { id: string } }) {
-  const access = await authorizeGuild(params.id);
+  const access = await authorizeGuild(params.id,"studio");
   if (!access.ok) return NextResponse.json({ error: access.error }, { status: access.status });
   try {
     const embeds = await prisma.studioEmbed.findMany({
@@ -31,7 +31,7 @@ export async function GET(_req: Request, { params }: { params: { id: string } })
 }
 
 export async function POST(req: Request, { params }: { params: { id: string } }) {
-  const access = await authorizeGuild(params.id);
+  const access = await authorizeGuild(params.id,"studio");
   if (!access.ok) return NextResponse.json({ error: access.error }, { status: access.status });
   const parsed = embedSchema.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: "Diseño inválido", fields: parsed.error.flatten().fieldErrors }, { status: 400 });
