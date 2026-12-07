@@ -81,7 +81,29 @@ export async function GET(_req: Request, { params }: { params: { id: string } })
       prisma.setting.findMany({where:{key:{startsWith:'tickets:rating:'+params.id+':'},isPublic:false},orderBy:{updatedAt:'desc'},take:1000})
     ]);
     const ratings=ratingRows.flatMap(row=>{try{const r=JSON.parse(row.value);return Number.isInteger(r.score)&&r.score>=1&&r.score<=5?[{ticketId:String(r.ticketId),score:Number(r.score),at:Number(r.at)}]:[]}catch{return []}});
-    return NextResponse.json({ success: true, categories, panels:enriched, tickets, ratingEnabled:ratingConfig?.value==='true', ratings });
+    const recent=await prisma.ticket.findMany({where:{guildId:params.id,createdAt:{gte:new Date(Date.now()-30*86400000)}},select:{id:true,createdAt:true,closedAt:true,status:true},orderBy:{createdAt:"desc"},take:1000});
+    const prefixes=["first-response","assignment","resolution"] as const;
+    const slaRows=await prisma.setting.findMany({where:{category:"TICKET_SLA",isPublic:false,key:{in:recent.flatMap(t=>prefixes.map(p=>"tickets:"+p+":"+params.id+":"+t.id))}},select:{key:true,value:true}});
+    const lookup=new Map(slaRows.map(r=>[r.key,r.value]));
+    const staff=new Map<string,{staffId:string;assigned:number;responded:number;resolved:number;responseTotal:number}>();
+    const getStaff=(id:string)=>{let s=staff.get(id);if(!s){s={staffId:id,assigned:0,responded:0,resolved:0,responseTotal:0};staff.set(id,s)}return s;};
+    const response:number[]=[],assignment:number[]=[],resolution:number[]=[];
+    for(const t of recent){
+      for(const p of prefixes){
+        try{
+          const r=JSON.parse(lookup.get("tickets:"+p+":"+params.id+":"+t.id)||"null");
+          if(!r||r.ticketId!==t.id||!/^\d{17,22}$/.test(r.staffId)||!Number.isFinite(r.at)||r.at<t.createdAt.getTime())continue;
+          const ms=r.at-t.createdAt.getTime();
+          if(p==="first-response"){response.push(ms);const s=getStaff(r.staffId);s.responded++;s.responseTotal+=ms;}
+          if(p==="assignment"){assignment.push(ms);getStaff(r.staffId).assigned++;}
+          if(p==="resolution"&&t.status==="CLOSED"&&!r.byCreator)getStaff(r.staffId).resolved++;
+        }catch{}
+      }
+      if(t.status==="CLOSED"&&t.closedAt&&t.closedAt>=t.createdAt)resolution.push(t.closedAt.getTime()-t.createdAt.getTime());
+    }
+    const avg=(a:number[])=>a.length?Math.round(a.reduce((s,n)=>s+n,0)/a.length):null;
+    const sla={periodDays:30,total:recent.length,capped:recent.length===1000,firstResponseMs:avg(response),firstResponseCount:response.length,assignmentMs:avg(assignment),assignmentCount:assignment.length,resolutionMs:avg(resolution),resolutionCount:resolution.length,staff:Array.from(staff.values()).map(({responseTotal,...s})=>({...s,firstResponseMs:s.responded?Math.round(responseTotal/s.responded):null})).sort((a,b)=>b.responded-a.responded||b.resolved-a.resolved)};
+    return NextResponse.json({ success: true, categories, panels:enriched, tickets, ratingEnabled:ratingConfig?.value==='true', ratings,sla });
   } catch (error) {
     console.error("[Tickets] Error al cargar la configuración", error);
     return NextResponse.json({ error: "No se pudo cargar la configuración de tickets" }, { status: 500 });
