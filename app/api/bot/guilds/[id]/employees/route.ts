@@ -10,7 +10,7 @@ const config=z.object({enabled:z.boolean(),logChannelId:z.union([id,z.literal(""
 const defaults={enabled:false,logChannelId:""};
 type C={params:{id:string}};
 export async function GET(_req:Request,{params}:C){
- const a=await authorizeGuild(params.id);if(!a.ok)return NextResponse.json({error:a.error},{status:a.status});
+ const a=await authorizeGuild(params.id,"employees");if(!a.ok)return NextResponse.json({error:a.error},{status:a.status});
  const [cfg,employees,activities]=await Promise.all([prisma.setting.findUnique({where:{key:"employees:config:"+params.id}}),prisma.setting.findMany({where:{key:{startsWith:"employees:member:"+params.id+":"}},take:500,orderBy:{updatedAt:"desc"}}),prisma.setting.findMany({where:{key:{startsWith:"employees:activity:"+params.id+":"}},take:100,orderBy:{updatedAt:"desc"}})]);
  return NextResponse.json({config:cfg?config.parse(JSON.parse(cfg.value)):defaults,employees:employees.map(x=>JSON.parse(x.value)),activities:activities.map(x=>JSON.parse(x.value))});
 }
@@ -20,7 +20,7 @@ const command=z.discriminatedUnion("action",[
  z.object({action:z.literal("ACTIVITY"),userId:id,description:z.string().trim().min(1).max(1000),minutes:z.number().int().min(1).max(1440)})
 ]);
 async function handlePOST(req:Request,{params}:C){
- const a=await authorizeGuild(params.id);if(!a.ok)return NextResponse.json({error:a.error},{status:a.status});
+ const a=await authorizeGuild(params.id,"employees");if(!a.ok)return NextResponse.json({error:a.error},{status:a.status});
  const parsed=command.safeParse(await req.json().catch(()=>null));if(!parsed.success)return NextResponse.json({error:"Datos inválidos"},{status:400});
  const d=parsed.data;const guild=params.id;const cfgKey="employees:config:"+guild;
  if(d.action==="CONFIG"){const value=JSON.stringify(d.config);await prisma.setting.upsert({where:{key:cfgKey},create:{key:cfgKey,value,category:"EMPLOYEES",isPublic:false},update:{value}});return NextResponse.json({success:true});}
