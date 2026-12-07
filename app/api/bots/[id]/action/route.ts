@@ -1,3 +1,4 @@
+import { authLimit } from "@/lib/auth-rate-limit";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getCurrentUser } from "@/lib/auth";
@@ -16,6 +17,7 @@ export async function POST(req: Request, { params }: { params: { id: string } })
     const user = await getCurrentUser();
     if (!user) return NextResponse.json({ error: "Inicia sesión" }, { status: 401 });
 
+    if(!await authLimit("bot-action",user.id,20,60))return NextResponse.json({error:"Demasiadas solicitudes"},{status:429,headers:{"Retry-After":"60"}});
     const parsed = actionSchema.safeParse(await req.json().catch(() => null));
     if (!parsed.success) return NextResponse.json({ error: "Acción inválida" }, { status: 400 });
     const { action } = parsed.data;
@@ -48,10 +50,11 @@ export async function POST(req: Request, { params }: { params: { id: string } })
     }
 
     const queuedStatus = action === "STOP" ? "MAINTENANCE" : "RESTARTING";
-    await prisma.botInstance.update({
-      where: { id: bot.id },
+    const changed=await prisma.botInstance.updateMany({
+      where: { id: bot.id, service:{userId:bot.service.userId,...(action==="STOP"?{}:{status:"ACTIVE",serviceType:"DISCORD_BOT",subscriptions:{some:{userId:bot.service.userId,status:{in:["ACTIVE","TRIALING"]},currentPeriodStart:{lte:new Date()},currentPeriodEnd:{gt:new Date()}}}})} },
       data: { status: queuedStatus },
     });
+    if(!changed.count)return NextResponse.json({error:"Servicio no disponible"},{status:409});
     await prisma.auditLog.create({
       data: {
         userId: user.id,
