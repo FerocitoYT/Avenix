@@ -24,6 +24,9 @@ export default function TicketSettings(){
  const [category,setCategory]=useState<Category>(categoryDefault);
  const [roles,setRoles]=useState("");
  const [saving,setSaving]=useState(false);
+ const [ratingEnabled,setRatingEnabled]=useState(false);
+ const [ratingLoaded,setRatingLoaded]=useState(false);
+ const [ratings,setRatings]=useState<Array<{ticketId:string;score:number;at:number}>>([]);
  const [error,setError]=useState("");
  const [notice,setNotice]=useState("");
  useEffect(()=>{
@@ -38,10 +41,10 @@ export default function TicketSettings(){
    const response=await fetch(`/api/bot/guilds/${guildId}/tickets`,{cache:"no-store"});
    const data=await response.json();
    if(!response.ok)throw new Error(data.error||"Error cargando tickets");
-   setPanels(data.panels||[]);setCategories(data.categories||[]);
+   setPanels(data.panels||[]);setCategories(data.categories||[]);setRatingEnabled(data.ratingEnabled===true);setRatings(data.ratings||[]);setRatingLoaded(true);
   }catch(e){setError(e instanceof Error?e.message:"Error de conexión")}
  }
- useEffect(()=>{void load();setPanel(panelDefault());setCategory(categoryDefault());},[guildId]);
+ useEffect(()=>{setRatingLoaded(false);setRatings([]);void load();setPanel(panelDefault());setCategory(categoryDefault());},[guildId]);
  async function save(action:string,payload:any){
   setSaving(true);setError("");setNotice("");
   try {
@@ -51,7 +54,7 @@ export default function TicketSettings(){
     const fields=Object.values(result.fields||{}).flat().filter(Boolean).join(". ");
     throw new Error(fields||result.error||"No se pudo guardar");
    }
-   setNotice(result.message||"Cambios guardados. Discloud actualizará el panel de Discord.");
+   setNotice(result.message||"Cambios guardados. El bot actualizará el panel de Discord.");
    if(result.panel?.id)setPanel({...panel,id:result.panel.id,messageId:result.panel.messageId});
    if(result.category?.id)setCategory({...category,id:result.category.id});
    await load();
@@ -72,6 +75,14 @@ export default function TicketSettings(){
   {error&&<p role="alert" className="rounded-lg bg-red-950 border border-red-700 p-3 text-red-300">{error}</p>}
   {notice&&<p role="status" className="rounded-lg bg-emerald-950 border border-emerald-700 p-3 text-emerald-300">{notice}</p>}
   {guildId&&<TranscriptAccess key={guildId} guildId={guildId}/>}
+  {guildId&&<section className="rounded-2xl border border-slate-800 bg-slate-900 p-5 space-y-4">
+   <h2 className="text-lg font-bold">Valoraciones de soporte</h2>
+   <p className="text-sm text-slate-400">Solicita al creador del ticket una puntuación de 1 a 5 estrellas por mensaje privado al cerrar su expediente. Una valoración por ticket.</p>
+   <label className="flex items-center gap-2 text-sm"><input type="checkbox" disabled={!ratingLoaded||saving} checked={ratingEnabled} onChange={e=>setRatingEnabled(e.target.checked)}/> Activar valoraciones</label>
+   <button disabled={!ratingLoaded||saving} onClick={()=>void save("SAVE_RATING_CONFIG",{enabled:ratingEnabled})} className="rounded-lg bg-indigo-600 px-4 py-2 text-sm disabled:opacity-50">Guardar valoraciones</button>
+   <div className="grid sm:grid-cols-2 gap-3"><div className="rounded-xl border border-slate-700 p-4"><p className="text-xs text-slate-400">Satisfacción media</p><p className="text-2xl font-bold">{ratings.length?(ratings.reduce((sum,r)=>sum+r.score,0)/ratings.length).toFixed(2)+" / 5":"—"}</p></div><div className="rounded-xl border border-slate-700 p-4"><p className="text-xs text-slate-400">Respuestas (últimas 1000)</p><p className="text-2xl font-bold">{ratings.length}</p></div></div>
+   {ratings.slice(0,10).map(r=><div key={r.ticketId} className="flex flex-wrap justify-between gap-2 border-b border-slate-800 pb-2 text-sm"><span className="text-amber-400">{"★".repeat(r.score)}{"☆".repeat(5-r.score)}</span><span className="text-slate-400">AXY-{r.ticketId.toUpperCase()} · {new Date(r.at).toLocaleString("es-ES")}</span></div>)}
+  </section>}
   <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
    <section className="rounded-2xl bg-slate-900 border border-slate-800 p-5 space-y-4">
     <div className="flex items-center justify-between"><h2 className="text-lg font-bold">1. Embed y canal del panel</h2><button onClick={()=>setPanel(panelDefault())} className="text-indigo-400 text-sm">+ Nuevo</button></div>
