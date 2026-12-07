@@ -118,9 +118,9 @@ export async function GET(_req: Request, { params }: { params: { id: string } })
     const avg=(a:number[])=>a.length?Math.round(a.reduce((s,n)=>s+n,0)/a.length):null;
     const sla={periodDays:30,total:recent.length,capped:recent.length===1000,firstResponseMs:avg(response),firstResponseCount:response.length,assignmentMs:avg(assignment),assignmentCount:assignment.length,resolutionMs:avg(resolution),resolutionCount:resolution.length,staff:Array.from(staff.values()).map(({responseTotal,...s})=>({...s,firstResponseMs:s.responded?Math.round(responseTotal/s.responded):null})).sort((a,b)=>b.responded-a.responded||b.resolved-a.resolved)};
     const routingRow=await prisma.setting.findUnique({where:{key:"tickets:routing:"+params.id}});
-    const routingDefault={enabled:false,staffIds:[],maxActive:5,replies:[]};
+    const routingDefault={requireAvailable:false,enabled:false,staffIds:[],maxActive:5,replies:[]};
     let routing=routingDefault;
-    if(routingRow?.category==="TICKET_ROUTING"&&!routingRow.isPublic){try{routing=JSON.parse(routingRow.value)}catch{}}
+    if(routingRow?.category==="TICKET_ROUTING"&&!routingRow.isPublic){try{routing={...routingDefault,...JSON.parse(routingRow.value)}}catch{}}
     const slaConfigRow=await prisma.setting.findUnique({where:{key:"tickets:sla-config:"+params.id}});
     const slaDefaults={autoCloseEnabled:false,autoCloseHours:72,warningHours:24,enabled:false,channelId:"",responseMinutes:30,resolutionMinutes:1440,idleMinutes:120,hoursEnabled:false,timezone:"Europe/Madrid",days:[1,2,3,4,5],start:"09:00",end:"18:00",outsideMessage:"Estamos fuera de nuestro horario de atención. Te responderemos lo antes posible."};
     let slaConfig=slaDefaults;
@@ -170,7 +170,7 @@ async function handlePOST(req: Request, { params }: { params: { id: string } }) 
       return NextResponse.json({success:true,message:"Objetivos y horarios de soporte guardados."});
     }
     if(body.action==="SAVE_ROUTING"){
-      const parsed=z.object({enabled:z.boolean(),staffIds:z.array(snowflake).max(20),maxActive:z.number().int().min(1).max(50),replies:z.array(z.object({name:z.string().trim().min(1).max(60),text:z.string().trim().min(1).max(1800)})).max(25)}).safeParse(body.routing);
+      const parsed=z.object({enabled:z.boolean(),staffIds:z.array(snowflake).max(20),requireAvailable:z.boolean().default(false),maxActive:z.number().int().min(1).max(50),replies:z.array(z.object({name:z.string().trim().min(1).max(60),text:z.string().trim().min(1).max(1800)})).max(25)}).safeParse(body.routing);
       if(!parsed.success)return invalid(parsed.error);
       const data=parsed.data;
       if(new Set(data.replies.map(r=>r.name.toLowerCase())).size!==data.replies.length)return NextResponse.json({error:"Los nombres de las respuestas deben ser únicos"},{status:400});
