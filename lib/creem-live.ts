@@ -52,6 +52,7 @@ export async function processCreemLiveEvent(e:any){
  const eventAt=Number(e.created_at)||Date.parse(e.created_at);if(!Number.isFinite(eventAt)||eventAt<=0)throw Error("INVALID_EVENT_TIME");
  await prisma.$transaction(async tx=>{
  await tx.$queryRaw`SELECT pg_advisory_xact_lock(8242093)::text AS locked`;
+ await tx.$queryRaw`SELECT pg_advisory_xact_lock(8242092)::text AS locked`;
  if(await tx.setting.findUnique({where:{key:eventKey}}))return;
  const stored=await tx.setting.findUnique({where:{key}});const current=stored?JSON.parse(stored.value):null;
  if(current&&(current.orderId!==binding.orderId||current.userId!==binding.userId||current.customerId!==binding.customerId||current.productId!==binding.productId))throw Error("BINDING_CONFLICT");
@@ -104,7 +105,23 @@ export async function processCreemLiveEvent(e:any){
  const g=JSON.parse(grant.value);if(g.botId!==s.botId||g.userId!==next.userId||g.plan!=="PREMIUM")throw Error("GRANT_MISMATCH");
  const local=await tx.subscription.findUnique({where:{id:next.localSubscriptionId}});
  const active=local?.status==="ACTIVE"&&local.currentPeriodEnd>new Date();
- await tx.setting.update({where:{key:grantKey},data:{value:JSON.stringify({...g,status:active?"ACTIVE":"SUSPENDED",expiresAt:local?.currentPeriodEnd.getTime()||g.expiresAt})}});
+ if(!active&&s.previousBetaBotId&&local&&local.currentPeriodEnd<=new Date()){
+ const betaSeat=await tx.setting.findUnique({where:{key:"axyon:beta:test:"+next.userId}});
+ const b=betaSeat&&betaSeat.category==="BOT_BETA_TEST"&&!betaSeat.isPublic?JSON.parse(betaSeat.value):null;
+ const beta=await tx.botInstance.findUnique({where:{id:s.previousBetaBotId},include:{service:true,configuration:true}});
+ const premium=await tx.botInstance.findUnique({where:{id:s.botId},include:{service:true}});
+ const occupants=await tx.botInstance.findMany({where:{OR:[{guildId:s.guildId},{allowedGuildIds:{has:s.guildId}}]},select:{id:true}});
+ const owner=await tx.user.findFirst({where:{id:next.userId,isActive:true},select:{discordId:true}});
+ const guild=await tx.guild.findUnique({where:{id:s.guildId},select:{ownerId:true}});
+ if(b&&b.userId===next.userId&&b.plan==="BETA"&&b.test===true&&b.lifetime===true&&b.botId===beta?.id&&b.guildId===s.guildId&&b.premiumBotId===s.botId&&beta&&beta.guildId===null&&!beta.allowedGuildIds.length&&beta.botClientId===g.applicationId&&!beta.configuration?.tokenSecretRef&&beta.service.userId===next.userId&&beta.service.status==="ACTIVE"&&premium?.guildId===s.guildId&&premium.service.userId===next.userId&&occupants.length===1&&occupants[0].id===s.botId&&owner?.discordId&&owner.discordId===guild?.ownerId){
+ await tx.botInstance.update({where:{id:premium.id},data:{guildId:null,status:"STOPPED"}});
+ await tx.botInstance.update({where:{id:beta.id},data:{guildId:s.guildId,status:"STOPPED"}});
+ await tx.setting.update({where:{key:grantKey},data:{value:JSON.stringify({botId:beta.id,userId:next.userId,guildId:s.guildId,applicationId:g.applicationId,plan:"BETA",status:"ACTIVE",expiresAt:null,test:true})}});
+ await tx.setting.update({where:{key:betaSeat!.key},data:{value:JSON.stringify({...b,status:"ACTIVE",premiumBotId:null})}});
+ await tx.setting.update({where:{key:seat.key},data:{value:JSON.stringify({...s,guildId:null,previousBetaBotId:null})}});
+ await tx.auditLog.create({data:{userId:next.userId,action:"PREMIUM_EXPIRED_BETA_RESTORED",entityType:"BOT",entityId:beta.id,detailsJson:{guildId:s.guildId,previousBotId:premium.id,subscriptionId:local.id}}});
+ }else await tx.setting.update({where:{key:grantKey},data:{value:JSON.stringify({...g,status:"SUSPENDED",expiresAt:local.currentPeriodEnd.getTime()})}});
+ }else await tx.setting.update({where:{key:grantKey},data:{value:JSON.stringify({...g,status:active?"ACTIVE":"SUSPENDED",expiresAt:local?.currentPeriodEnd.getTime()||g.expiresAt})}});
  }}}
  await tx.setting.upsert({where:{key},create:{key,category:"CREEM_LIVE_SUBSCRIPTION",isPublic:false,value:JSON.stringify(next)},update:{value:JSON.stringify(next)}});
  await tx.setting.create({data:{key:eventKey,category:"CREEM_LIVE_EVENT",isPublic:false,value:JSON.stringify({kind,remoteId,at:eventAt})}});
