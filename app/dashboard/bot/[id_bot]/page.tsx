@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { dashboardModulesForPlan } from "@/lib/bot-dashboard-modules";
 import { BotDeliveriesPanel } from "@/components/dashboard/bot-deliveries-panel";
+import { BotEconomyPanel } from "@/components/dashboard/bot-economy-panel";
 import { BotStudioPanel } from "@/components/dashboard/bot-studio-panel";
 import { BotBackupPanel } from "@/components/dashboard/bot-backup-panel";
 import { BotVerificationPanel } from "@/components/dashboard/bot-verification-panel";
@@ -195,6 +196,8 @@ export default function BotInstanceDashboardPage() {
             <BotReviewsPanel guildId={service.bot.guildId} botId={botId}/>
           ) : selectedModule.key === "translation" && service.bot?.guildId ? (
             <BotTranslationPanel guildId={service.bot.guildId} />
+          ) : selectedModule.key === "economy" && service.bot?.guildId ? (
+            <BotEconomyPanel key={service.bot.guildId} guildId={service.bot.guildId}/>
           ) : selectedModule.key === "events" && service.bot?.guildId ? (
             <BotEventsPanel key="events" guildId={service.bot.guildId} />
           ) : selectedModule.key === "giveaways" && service.bot?.guildId ? (

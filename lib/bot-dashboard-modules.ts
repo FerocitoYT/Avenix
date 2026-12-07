@@ -11,6 +11,7 @@ export type BotDashboardModule = {
 };
 
 export const BOT_DASHBOARD_MODULES: BotDashboardModule[] = [
+ {key:"economy",label:"Economía y tienda virtual",shortLabel:"Economía",description:"Catálogo de artículos y saldos agregados de la comunidad.",icon:"shopping-bag",group:"DISCORD",order:45,requiresGuild:true,href:botId=>`/dashboard/bot/${botId}?section=economy`},
   {key:"reviews",label:"Sistema de reseñas",shortLabel:"Reseñas",description:"Panel de valoraciones con estrellas y renovación automática.",icon:"star",group:"DISCORD",order:44,requiresGuild:true,href:botId=>`/dashboard/bot/${botId}?section=reviews`},
   {key:"backups",label:"Copias de seguridad y restauración",shortLabel:"Backups",description:"Copias de estructura y recuperación OAuth de miembros.",icon:"history",group:"SYSTEM",order:94,requiresGuild:true,href:botId=>`/dashboard/bot/${botId}?section=backups`},
   {

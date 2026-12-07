@@ -109,6 +109,7 @@ export function BotStudioPanel({ guildId }: { guildId: string }) {
       </button>
     </div>
 
+    <section className="rounded-2xl border border-slate-800 bg-[#111827] p-4 space-y-3"><h3 className="font-bold">Galería de plantillas</h3><div className="flex flex-wrap gap-2">{[{name:"Bienvenida",title:"¡Bienvenido a la comunidad!",description:"Presenta las normas y canales de interés.",color:"#22C55E"},{name:"Torneo",title:"Inscripciones abiertas",description:"Consulta las reglas y el horario.",color:"#8B5CF6"},{name:"Anuncio",title:"Novedades de la comunidad",description:"Escribe aquí las novedades.",color:"#3B82F6"},{name:"Mantenimiento",title:"Aviso de mantenimiento",description:"Indica el horario y los servicios afectados.",color:"#F59E0B"}].map(t=><button key={t.name} type="button" className="rounded-lg border border-slate-700 px-3 py-2" onClick={()=>{setCurrent({...emptyEmbed(),name:t.name,embedData:{title:t.title,description:t.description,color:t.color}});setMessage("Plantilla cargada como nuevo borrador.");}}}>{t.name}</button>)}</div></section>
     {error&&<div className="rounded-xl border border-red-800 bg-red-950/30 p-4 text-sm text-red-300">{error}</div>}
     {message&&<div className="flex items-center gap-2 rounded-xl border border-emerald-800 bg-emerald-950/30 p-4 text-sm text-emerald-300"><CheckCircle2 className="w-4 h-4"/>{message}</div>}
 
@@ -121,6 +122,7 @@ export function BotStudioPanel({ guildId }: { guildId: string }) {
           <div><label className="text-xs text-slate-400">Color</label><div className="mt-2 flex gap-2"><input type="color" value={data.color||"#3B82F6"} onChange={e=>updateData({color:e.target.value})} className="h-10 w-12 rounded-lg bg-transparent"/><input value={data.color||"#3B82F6"} onChange={e=>updateData({color:e.target.value})} className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm font-mono"/></div></div>
           <div><label className="text-xs text-slate-400">Autor</label><input value={data.authorName||""} onChange={e=>updateData({authorName:e.target.value})} className="mt-2 w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2.5 text-sm"/></div>
         </div>
+        <div className="space-y-2"><h4 className="font-semibold">Campos del embed</h4>{(data.fields||[]).map((f,i)=><div key={i} className="space-y-2 rounded-lg border border-slate-700 p-3"><input aria-label="Nombre del campo" maxLength={256} value={f.name} onChange={e=>updateData({fields:(data.fields||[]).map((x,j)=>j===i?{...x,name:e.target.value}:x)})} className="w-full rounded bg-slate-950 p-2"/><textarea aria-label="Contenido del campo" maxLength={1024} value={f.value} onChange={e=>updateData({fields:(data.fields||[]).map((x,j)=>j===i?{...x,value:e.target.value}:x)})} className="w-full rounded bg-slate-950 p-2"/><label className="flex gap-2"><input type="checkbox" checked={!!f.inline} onChange={e=>updateData({fields:(data.fields||[]).map((x,j)=>j===i?{...x,inline:e.target.checked}:x)})}/>En línea</label><button onClick={()=>updateData({fields:(data.fields||[]).filter((_,j)=>j!==i)})}>Quitar</button></div>)}<button disabled={(data.fields||[]).length>=25} onClick={()=>updateData({fields:[...(data.fields||[]),{name:"Nuevo campo",value:"Contenido",inline:false}]})}>Añadir campo</button></div>
         <div><label className="text-xs text-slate-400">Pie de página</label><input value={data.footerText||""} onChange={e=>updateData({footerText:e.target.value})} className="mt-2 w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2.5 text-sm"/></div>
       </section>
 
@@ -130,7 +132,7 @@ export function BotStudioPanel({ guildId }: { guildId: string }) {
           {data.authorName&&<p className="mb-1 text-xs font-semibold text-slate-300">{data.authorName}</p>}
           {data.title&&<h4 className="mb-2 text-sm font-bold text-white">{data.title}</h4>}
           {data.description&&<p className="whitespace-pre-line text-xs leading-relaxed text-slate-300">{data.description}</p>}
-          {!!data.fields?.length&&<div className="mt-3 grid grid-cols-2 gap-2">{data.fields.map((field,i)=><div key={i} className="rounded bg-[#1E1F22] p-2"><p className="text-[11px] font-bold">{field.name}</p><p className="text-[11px] text-slate-400">{field.value}</p></div>)}</div>}
+          {!!data.fields?.length&&<div className="mt-3 grid grid-cols-2 gap-2">{data.fields.map((field,i)=><div key={i} className={"rounded bg-[#1E1F22] p-2 "+(field.inline?"":"col-span-2")}><p className="text-[11px] font-bold">{field.name}</p><p className="text-[11px] text-slate-400">{field.value}</p></div>)}</div>}
           {data.footerText&&<p className="mt-3 border-t border-slate-700/60 pt-2 text-[10px] text-slate-400">{data.footerText}</p>}
         </div>
         {loading&&<p className="mt-4 text-xs text-slate-500">Cargando diseños…</p>}

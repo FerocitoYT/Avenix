@@ -56,8 +56,8 @@ export async function PUT(req: Request, { params }: { params: { id: string } }) 
     signingSecretEncrypted: encryptSecret(signingSecret),
   };
   await prisma.setting.upsert({ where: { key: key(params.id) },
-    create: { key: key(params.id), category: "CUSTOM_API_INTEGRATION", value: JSON.stringify(record) },
-    update: { value: JSON.stringify(record) },
+    create: { key: key(params.id), category: "CUSTOM_API_INTEGRATION", isPublic:false, value: JSON.stringify(record) },
+    update: { value: JSON.stringify(record),isPublic:false },
   });
   return NextResponse.json({ success: true, webhookPath: `/api/integrations/events/${integrationId}`,
     signingSecret, message: "Copia el secreto ahora. Guardar de nuevo lo rota y exige actualizar el emisor." });
