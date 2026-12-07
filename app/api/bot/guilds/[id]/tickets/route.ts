@@ -69,6 +69,20 @@ export async function GET(_req: Request, { params }: { params: { id: string } })
   const check = await allowed(params.id);
   if (check.error) return check.error;
   try {
+    const query=new URL(_req.url).searchParams;
+    if(query.get("view")==="cases"){
+      const parsed=z.object({page:z.coerce.number().int().min(1).max(1000).default(1),status:z.enum(["ALL","OPEN","CLAIMED","LOCKED","IN_PROGRESS","WAITING_CLIENT","CLOSED","DELETED"]).default("ALL"),priority:z.enum(["ALL","LOW","MEDIUM","HIGH","URGENT"]).default("ALL"),search:z.string().trim().max(100).default(""),staff:z.string().max(100).default("")}).safeParse(Object.fromEntries(query.entries()));
+      if(!parsed.success)return invalid(parsed.error);
+      const q=parsed.data;
+      const number=/^#?\d{1,9}$/.test(q.search)?Number(q.search.replace("#","")):null;
+      const where={guildId:params.id,...(q.status!=="ALL"?{status:q.status}:{}),...(q.priority!=="ALL"?{priority:q.priority}:{}),...(q.staff==="UNASSIGNED"?{assignedToId:null}:q.staff?{assignedTo:{discordId:q.staff}}:{}),...(q.search?{OR:[{id:{equals:q.search.replace(/^AXY-/i,""),mode:"insensitive" as const}},{creatorDiscordId:q.search},...(number!==null?[{ticketNumber:number}]:[])]}:{})};
+      const [cases,total,staff]=await Promise.all([
+        prisma.ticket.findMany({where,orderBy:[{createdAt:"desc"},{id:"desc"}],skip:(q.page-1)*25,take:25,select:{id:true,ticketNumber:true,channelId:true,creatorDiscordId:true,status:true,priority:true,createdAt:true,closedAt:true,category:{select:{name:true}},assignedTo:{select:{discordId:true}},transcript:{select:{id:true}}}}),
+        prisma.ticket.count({where}),
+        prisma.ticket.findMany({where:{guildId:params.id,assignedToId:{not:null}},distinct:["assignedToId"],take:100,select:{assignedTo:{select:{discordId:true}}}})
+      ]);
+      return NextResponse.json({cases,total,page:q.page,pageSize:25,staff:Array.from(new Set(staff.flatMap(s=>s.assignedTo?.discordId?[s.assignedTo.discordId]:[])))},{headers:{"Cache-Control":"private, no-store"}});
+    }
     const [categories, panels, tickets] = await Promise.all([
       prisma.ticketCategory.findMany({ where: { guildId: params.id }, orderBy: { createdAt: "asc" } }),
       prisma.ticketPanel.findMany({ where: { guildId: params.id }, include: { categories: true }, orderBy: { createdAt: "asc" } }),
@@ -96,7 +110,7 @@ export async function GET(_req: Request, { params }: { params: { id: string } })
           const ms=r.at-t.createdAt.getTime();
           if(p==="first-response"){response.push(ms);const s=getStaff(r.staffId);s.responded++;s.responseTotal+=ms;}
           if(p==="assignment"){assignment.push(ms);getStaff(r.staffId).assigned++;}
-          if(p==="resolution"&&t.status==="CLOSED"&&!r.byCreator)getStaff(r.staffId).resolved++;
+          if(p==="resolution"&&t.status==="CLOSED"&&!r.byCreator&&!r.automatic)getStaff(r.staffId).resolved++;
         }catch{}
       }
       if(t.status==="CLOSED"&&t.closedAt&&t.closedAt>=t.createdAt)resolution.push(t.closedAt.getTime()-t.createdAt.getTime());
