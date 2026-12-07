@@ -39,7 +39,7 @@ const schema = z.object({
 export async function GET(_req: Request, { params }: { params: { id: string } }) {
   const access = await authorizeGuild(params.id);
   if (!access.ok) return NextResponse.json({ error: access.error }, { status: access.status });
-  const [config, recentCases, advancedSetting, lockdown, lockdownRequest, lockdownResult, logConfig, scanRequest, scanResult, incidentRows] = await Promise.all([
+  const [config, recentCases, advancedSetting, lockdown, lockdownRequest, lockdownResult, logConfig, scanRequest, scanResult, incidentRows, runtimeRow] = await Promise.all([
     prisma.securityConfig.findUnique({ where: { guildId: params.id } }),
     prisma.modCase.findMany({ where: { guildId: params.id }, orderBy: { createdAt: "desc" }, take: 20 }),
     prisma.setting.findUnique({where:{key:'security:advanced:'+params.id}}),
@@ -50,6 +50,7 @@ export async function GET(_req: Request, { params }: { params: { id: string } })
     prisma.setting.findUnique({where:{key:'security:scan-request:'+params.id}}),
     prisma.setting.findUnique({where:{key:'security:scan-result:'+params.id}}),
     prisma.setting.findMany({where:{key:{startsWith:'security:incident:'+params.id+':'},isPublic:false},orderBy:{updatedAt:'desc'},take:50}),
+    prisma.setting.findUnique({where:{key:'security:runtime:'+params.id}}),
   ]);
   return NextResponse.json({
     success: true,
@@ -61,6 +62,7 @@ export async function GET(_req: Request, { params }: { params: { id: string } })
       minAccountAgeDays: 3, bannedWords: [], exemptRoleIds: [], exemptChannelIds: [], logChannelId: null,
     }),logChannelId:logConfig?logConfig.moderationChannelId:config?.logChannelId??null},
     recentCases,
+    runtime:runtimeRow?JSON.parse(runtimeRow.value):null,
     diagnostic:{pending:!!scanRequest,result:scanResult?JSON.parse(scanResult.value):null},
     incidents: incidentRows.flatMap(row=>{try{return [{id:row.key,...JSON.parse(row.value)}]}catch{return []}}),
     emergency:{active:!!lockdown,pending:!!lockdownRequest,result:lockdownResult?JSON.parse(lockdownResult.value):null},
