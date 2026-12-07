@@ -103,7 +103,11 @@ export async function GET(_req: Request, { params }: { params: { id: string } })
     }
     const avg=(a:number[])=>a.length?Math.round(a.reduce((s,n)=>s+n,0)/a.length):null;
     const sla={periodDays:30,total:recent.length,capped:recent.length===1000,firstResponseMs:avg(response),firstResponseCount:response.length,assignmentMs:avg(assignment),assignmentCount:assignment.length,resolutionMs:avg(resolution),resolutionCount:resolution.length,staff:Array.from(staff.values()).map(({responseTotal,...s})=>({...s,firstResponseMs:s.responded?Math.round(responseTotal/s.responded):null})).sort((a,b)=>b.responded-a.responded||b.resolved-a.resolved)};
-    return NextResponse.json({ success: true, categories, panels:enriched, tickets, ratingEnabled:ratingConfig?.value==='true', ratings,sla });
+    const routingRow=await prisma.setting.findUnique({where:{key:"tickets:routing:"+params.id}});
+    const routingDefault={enabled:false,staffIds:[],maxActive:5,replies:[]};
+    let routing=routingDefault;
+    if(routingRow?.category==="TICKET_ROUTING"&&!routingRow.isPublic){try{routing=JSON.parse(routingRow.value)}catch{}}
+    return NextResponse.json({ success: true, categories, panels:enriched, tickets, ratingEnabled:ratingConfig?.value==='true', ratings,sla,routing });
   } catch (error) {
     console.error("[Tickets] Error al cargar la configuración", error);
     return NextResponse.json({ error: "No se pudo cargar la configuración de tickets" }, { status: 500 });
@@ -118,6 +122,15 @@ async function handlePOST(req: Request, { params }: { params: { id: string } }) 
   if (!body || typeof body.action !== "string") return NextResponse.json({ error: "Acción inválida" }, { status: 400 });
 
   try {
+    if(body.action==="SAVE_ROUTING"){
+      const parsed=z.object({enabled:z.boolean(),staffIds:z.array(snowflake).max(20),maxActive:z.number().int().min(1).max(50),replies:z.array(z.object({name:z.string().trim().min(1).max(60),text:z.string().trim().min(1).max(1800)})).max(25)}).safeParse(body.routing);
+      if(!parsed.success)return invalid(parsed.error);
+      const data=parsed.data;
+      if(new Set(data.replies.map(r=>r.name.toLowerCase())).size!==data.replies.length)return NextResponse.json({error:"Los nombres de las respuestas deben ser únicos"},{status:400});
+      const key="tickets:routing:"+guildId,value=JSON.stringify({...data,staffIds:Array.from(new Set(data.staffIds))});
+      await prisma.setting.upsert({where:{key},create:{key,value,category:"TICKET_ROUTING",isPublic:false},update:{value,category:"TICKET_ROUTING",isPublic:false}});
+      return NextResponse.json({success:true,message:"Configuración de asignación y respuestas guardada."});
+    }
     if(body.action==='SAVE_RATING_CONFIG'){
       if(typeof body.enabled!=='boolean')return NextResponse.json({error:'Configuración inválida'},{status:400});
       const key='tickets:rating-config:'+guildId;
