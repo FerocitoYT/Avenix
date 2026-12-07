@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { dashboardModulesForPlan } from "@/lib/bot-dashboard-modules";
 import { BotDeliveriesPanel } from "@/components/dashboard/bot-deliveries-panel";
+import { BotModulePreferencesPanel } from "@/components/dashboard/bot-module-preferences-panel";
 import { BotEconomyPanel } from "@/components/dashboard/bot-economy-panel";
 import { BotStudioPanel } from "@/components/dashboard/bot-studio-panel";
 import { BotBackupPanel } from "@/components/dashboard/bot-backup-panel";
@@ -139,7 +140,8 @@ export default function BotInstanceDashboardPage() {
       <div className="rounded-2xl border border-slate-800 bg-[#111827] p-5"><div className="flex items-center gap-2 text-xs text-slate-400"><Clock3 className="w-4 h-4"/>Heartbeat</div><p className="mt-3 text-sm font-semibold">{service.bot?.lastPingAt ? new Date(service.bot.lastPingAt).toLocaleString("es-ES") : "Sin datos"}</p></div>
     </section>}
 
-    {selectedModule.key==="overview"&&!service.sharedPlan&&<BotReviewPanel botId={botId}/>}
+    {selectedModule.key==="overview"&&service.bot?.guildId&&<BotModulePreferencesPanel key={service.bot.guildId} guildId={service.bot.guildId}/>
+    }{selectedModule.key==="overview"&&!service.sharedPlan&&<BotReviewPanel botId={botId}/>}
     <section className="min-w-0 space-y-5">
       {selectedModule.key!=="overview"&&<nav aria-label="Ruta de navegación" className="flex flex-wrap items-center gap-2 text-xs font-medium text-slate-400"><Link href={`/dashboard/bot/${botId}`} className="inline-flex items-center gap-2 rounded-lg py-1 text-slate-300 hover:text-blue-300"><ArrowLeft className="h-4 w-4"/>Panel del bot</Link><ChevronRight className="h-3.5 w-3.5 text-slate-600"/><span>{groupLabels[selectedModule.group]}</span><ChevronRight className="h-3.5 w-3.5 text-slate-600"/><span aria-current="page" className="text-slate-100">{selectedModule.shortLabel}</span></nav>}
       <header className="relative isolate overflow-hidden rounded-2xl border border-blue-900/50 bg-[#111b30] px-5 py-6 sm:px-7 sm:py-8 shadow-sm">
