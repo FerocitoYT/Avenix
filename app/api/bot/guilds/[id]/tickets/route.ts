@@ -107,7 +107,11 @@ export async function GET(_req: Request, { params }: { params: { id: string } })
     const routingDefault={enabled:false,staffIds:[],maxActive:5,replies:[]};
     let routing=routingDefault;
     if(routingRow?.category==="TICKET_ROUTING"&&!routingRow.isPublic){try{routing=JSON.parse(routingRow.value)}catch{}}
-    return NextResponse.json({ success: true, categories, panels:enriched, tickets, ratingEnabled:ratingConfig?.value==='true', ratings,sla,routing });
+    const slaConfigRow=await prisma.setting.findUnique({where:{key:"tickets:sla-config:"+params.id}});
+    const slaDefaults={enabled:false,channelId:"",responseMinutes:30,resolutionMinutes:1440,idleMinutes:120,hoursEnabled:false,timezone:"Europe/Madrid",days:[1,2,3,4,5],start:"09:00",end:"18:00",outsideMessage:"Estamos fuera de nuestro horario de atención. Te responderemos lo antes posible."};
+    let slaConfig=slaDefaults;
+    if(slaConfigRow?.category==="TICKET_SLA_CONFIG"&&!slaConfigRow.isPublic){try{slaConfig={...slaDefaults,...JSON.parse(slaConfigRow.value)}}catch{}}
+    return NextResponse.json({ success: true, categories, panels:enriched, tickets, ratingEnabled:ratingConfig?.value==='true', ratings,sla,routing,slaConfig });
   } catch (error) {
     console.error("[Tickets] Error al cargar la configuración", error);
     return NextResponse.json({ error: "No se pudo cargar la configuración de tickets" }, { status: 500 });
@@ -122,6 +126,16 @@ async function handlePOST(req: Request, { params }: { params: { id: string } }) 
   if (!body || typeof body.action !== "string") return NextResponse.json({ error: "Acción inválida" }, { status: 400 });
 
   try {
+    if(body.action==="SAVE_SLA"){
+      const clock=z.string().regex(/^(?:[01]\d|2[0-3]):[0-5]\d$/);
+      const parsed=z.object({enabled:z.boolean(),channelId:z.union([snowflake,z.literal("")]),responseMinutes:z.number().int().min(0).max(10080),resolutionMinutes:z.number().int().min(0).max(43200),idleMinutes:z.number().int().min(0).max(10080),hoursEnabled:z.boolean(),timezone:z.string().min(1).max(80).refine(v=>{try{new Intl.DateTimeFormat("en",{timeZone:v});return true}catch{return false}}),days:z.array(z.number().int().min(0).max(6)).min(1).max(7),start:clock,end:clock,outsideMessage:z.string().max(1800)}).safeParse(body.slaConfig);
+      if(!parsed.success)return invalid(parsed.error);
+      const d=parsed.data;
+      if(d.enabled&&!d.channelId||d.hoursEnabled&&d.start>=d.end)return NextResponse.json({error:"Selecciona un canal de alertas y un horario válido dentro del mismo día."},{status:400});
+      const key="tickets:sla-config:"+guildId,value=JSON.stringify({...d,days:Array.from(new Set(d.days))});
+      await prisma.setting.upsert({where:{key},create:{key,value,category:"TICKET_SLA_CONFIG",isPublic:false},update:{value,category:"TICKET_SLA_CONFIG",isPublic:false}});
+      return NextResponse.json({success:true,message:"Objetivos y horarios de soporte guardados."});
+    }
     if(body.action==="SAVE_ROUTING"){
       const parsed=z.object({enabled:z.boolean(),staffIds:z.array(snowflake).max(20),maxActive:z.number().int().min(1).max(50),replies:z.array(z.object({name:z.string().trim().min(1).max(60),text:z.string().trim().min(1).max(1800)})).max(25)}).safeParse(body.routing);
       if(!parsed.success)return invalid(parsed.error);
