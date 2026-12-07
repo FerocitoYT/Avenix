@@ -15,7 +15,7 @@ export function BotAnalyticsPanel({guildId}:{guildId:string}){
  const hours=Array.from({length:24},(_,i)=>activity.reduce((s,d)=>s+(d.hours[i]||0),0));
  const maxHour=Math.max(1,...hours),peak=Math.max(0,...activity.map(d=>d.peakActiveMinute));
  const memberMin=Math.min(...daily.map(d=>d.memberCount)),memberMax=Math.max(...daily.map(d=>d.memberCount));
- const rank=(kind:"channels"|"voice")=>{const totals=new Map<string,number>();for(const day of activity)for(const [id,n] of Object.entries(day[kind]||{}))totals.set(id,(totals.get(id)||0)+n);return [...totals].sort((a,b)=>b[1]-a[1]);};
+ const rank=(kind:"channels"|"voice")=>{const totals=new Map<string,number>();for(const day of activity)for(const [id,n] of Object.entries(day[kind]||{}))totals.set(id,(totals.get(id)||0)+n);return Array.from(totals.entries()).sort((a,b)=>b[1]-a[1]);};
  const channels=rank("channels"),voice=rank("voice"),samples=activity.reduce((s,d)=>s+(d.voiceSamples||0),0);
  function exportCsv(){
    const byDay=new Map(activity.map(a=>[a.date,a]));
