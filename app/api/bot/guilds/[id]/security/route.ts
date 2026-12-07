@@ -39,7 +39,7 @@ const schema = z.object({
 export async function GET(_req: Request, { params }: { params: { id: string } }) {
   const access = await authorizeGuild(params.id);
   if (!access.ok) return NextResponse.json({ error: access.error }, { status: access.status });
-  const [config, recentCases, advancedSetting, lockdown, lockdownRequest, lockdownResult, logConfig, incidentRows] = await Promise.all([
+  const [config, recentCases, advancedSetting, lockdown, lockdownRequest, lockdownResult, logConfig, incidentRows, scanRequest, scanResult] = await Promise.all([
     prisma.securityConfig.findUnique({ where: { guildId: params.id } }),
     prisma.modCase.findMany({ where: { guildId: params.id }, orderBy: { createdAt: "desc" }, take: 20 }),
     prisma.setting.findUnique({where:{key:'security:advanced:'+params.id}}),
@@ -47,6 +47,8 @@ export async function GET(_req: Request, { params }: { params: { id: string } })
     prisma.setting.findUnique({where:{key:'security:lockdown-request:'+params.id}}),
     prisma.setting.findUnique({where:{key:'security:lockdown-result:'+params.id}}),
     prisma.guildLogConfig.findUnique({where:{guildId:params.id}}),
+    prisma.setting.findUnique({where:{key:'security:scan-request:'+params.id}}),
+    prisma.setting.findUnique({where:{key:'security:scan-result:'+params.id}}),
     prisma.setting.findMany({where:{key:{startsWith:'security:incident:'+params.id+':'},isPublic:false},orderBy:{updatedAt:'desc'},take:50}),
   ]);
   return NextResponse.json({
@@ -59,6 +61,7 @@ export async function GET(_req: Request, { params }: { params: { id: string } })
       minAccountAgeDays: 3, bannedWords: [], exemptRoleIds: [], exemptChannelIds: [], logChannelId: null,
     }),logChannelId:logConfig?logConfig.moderationChannelId:config?.logChannelId??null},
     recentCases,
+    diagnostic:{pending:!!scanRequest,result:scanResult?JSON.parse(scanResult.value):null},
     incidents: incidentRows.flatMap(row=>{try{return [{id:row.key,...JSON.parse(row.value)}]}catch{return []}}),
     emergency:{active:!!lockdown,pending:!!lockdownRequest,result:lockdownResult?JSON.parse(lockdownResult.value):null},
     advanced: advancedSetting ? advancedSchema.parse(JSON.parse(advancedSetting.value)) : advancedDefaults,
@@ -124,6 +127,20 @@ async function handlePUT(req: Request, {params}: {params:{id:string}}) {
     return NextResponse.json({success:true,pending:true},{status:202});
   } catch {return NextResponse.json({error:"No se pudo registrar la solicitud o ya existe una pendiente"},{status:409});}
 }
+
+async function handlePATCH(_req:Request,{params}:{params:{id:string}}){
+  const access=await authorizeGuild(params.id);
+  if(!access.ok)return NextResponse.json({error:access.error},{status:access.status});
+  const guild=await prisma.guild.findUnique({where:{id:params.id},select:{ownerId:true}});
+  if(!access.user.discordId||guild?.ownerId!==access.user.discordId)return NextResponse.json({error:'Solo el propietario puede solicitar un diagnóstico.'},{status:403});
+  const key='security:scan-request:'+params.id;
+  const existing=await prisma.setting.findUnique({where:{key}});
+  if(existing&&Date.now()-existing.updatedAt.getTime()<600000)return NextResponse.json({error:'Ya existe un diagnóstico pendiente.'},{status:409});
+  const value=JSON.stringify({requestedBy:access.user.discordId,at:Date.now()});
+  await prisma.setting.upsert({where:{key},create:{key,value,category:'SECURITY',isPublic:false},update:{value}});
+  return NextResponse.json({success:true,pending:true},{status:202});
+}
+export const PATCH=withBotChange('security',handlePATCH);
 
 export const POST=withBotChange("security",handlePOST);
 export const PUT=withBotChange("security",handlePUT);
