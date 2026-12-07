@@ -76,7 +76,12 @@ export async function GET(_req: Request, { params }: { params: { id: string } })
     ]);
     const settings=await prisma.setting.findMany({where:{key:{in:panels.map(p=>"tickets:appearance:"+p.id)}}});
     const enriched=panels.map(p=>{const s=settings.find(v=>v.key==="tickets:appearance:"+p.id);let appearance={};try{if(s)appearance=JSON.parse(s.value)}catch{}return {...p,appearance};});
-    return NextResponse.json({ success: true, categories, panels:enriched, tickets });
+    const [ratingConfig,ratingRows]=await Promise.all([
+      prisma.setting.findUnique({where:{key:'tickets:rating-config:'+params.id}}),
+      prisma.setting.findMany({where:{key:{startsWith:'tickets:rating:'+params.id+':'},isPublic:false},orderBy:{updatedAt:'desc'},take:1000})
+    ]);
+    const ratings=ratingRows.flatMap(row=>{try{const r=JSON.parse(row.value);return Number.isInteger(r.score)&&r.score>=1&&r.score<=5?[{ticketId:String(r.ticketId),score:Number(r.score),at:Number(r.at)}]:[]}catch{return []}});
+    return NextResponse.json({ success: true, categories, panels:enriched, tickets, ratingEnabled:ratingConfig?.value==='true', ratings });
   } catch (error) {
     console.error("[Tickets] Error al cargar la configuración", error);
     return NextResponse.json({ error: "No se pudo cargar la configuración de tickets" }, { status: 500 });
@@ -91,6 +96,13 @@ async function handlePOST(req: Request, { params }: { params: { id: string } }) 
   if (!body || typeof body.action !== "string") return NextResponse.json({ error: "Acción inválida" }, { status: 400 });
 
   try {
+    if(body.action==='SAVE_RATING_CONFIG'){
+      if(typeof body.enabled!=='boolean')return NextResponse.json({error:'Configuración inválida'},{status:400});
+      const key='tickets:rating-config:'+guildId;
+      const value=String(body.enabled);
+      await prisma.setting.upsert({where:{key},create:{key,value,category:'TICKETS',isPublic:false},update:{value}});
+      return NextResponse.json({success:true,message:'Configuración de valoraciones guardada.'});
+    }
     if (body.action === "SAVE_PANEL") {
       const result = panelSchema.safeParse(body.panel);
       if (!result.success) return invalid(result.error);
@@ -103,7 +115,7 @@ async function handlePOST(req: Request, { params }: { params: { id: string } }) 
         const existing = await prisma.ticketPanel.findFirst({ where: { id, guildId } });
         if (!existing) return NextResponse.json({ error: "Panel no encontrado" }, { status: 404 });
         const panel = await prisma.$transaction(async tx=>{const p=await tx.ticketPanel.update({where:{id},data});const key="tickets:appearance:"+p.id;await tx.setting.upsert({where:{key},create:{key,value:JSON.stringify(appearance),category:"TICKETS",isPublic:false},update:{value:JSON.stringify(appearance),isPublic:false}});return p;});
-        return NextResponse.json({ success: true, panel, message: "Panel guardado. Discloud actualizará el embed en Discord." });
+        return NextResponse.json({ success: true, panel, message: "Panel guardado. El bot actualizará el embed en Discord." });
       }
       const panel=await prisma.$transaction(async tx=>{const p=await tx.ticketPanel.create({data:{guildId,...data}});await tx.setting.create({data:{key:"tickets:appearance:"+p.id,value:JSON.stringify(appearance),category:"TICKETS",isPublic:false}});return p;});
       return NextResponse.json({ success: true, panel, message: "Panel guardado. Se publicará cuando haya categorías asociadas." });
