@@ -12,11 +12,11 @@ type Config = {
 };
 const defaults:Config={antiSpamEnabled:true,spamThreshold:6,spamTimeWindowSeconds:5,repeatThreshold:4,automodAction:"TIMEOUT",automodTimeoutSeconds:300,simulationMode:false,antiRaidEnabled:false,raidThreshold:10,raidWindowSeconds:10,raidAction:"TIMEOUT",modLogChannelId:"",blockInviteLinks:true,blockAllLinks:false,filterRepeatedText:true,antiMassMentionCount:5,minAccountAgeDays:3,bannedWords:[],exemptRoleIds:[],exemptChannelIds:[]};
 
-const protections = [["antiNuke","Anti-Nuke"],["antiBot","Anti-Bot"],["antiWebhook","Anti-Webhook"],["antiPermissions","Anti-Permisos"]] as const;
-type Rule={enabled:boolean;threshold:number;windowSeconds:number;action:"WARN"|"KICK"|"REMOVE_ROLES"};
-type Advanced={simulationMode:boolean;trustedUsers:string[];trustedRoles:string[]}&Record<typeof protections[number][0],Rule>;
+const protections = [["antiNuke","Anti-Nuke"],["antiBot","Anti-Bot"],["antiWebhook","Anti-Webhook"],["antiPermissions","Anti-Permisos"],["antiMassKick","Anti-Expulsiones"],["antiMassCreate","Anti-Creación masiva"],["antiGuildUpdate","Anti-Cambios del servidor"],["antiIntegration","Anti-Integraciones"]] as const;
+type Rule={enabled:boolean;threshold:number;windowSeconds:number;action:"WARN"|"KICK"|"REMOVE_ROLES"|"QUARANTINE"};
+type Advanced={simulationMode:boolean;trustedUsers:string[];trustedRoles:string[];quarantineMinutes:number}&Record<typeof protections[number][0],Rule>;
 const defaultRule:Rule={enabled:false,threshold:3,windowSeconds:30,action:"WARN"};
-const advancedDefaults:Advanced={simulationMode:true,trustedUsers:[],trustedRoles:[],antiNuke:defaultRule,antiBot:defaultRule,antiWebhook:defaultRule,antiPermissions:defaultRule};
+const advancedDefaults:Advanced={simulationMode:true,trustedUsers:[],trustedRoles:[],antiNuke:defaultRule,antiBot:defaultRule,antiWebhook:defaultRule,antiPermissions:defaultRule,antiMassKick:defaultRule,antiMassCreate:defaultRule,antiGuildUpdate:defaultRule,antiIntegration:defaultRule,quarantineMinutes:60};
 const ids=(value:string)=>value.split(/[\s,]+/).map(x=>x.trim()).filter(Boolean);
 export function BotSecurityPanel({guildId}:{guildId:string}){
   const [config,setConfig]=useState<Config>(defaults);
@@ -31,7 +31,7 @@ export function BotSecurityPanel({guildId}:{guildId:string}){
   const [trustedRoles,setTrustedRoles]=useState("");
   const [loaded,setLoaded]=useState(false);
   const [cases,setCases]=useState<any[]>([]);
-  const [incidents,setIncidents]=useState<Array<{id:string;at:number;rule:string;executorId:string;events:number;action:string;simulation:boolean}>>([]);
+  const [incidents,setIncidents]=useState<Array<{id:string;at:number;rule:string;executorId:string;targetId?:string|null;auditAction?:number;events:number;action:string;simulation:boolean}>>([]);
   const [banned,setBanned]=useState("");
   const [roles,setRoles]=useState("");
   const [channels,setChannels]=useState("");
@@ -112,7 +112,9 @@ export function BotSecurityPanel({guildId}:{guildId:string}){
       <div className="grid lg:grid-cols-2 gap-4">{protections.map(([key,label])=><div key={key} className="rounded-xl border border-slate-700 p-4 space-y-3">
       <label className="flex justify-between font-semibold">{label}<input type="checkbox" checked={advanced[key].enabled} onChange={e=>setAdvanced(a=>({...a,[key]:{...a[key],enabled:e.target.checked}}))}/></label>
       <div className="grid grid-cols-2 gap-3">{(["threshold","windowSeconds"] as const).map(field=><label key={field} className="text-xs text-slate-400">{field==="threshold"?"Eventos":"Ventana (segundos)"}<input className="mt-2 w-full rounded-xl bg-slate-950 p-3" type="number" min={field==="threshold"?1:5} max={field==="threshold"?50:300} value={advanced[key][field]} onChange={e=>setAdvanced(a=>({...a,[key]:{...a[key],[field]:+e.target.value}}))}/></label>)}</div>
-      <label className="text-xs text-slate-400">Acción<select className="mt-2 w-full rounded-xl bg-slate-950 p-3" value={advanced[key].action} onChange={e=>setAdvanced(a=>({...a,[key]:{...a[key],action:e.target.value as Rule["action"]}}))}><option value="WARN">Solo aviso</option><option value="KICK">Expulsar</option><option value="REMOVE_ROLES">Retirar roles peligrosos</option></select></label></div>)}</div>
+      <label className="text-xs text-slate-400">Acción<select className="mt-2 w-full rounded-xl bg-slate-950 p-3" value={advanced[key].action} onChange={e=>setAdvanced(a=>({...a,[key]:{...a[key],action:e.target.value as Rule["action"]}}))}><option value="WARN">Solo aviso</option><option value="KICK">Expulsar</option><option value="REMOVE_ROLES">Retirar roles peligrosos</option><option value="QUARANTINE">Aislamiento temporal (timeout)</option></select></label></div>)}</div>
+      <label className="block text-xs text-slate-400">Duración del aislamiento (minutos)<input type="number" min={1} max={1440} value={advanced.quarantineMinutes} onChange={e=>setAdvanced(a=>({...a,quarantineMinutes:+e.target.value}))} className="mt-2 w-full rounded-xl bg-slate-950 p-3"/></label>
+      <p className="text-xs text-slate-400">El aislamiento utiliza el timeout de Discord: no retira roles ni puede aplicarse a administradores. Para contener una cuenta con permisos peligrosos, revisa la jerarquía y considera retirar roles. Prueba las reglas nuevas en simulación antes de aplicar sanciones.</p>
       <label className="block text-xs text-slate-400">Usuarios de confianza (IDs)<textarea className="mt-2 w-full rounded-xl bg-slate-950 p-3" value={trustedUsers} onChange={e=>setTrustedUsers(e.target.value)}/></label>
       <label className="block text-xs text-slate-400">Roles de confianza (IDs)<textarea className="mt-2 w-full rounded-xl bg-slate-950 p-3" value={trustedRoles} onChange={e=>setTrustedRoles(e.target.value)}/></label>
     </section>
@@ -121,7 +123,7 @@ export function BotSecurityPanel({guildId}:{guildId:string}){
     <section className="rounded-2xl border border-slate-800 bg-[#111827] p-6 space-y-3">
       <div className="flex items-center justify-between"><h3 className="font-bold">Incidentes de seguridad avanzada</h3><button type="button" className="text-sm text-blue-400" onClick={()=>void fetch(`/api/bot/guilds/${guildId}/security`,{cache:"no-store"}).then(async r=>{const d=await r.json();if(!r.ok)throw new Error(d.error||"Error");setIncidents(d.incidents||[])}).catch(e=>setError(e.message))}>Actualizar</button></div>
       <p className="text-xs text-slate-400">Últimos 50 incidentes. Incluye simulaciones y acciones que no pudieron ejecutarse. El bot necesita permiso para ver el registro de auditoría.</p>
-      {incidents.length===0?<p className="text-sm text-slate-500">Sin incidentes registrados.</p>:incidents.map(i=><div key={i.id} className="rounded-xl border border-slate-800 bg-slate-950 p-3 text-sm"><div className="flex flex-wrap justify-between gap-2"><strong>{protections.find(p=>p[0]===i.rule)?.[1]||i.rule} · {i.events} eventos</strong><span className="text-xs text-slate-400">{new Date(i.at).toLocaleString("es-ES")}</span></div><p className="text-slate-300">{i.action} {i.simulation?"· Simulación":""}</p><p className="text-xs text-slate-500">Usuario: {i.executorId}</p></div>)}
+      {incidents.length===0?<p className="text-sm text-slate-500">Sin incidentes registrados.</p>:incidents.map(i=><div key={i.id} className="rounded-xl border border-slate-800 bg-slate-950 p-3 text-sm"><div className="flex flex-wrap justify-between gap-2"><strong>{protections.find(p=>p[0]===i.rule)?.[1]||i.rule} · {i.events} eventos</strong><span className="text-xs text-slate-400">{new Date(i.at).toLocaleString("es-ES")}</span></div><p className="text-slate-300">{i.action} {i.simulation?"· Simulación":""}</p><p className="text-xs text-slate-500">Usuario: {i.executorId}{i.targetId?` · Objetivo: ${i.targetId}`:""}{i.auditAction!==undefined?` · Evento: ${i.auditAction}`:""}</p></div>)}
     </section>
     <section className="rounded-2xl border border-slate-800 bg-[#111827] p-6">
       <h3 className="font-bold">Expedientes recientes</h3>
