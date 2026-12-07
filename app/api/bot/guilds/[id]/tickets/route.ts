@@ -131,7 +131,12 @@ export async function GET(_req: Request, { params }: { params: { id: string } })
     const linkedTickets=await prisma.ticket.findMany({where:{guildId:params.id,id:{in:linkIds}},select:{id:true,ticketNumber:true,status:true}});
     const byId=new Map(linkedTickets.map(t=>[t.id,t]));
     const history=continuations.flatMap(x=>{const previous=byId.get(x.previousId),current=byId.get(x.ticketId);return previous&&current?[{previous,current,at:x.at}]:[]});
-    return NextResponse.json({ success: true, categories, panels:enriched, tickets, ratingEnabled:ratingConfig?.value==='true', ratings,sla,routing,slaConfig,history });
+    const [aiRow,aiUsageRow]=await Promise.all([prisma.setting.findUnique({where:{key:"tickets:ai:"+params.id}}),prisma.setting.findUnique({where:{key:"tickets:ai-usage:"+params.id}})]);
+    const aiDefaults={enabled:false,knowledge:"",conversationEnabled:false,dailyLimit:10};
+    let ai=aiDefaults,aiUsage=0;
+    try{if(aiRow?.category==="TICKET_AI"&&!aiRow.isPublic)ai={...aiDefaults,...JSON.parse(aiRow.value)}}catch{}
+    try{if(aiUsageRow?.category==="TICKET_AI_USAGE"&&!aiUsageRow.isPublic){const v=JSON.parse(aiUsageRow.value);if(v.day===new Date().toISOString().slice(0,10))aiUsage=Number(v.count)||0}}catch{}
+    return NextResponse.json({ success: true, categories, panels:enriched, tickets, ai,aiUsage,ratingEnabled:ratingConfig?.value==='true', ratings,sla,routing,slaConfig,history });
   } catch (error) {
     console.error("[Tickets] Error al cargar la configuración", error);
     return NextResponse.json({ error: "No se pudo cargar la configuración de tickets" }, { status: 500 });
@@ -146,6 +151,14 @@ async function handlePOST(req: Request, { params }: { params: { id: string } }) 
   if (!body || typeof body.action !== "string") return NextResponse.json({ error: "Acción inválida" }, { status: 400 });
 
   try {
+    if(body.action==="SAVE_AI"){
+      const p=z.object({enabled:z.boolean(),knowledge:z.string().max(12000),conversationEnabled:z.boolean(),dailyLimit:z.number().int().min(1).max(50)}).safeParse(body.ai);
+      if(!p.success)return invalid(p.error);
+      if(p.data.conversationEnabled&&!p.data.enabled)return NextResponse.json({error:"Activa el copiloto antes de permitir resúmenes."},{status:400});
+      const key="tickets:ai:"+guildId,value=JSON.stringify(p.data);
+      await prisma.setting.upsert({where:{key},create:{key,value,category:"TICKET_AI",isPublic:false},update:{value,category:"TICKET_AI",isPublic:false}});
+      return NextResponse.json({success:true,message:"Configuración de Axyon AI guardada."});
+    }
     if(body.action==="SAVE_SLA"){
       const clock=z.string().regex(/^(?:[01]\d|2[0-3]):[0-5]\d$/);
       const parsed=z.object({autoCloseEnabled:z.boolean().default(false),autoCloseHours:z.number().int().min(24).max(720).default(72),warningHours:z.number().int().min(1).max(168).default(24),enabled:z.boolean(),channelId:z.union([snowflake,z.literal("")]),responseMinutes:z.number().int().min(0).max(10080),resolutionMinutes:z.number().int().min(0).max(43200),idleMinutes:z.number().int().min(0).max(10080),hoursEnabled:z.boolean(),timezone:z.string().min(1).max(80).refine(v=>{try{new Intl.DateTimeFormat("en",{timeZone:v});return true}catch{return false}}),days:z.array(z.number().int().min(0).max(6)).min(1).max(7),start:clock,end:clock,outsideMessage:z.string().max(1800)}).safeParse(body.slaConfig);
