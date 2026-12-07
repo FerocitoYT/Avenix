@@ -9,12 +9,12 @@ type C={params:{id:string}};
 const prefix=(id:string)=>"schedule:message:"+id+":";
 const schema=z.object({id:z.string().uuid().optional(),name:z.string().trim().min(1).max(100),channelId:z.string().regex(/^\d{17,22}$/),content:z.string().trim().min(1).max(2000),nextAt:z.number().int().positive(),repeat:z.enum(["ONCE","DAILY","WEEKLY"]),enabled:z.boolean()});
 export async function GET(_r:Request,{params}:C){
- const a=await authorizeGuild(params.id);if(!a.ok)return NextResponse.json({error:a.error},{status:a.status});
+ const a=await authorizeGuild(params.id,"scheduled-messages");if(!a.ok)return NextResponse.json({error:a.error},{status:a.status});
  const records=await prisma.setting.findMany({where:{category:"SCHEDULED_MESSAGE",key:{startsWith:prefix(params.id)}},orderBy:{updatedAt:"desc"},take:100});
  return NextResponse.json({messages:records.map(r=>JSON.parse(r.value))});
 }
 async function handlePUT(r:Request,{params}:C){
- const a=await authorizeGuild(params.id);if(!a.ok)return NextResponse.json({error:a.error},{status:a.status});
+ const a=await authorizeGuild(params.id,"scheduled-messages");if(!a.ok)return NextResponse.json({error:a.error},{status:a.status});
  const parsed=schema.safeParse(await r.json().catch(()=>null));if(!parsed.success)return NextResponse.json({error:"Datos del mensaje inválidos"},{status:400});
  const d=parsed.data;
  if(d.enabled&&d.nextAt<=Date.now())return NextResponse.json({error:"Selecciona una fecha futura"},{status:400});
@@ -30,7 +30,7 @@ async function handlePUT(r:Request,{params}:C){
  return NextResponse.json({success:true,id});
 }
 async function handleDELETE(r:Request,{params}:C){
- const a=await authorizeGuild(params.id);if(!a.ok)return NextResponse.json({error:a.error},{status:a.status});
+ const a=await authorizeGuild(params.id,"scheduled-messages");if(!a.ok)return NextResponse.json({error:a.error},{status:a.status});
  const id=new URL(r.url).searchParams.get("id");if(!z.string().uuid().safeParse(id).success)return NextResponse.json({error:"ID inválido"},{status:400});
  const key=prefix(params.id)+id;const row=await prisma.setting.findUnique({where:{key}});
  if(!row)return NextResponse.json({error:"No encontrado"},{status:404});
