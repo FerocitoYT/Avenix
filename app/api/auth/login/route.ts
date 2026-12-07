@@ -6,7 +6,7 @@ import { prisma } from "@/lib/prisma";
 import { verifyPassword, signToken, setSessionCookie } from "@/lib/auth";
 
 const loginSchema = z.object({
-  email: z.string().email("Correo electrónico no válido"),
+  email: z.string().max(254).email("Correo electrónico no válido"),
   password: z.string().min(1).max(1024),
   totp:z.string().max(27).optional(),
 });
@@ -21,26 +21,9 @@ export async function POST(req: Request) {
       where: { email: email.toLowerCase().trim() },
     });
 
-    if (!user || !user.passwordHash) {
-      return NextResponse.json(
-        { error: "Credenciales de acceso incorrectas" },
-        { status: 401 }
-      );
-    }
-
-    if (!user.isActive) {
-      return NextResponse.json(
-        { error: "Esta cuenta se encuentra desactivada por seguridad. Contacta con soporte." },
-        { status: 403 }
-      );
-    }
-
-    const isValid = await verifyPassword(password, user.passwordHash);
-    if (!isValid) {
-      return NextResponse.json(
-        { error: "Credenciales de acceso incorrectas" },
-        { status: 401 }
-      );
+    const isValid = await verifyPassword(password, user?.passwordHash || "$2b$12$C6UzMDM.H6dfI/f/IKcEe.5v/3Kc7z/FH8JXn4kYTrJDrmZoBvGQW");
+    if (!user || !user.passwordHash || !user.isActive || !isValid) {
+      return NextResponse.json({error:"Credenciales de acceso incorrectas"},{status:401});
     }
 
     const enabled=await totpEnabled(user.id);
