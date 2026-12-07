@@ -65,6 +65,10 @@ export function BotStudioPanel({ guildId }: { guildId: string }) {
   const data=current.embedData||{};
   const updateData=(patch:Partial<StudioEmbed["embedData"]>)=>setCurrent(prev=>({...prev,embedData:{...prev.embedData,...patch}}));
 
+  function changeField(index:number,patch:Partial<NonNullable<StudioEmbed["embedData"]["fields"]>[number]>){
+    updateData({fields:(data.fields || []).map((field,i) => i===index ? {...field,...patch} : field)});
+  }
+
   async function save(){
     setSaving(true);setError("");setMessage("");
     try{
@@ -122,7 +126,27 @@ export function BotStudioPanel({ guildId }: { guildId: string }) {
           <div><label className="text-xs text-slate-400">Color</label><div className="mt-2 flex gap-2"><input type="color" value={data.color||"#3B82F6"} onChange={e=>updateData({color:e.target.value})} className="h-10 w-12 rounded-lg bg-transparent"/><input value={data.color||"#3B82F6"} onChange={e=>updateData({color:e.target.value})} className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm font-mono"/></div></div>
           <div><label className="text-xs text-slate-400">Autor</label><input value={data.authorName||""} onChange={e=>updateData({authorName:e.target.value})} className="mt-2 w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2.5 text-sm"/></div>
         </div>
-        <div className="space-y-2"><h4 className="font-semibold">Campos del embed</h4>{(data.fields||[]).map((f,i)=><div key={i} className="space-y-2 rounded-lg border border-slate-700 p-3"><input aria-label="Nombre del campo" maxLength={256} value={f.name} onChange={e=>updateData({fields:(data.fields||[]).map((x,j)=>j===i?{...x,name:e.target.value}:x)})} className="w-full rounded bg-slate-950 p-2"/><textarea aria-label="Contenido del campo" maxLength={1024} value={f.value} onChange={e=>updateData({fields:(data.fields||[]).map((x,j)=>j===i?{...x,value:e.target.value}:x)})} className="w-full rounded bg-slate-950 p-2"/><label className="flex gap-2"><input type="checkbox" checked={!!f.inline} onChange={e=>updateData({fields:(data.fields||[]).map((x,j)=>j===i?{...x,inline:e.target.checked}:x)})}/>En línea</label><button onClick={()=>updateData({fields:(data.fields||[]).filter((_,j)=>j!==i)})}>Quitar</button></div>)}<button disabled={(data.fields||[]).length>=25} onClick={()=>updateData({fields:[...(data.fields||[]),{name:"Nuevo campo",value:"Contenido",inline:false}]})}>Añadir campo</button></div>
+        <div className="space-y-2">
+          <h4 className="font-semibold">Campos del embed</h4>
+          {(data.fields || []).map((field,index) => (
+            <div key={index} className="space-y-2 rounded-lg border border-slate-700 p-3">
+              <input aria-label="Nombre del campo" maxLength={256} value={field.name}
+                onChange={event => changeField(index,{name:event.target.value})}
+                className="w-full rounded bg-slate-950 p-2" />
+              <textarea aria-label="Contenido del campo" maxLength={1024} value={field.value}
+                onChange={event => changeField(index,{value:event.target.value})}
+                className="w-full rounded bg-slate-950 p-2" />
+              <label className="flex gap-2">
+                <input type="checkbox" checked={!!field.inline}
+                  onChange={event => changeField(index,{inline:event.target.checked})} />
+                En línea
+              </label>
+              <button type="button" onClick={() => updateData({fields:(data.fields || []).filter((_,j) => j !== index)})}>Quitar</button>
+            </div>
+          ))}
+          <button type="button" disabled={(data.fields || []).length >= 25}
+            onClick={() => updateData({fields:[...(data.fields || []),{name:"Nuevo campo",value:"Contenido",inline:false}]})}>Añadir campo</button>
+        </div>
         <div><label className="text-xs text-slate-400">Pie de página</label><input value={data.footerText||""} onChange={e=>updateData({footerText:e.target.value})} className="mt-2 w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2.5 text-sm"/></div>
       </section>
 
