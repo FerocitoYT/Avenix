@@ -32,6 +32,12 @@ export function BotSecurityPanel({guildId}:{guildId:string}){
   const [trustedRoles,setTrustedRoles]=useState("");
   const [loaded,setLoaded]=useState(false);
   const [cases,setCases]=useState<any[]>([]);
+  type Diagnostic={at:number;status:"OK"|"ERROR";score?:number;error?:string;checks?:Array<{id:string;label:string;ok:boolean;weight:number}>;riskyRoles?:Array<{id:string;name:string;managed:boolean;editable:boolean;everyone:boolean;permissions:string[]}>;backupAt?:number|null};
+  const [diagnostic,setDiagnostic]=useState<{pending:boolean;result:Diagnostic|null}>({pending:false,result:null});
+  const [scanBusy,setScanBusy]=useState(false);
+  const refreshDiagnostic=async()=>{const r=await fetch(`/api/bot/guilds/${guildId}/security`,{cache:"no-store"});const d=await r.json();if(!r.ok)throw new Error(d.error||"Error consultando diagnóstico");setDiagnostic(d.diagnostic||{pending:false,result:null});};
+  useEffect(()=>{if(!diagnostic.pending)return;const timer=setInterval(()=>void refreshDiagnostic().catch(()=>{}),5000);return()=>clearInterval(timer)},[guildId,diagnostic.pending]);
+  const requestDiagnostic=async()=>{setScanBusy(true);setError("");try{const r=await fetch(`/api/bot/guilds/${guildId}/security`,{method:"PATCH"});const d=await r.json();if(!r.ok)throw new Error(d.error||"Error solicitando diagnóstico");setDiagnostic(x=>({...x,pending:true}));}catch(e){setError(e instanceof Error?e.message:"Error solicitando diagnóstico")}finally{setScanBusy(false)}};
   const [incidents,setIncidents]=useState<Array<{id:string;at:number;rule:string;executorId:string;targetId?:string|null;auditAction?:number;events:number;action:string;simulation:boolean}>>([]);
   const [banned,setBanned]=useState("");
   const [roles,setRoles]=useState("");
@@ -46,7 +52,7 @@ export function BotSecurityPanel({guildId}:{guildId:string}){
     setConfig({...defaults,...x,antiSpamEnabled:x.antispamEnabled??true,antiRaidEnabled:x.antiraidEnabled??false,raidThreshold:x.antiraidJoinThreshold??x.raidThreshold??10,modLogChannelId:x.logChannelId||""});
     setBanned((x.bannedWords||[]).join(", "));setRoles((x.exemptRoleIds||[]).join(", "));setChannels((x.exemptChannelIds||[]).join(", "));
     setEmergency(d.emergency||{active:false,pending:false,result:null});setConfirmEmergency(null);
-    setCases(d.recentCases||[]);setIncidents(d.incidents||[]);const a=d.advanced||advancedDefaults;setAdvanced({...advancedDefaults,...a});setBlockedDomains((a.antiPhishing?.blockedDomains||[]).join('\n'));setTrustedUsers(a.trustedUsers.join(', '));setTrustedRoles(a.trustedRoles.join(', '));setLoaded(true);
+    setCases(d.recentCases||[]);setDiagnostic(d.diagnostic||{pending:false,result:null});setIncidents(d.incidents||[]);const a=d.advanced||advancedDefaults;setAdvanced({...advancedDefaults,...a});setBlockedDomains((a.antiPhishing?.blockedDomains||[]).join('\n'));setTrustedUsers(a.trustedUsers.join(', '));setTrustedRoles(a.trustedRoles.join(', '));setLoaded(true);
   }catch(e){if(alive)setError(e instanceof Error?e.message:"Error cargando Seguridad")}finally{if(alive)setLoading(false)}})();return()=>{alive=false}},[guildId]);
 
   const save=async()=>{setSaving(true);setError("");setMessage("");try{
@@ -95,6 +101,19 @@ export function BotSecurityPanel({guildId}:{guildId:string}){
         <label className="block text-xs text-slate-400">Canales exentos (IDs)<textarea rows={2} value={channels} onChange={e=>setChannels(e.target.value)} className="mt-2 w-full rounded-xl border border-slate-700 bg-slate-950 p-3 font-mono"/></label>
       </section>
     </div>
+    <section className="rounded-2xl border border-slate-800 bg-[#111827] p-6 space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-3"><h3 className="font-bold flex items-center gap-2"><Shield className="w-5 h-5 text-blue-400"/>Diagnóstico de seguridad</h3><div className="flex gap-2"><button type="button" disabled={!loaded||scanBusy||diagnostic.pending} onClick={()=>void requestDiagnostic()} className="rounded-lg bg-blue-600 px-4 py-2 text-sm disabled:opacity-40">Analizar servidor</button><button type="button" onClick={()=>void refreshDiagnostic().catch(e=>setError(e.message))} className="rounded-lg border border-slate-700 px-3 py-2 text-sm">Actualizar</button></div></div>
+      <p className="text-sm text-slate-400">Análisis de solo lectura solicitado por el propietario. La puntuación orientativa mide seis controles y no garantiza que el servidor esté libre de vulnerabilidades.</p>
+      {diagnostic.pending&&<p className="text-sm text-amber-400">Solicitud pendiente de procesamiento por el bot.</p>}
+      {diagnostic.result&&<><p className="text-xs text-slate-500">Último análisis: {new Date(diagnostic.result.at).toLocaleString("es-ES")}</p>{diagnostic.result.status==="ERROR"?<p className="text-sm text-red-400">{diagnostic.result.error}</p>:<>
+        <div className="rounded-xl border border-slate-700 p-4"><p className="text-xs text-slate-400">Puntuación orientativa</p><p className="text-3xl font-bold">{diagnostic.result.score}/100</p><div className="mt-3 h-2 rounded-full bg-slate-800"><div className="h-full rounded-full bg-blue-500" style={{width:(diagnostic.result.score||0)+"%"}}/></div></div>
+        <div className="space-y-2">{diagnostic.result.checks?.map(c=><div key={c.id} className="flex justify-between gap-2 text-sm"><span>{c.label}</span><span className={c.ok?"text-emerald-400":"text-amber-400"}>{c.ok?"Correcto":"Revisar"} · {c.weight} pt</span></div>)}</div>
+        <h4 className="font-semibold">Roles con permisos sensibles ({diagnostic.result.riskyRoles?.length||0})</h4>
+        <p className="text-xs text-slate-400">Estos permisos pueden ser legítimos para el equipo de administración. Revisa cada rol; el diagnóstico no elimina ni modifica permisos.</p>
+        <div className="max-h-80 overflow-y-auto space-y-2">{diagnostic.result.riskyRoles?.map(r=><div key={r.id} className="rounded-lg bg-slate-950 border border-slate-800 p-3 text-xs"><strong>{r.name} · {r.id}</strong><p className="text-amber-300">{r.permissions.join(", ")}</p><p className="text-slate-400">{r.managed?"Gestionado por integración":r.editable?"Gestionable por el bot":"No gestionable por el bot"}</p></div>)}</div>
+      </>}</>}
+      {!diagnostic.result&&!diagnostic.pending&&<p className="text-sm text-slate-500">Todavía no se ha realizado ningún análisis.</p>}
+    </section>
     <section className="rounded-2xl border border-red-900/60 bg-[#111827] p-6 space-y-4">
       <div className="flex items-center justify-between gap-3"><h3 className="font-bold flex items-center gap-2"><Siren className="w-5 h-5 text-red-400"/>Bloqueo de emergencia</h3><span className="text-xs text-slate-300">{emergency.pending?"Solicitud pendiente":emergency.active?"Restauración disponible":"Sin bloqueo registrado"}</span></div>
       <p className="text-sm text-slate-400">Restringe el envío de mensajes de @everyone en canales de texto y anuncios. Los permisos explícitos de otros roles pueden permitir escribir. Solo el propietario puede ejecutar esta operación.</p>
