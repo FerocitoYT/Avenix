@@ -18,7 +18,7 @@ export async function guildBotToken(guildId:string){
  if(custom)return decryptSecret(custom.encryptedBotToken);
  return guildId==="1574110968584077454"?(process.env.TICKET_ROLE_CHECK_BOT_TOKEN||process.env.DISCORD_BOT_TOKEN||""):"";
 }
-export async function discordGuildRoles(guildId:string){
+export async function discordGuildRoles(guildId:string):Promise<{id:string;name:string}[]>{
  // Prefer an authoritative REST response. A fresh catalogue is only a UI/role
  // selection fallback; it must never authorize a user's transcript access.
  let failure="Bot no configurado";
