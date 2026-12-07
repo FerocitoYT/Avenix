@@ -31,6 +31,7 @@ export function BotSecurityPanel({guildId}:{guildId:string}){
   const [trustedRoles,setTrustedRoles]=useState("");
   const [loaded,setLoaded]=useState(false);
   const [cases,setCases]=useState<any[]>([]);
+  const [incidents,setIncidents]=useState<Array<{id:string;at:number;rule:string;executorId:string;events:number;action:string;simulation:boolean}>>([]);
   const [banned,setBanned]=useState("");
   const [roles,setRoles]=useState("");
   const [channels,setChannels]=useState("");
@@ -44,7 +45,7 @@ export function BotSecurityPanel({guildId}:{guildId:string}){
     setConfig({...defaults,...x,antiSpamEnabled:x.antispamEnabled??true,antiRaidEnabled:x.antiraidEnabled??false,raidThreshold:x.antiraidJoinThreshold??x.raidThreshold??10,modLogChannelId:x.logChannelId||""});
     setBanned((x.bannedWords||[]).join(", "));setRoles((x.exemptRoleIds||[]).join(", "));setChannels((x.exemptChannelIds||[]).join(", "));
     setEmergency(d.emergency||{active:false,pending:false,result:null});setConfirmEmergency(null);
-    setCases(d.recentCases||[]);const a=d.advanced||advancedDefaults;setAdvanced(a);setTrustedUsers(a.trustedUsers.join(', '));setTrustedRoles(a.trustedRoles.join(', '));setLoaded(true);
+    setCases(d.recentCases||[]);setIncidents(d.incidents||[]);const a=d.advanced||advancedDefaults;setAdvanced(a);setTrustedUsers(a.trustedUsers.join(', '));setTrustedRoles(a.trustedRoles.join(', '));setLoaded(true);
   }catch(e){if(alive)setError(e instanceof Error?e.message:"Error cargando Seguridad")}finally{if(alive)setLoading(false)}})();return()=>{alive=false}},[guildId]);
 
   const save=async()=>{setSaving(true);setError("");setMessage("");try{
@@ -117,6 +118,11 @@ export function BotSecurityPanel({guildId}:{guildId:string}){
     </section>
     <button onClick={()=>void save()} disabled={saving||!loaded} className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-5 py-3 text-sm font-semibold hover:bg-blue-500 disabled:opacity-50"><Save className="w-4 h-4"/>{saving?"Guardando…":"Guardar Seguridad"}</button>
 
+    <section className="rounded-2xl border border-slate-800 bg-[#111827] p-6 space-y-3">
+      <div className="flex items-center justify-between"><h3 className="font-bold">Incidentes de seguridad avanzada</h3><button type="button" className="text-sm text-blue-400" onClick={()=>void fetch(`/api/bot/guilds/${guildId}/security`,{cache:"no-store"}).then(async r=>{const d=await r.json();if(!r.ok)throw new Error(d.error||"Error");setIncidents(d.incidents||[])}).catch(e=>setError(e.message))}>Actualizar</button></div>
+      <p className="text-xs text-slate-400">Últimos 50 incidentes. Incluye simulaciones y acciones que no pudieron ejecutarse. El bot necesita permiso para ver el registro de auditoría.</p>
+      {incidents.length===0?<p className="text-sm text-slate-500">Sin incidentes registrados.</p>:incidents.map(i=><div key={i.id} className="rounded-xl border border-slate-800 bg-slate-950 p-3 text-sm"><div className="flex flex-wrap justify-between gap-2"><strong>{protections.find(p=>p[0]===i.rule)?.[1]||i.rule} · {i.events} eventos</strong><span className="text-xs text-slate-400">{new Date(i.at).toLocaleString("es-ES")}</span></div><p className="text-slate-300">{i.action} {i.simulation?"· Simulación":""}</p><p className="text-xs text-slate-500">Usuario: {i.executorId}</p></div>)}
+    </section>
     <section className="rounded-2xl border border-slate-800 bg-[#111827] p-6">
       <h3 className="font-bold">Expedientes recientes</h3>
       {cases.length===0?<p className="mt-3 text-sm text-slate-500">No hay sanciones registradas.</p>:<div className="mt-4 space-y-2">{cases.map(c=><div key={c.id} className="rounded-xl border border-slate-800 bg-slate-950 p-3 text-xs"><div className="flex justify-between gap-3"><span className="font-bold text-white">#{c.caseNumber} · {c.action}</span><span className="text-slate-500">{new Date(c.createdAt).toLocaleString("es-ES")}</span></div><p className="mt-1 text-slate-400">{c.targetTag} · {c.reason}</p></div>)}</div>}
