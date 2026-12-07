@@ -27,7 +27,7 @@ export async function PUT(req:Request,{params}:C){
   await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtext(${key}))::text AS locked`;
   const old=await tx.setting.findUnique({where:{key}});let previous:string[]=[];
   if(old){if(old.category!=="GUILD_MODULE_PREFERENCES"||old.isPublic)throw Error("Invalid preference record");previous=JSON.parse(old.value).disabled;}
-  const value=JSON.stringify({disabled:[...new Set([...previous.filter(k=>!permitted.includes(k)),...p.data.disabled])].sort()});
+  const value=JSON.stringify({disabled:Array.from(new Set([...previous.filter(k=>!permitted.includes(k)),...p.data.disabled])).sort()});
   await tx.setting.upsert({where:{key},create:{key,value,category:"GUILD_MODULE_PREFERENCES",isPublic:false},update:{value}});
  });
  await signalBotChange(params.id,"modules");
