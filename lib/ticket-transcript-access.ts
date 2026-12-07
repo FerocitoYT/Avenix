@@ -1,3 +1,5 @@
+import {licensedBot} from "@/lib/licensed-bot";
+import {sharedGrantKey} from "@/lib/shared-plan";
 import {prisma} from "@/lib/prisma";
 import {decryptSecret} from "@/lib/crypto";
 export const roleKey=(guildId:string)=>"tickets:transcript-roles:"+guildId;
@@ -8,6 +10,8 @@ export async function ticketRoles(guildId:string):Promise<string[]>{
  return Array.isArray(roles)?roles.filter((r):r is string=>typeof r==="string"&&/^\d{17,22}$/.test(r)&&r!==guildId):[];
 }
 export async function guildBotToken(guildId:string){
+ const shared=await prisma.setting.findUnique({where:{key:sharedGrantKey(guildId)},select:{key:true}});
+ if(shared){const bot=await licensedBot(guildId);return bot?.botClientId==="1574356743125729351"&&!bot.configuration?.tokenSecretRef?process.env.AXYON_OFFICIAL_BOT_TOKEN||"":"";}
  const instance=await prisma.botInstance.findFirst({where:{guildId,configuration:{is:{tokenSecretRef:{not:null}}}},select:{configuration:{select:{tokenSecretRef:true}}}});
  if(instance?.configuration?.tokenSecretRef)return decryptSecret(instance.configuration.tokenSecretRef);
  const custom=await prisma.customBotInstance.findUnique({where:{guildId},select:{encryptedBotToken:true}});
