@@ -34,3 +34,18 @@ jobs:
           AUTH_SECRET: ci-only-placeholder-do-not-use-in-production
           ENCRYPTION_MASTER_KEY: ci-only-not-production-0123456789abcdef
           NEXTAUTH_URL: http://localhost:3000
+      - name: P0 anonymous access regression tests
+        env:
+          DATABASE_URL: postgresql://example:example@localhost:5432/axyon
+          DIRECT_URL: postgresql://example:example@localhost:5432/axyon
+          AUTH_SECRET: ci-only-placeholder-do-not-use-in-production
+          ENCRYPTION_MASTER_KEY: ci-only-not-production-0123456789abcdef
+        run: |
+          npm run start -- --hostname 127.0.0.1 --port 3000 > /tmp/avenix-test.log 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          for i in $(seq 1 30); do
+            if curl -s -o /dev/null http://127.0.0.1:3000/; then break; fi
+            sleep 1
+          done
+          node --test tests/security-p0-smoke.mjs
