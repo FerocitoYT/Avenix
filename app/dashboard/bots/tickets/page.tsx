@@ -8,6 +8,8 @@ type CaseRow={id:string;ticketNumber:number;channelId:string;creatorDiscordId:st
 type Continuation={previous:{id:string;ticketNumber:number;status:string};current:{id:string;ticketNumber:number;status:string};at:number};
 const statusLabels:Record<string,string>={ALL:"Todos",OPEN:"Abierto",CLAIMED:"Asignado",LOCKED:"Bloqueado",IN_PROGRESS:"En curso",WAITING_CLIENT:"Esperando cliente",CLOSED:"Cerrado",DELETED:"Eliminado"};
 const priorityLabels:Record<string,string>={ALL:"Todas",LOW:"Baja",MEDIUM:"Media",HIGH:"Alta",URGENT:"Urgente"};
+type AiConfig={enabled:boolean;knowledge:string;conversationEnabled:boolean;dailyLimit:number};
+const defaultAi:AiConfig={enabled:false,knowledge:"",conversationEnabled:false,dailyLimit:10};
 type SlaConfig={autoCloseEnabled:boolean;autoCloseHours:number;warningHours:number;enabled:boolean;channelId:string;responseMinutes:number;resolutionMinutes:number;idleMinutes:number;hoursEnabled:boolean;timezone:string;days:number[];start:string;end:string;outsideMessage:string};
 const defaultSla:SlaConfig={autoCloseEnabled:false,autoCloseHours:72,warningHours:24,enabled:false,channelId:"",responseMinutes:30,resolutionMinutes:1440,idleMinutes:120,hoursEnabled:false,timezone:"Europe/Madrid",days:[1,2,3,4,5],start:"09:00",end:"18:00",outsideMessage:"Estamos fuera de nuestro horario de atención. Te responderemos lo antes posible."};
 type Routing={enabled:boolean;staffIds:string[];maxActive:number;replies:{name:string;text:string}[]};
@@ -34,6 +36,7 @@ export default function TicketSettings(){
  const [category,setCategory]=useState<Category>(categoryDefault);
  const [roles,setRoles]=useState("");
  const [saving,setSaving]=useState(false);
+ const [ai,setAi]=useState<AiConfig>(defaultAi),[aiUsage,setAiUsage]=useState(0);
  const [slaConfig,setSlaConfig]=useState<SlaConfig>(defaultSla);
  const [routing,setRouting]=useState<Routing>(defaultRouting),[staffInput,setStaffInput]=useState("");
  const [history,setHistory]=useState<Continuation[]>([]);
@@ -65,10 +68,10 @@ export default function TicketSettings(){
    const response=await fetch(`/api/bot/guilds/${guildId}/tickets`,{cache:"no-store"});
    const data=await response.json();
    if(!response.ok)throw new Error(data.error||"Error cargando tickets");
-   setPanels(data.panels||[]);setCategories(data.categories||[]);setRatingEnabled(data.ratingEnabled===true);setRatings(data.ratings||[]);setSla(data.sla||null);setHistory(data.history||[]);setSlaConfig({...defaultSla,...data.slaConfig});setRouting(data.routing||defaultRouting);setStaffInput((data.routing?.staffIds||[]).join(', '));setRatingLoaded(true);
+   setPanels(data.panels||[]);setCategories(data.categories||[]);setRatingEnabled(data.ratingEnabled===true);setRatings(data.ratings||[]);setSla(data.sla||null);setAi({...defaultAi,...data.ai});setAiUsage(data.aiUsage||0);setHistory(data.history||[]);setSlaConfig({...defaultSla,...data.slaConfig});setRouting(data.routing||defaultRouting);setStaffInput((data.routing?.staffIds||[]).join(', '));setRatingLoaded(true);
   }catch(e){setError(e instanceof Error?e.message:"Error de conexión")}
  }
- useEffect(()=>{setRatingLoaded(false);setRatings([]);setSla(null);setSlaConfig(defaultSla);setRouting(defaultRouting);setStaffInput('');void load();setPanel(panelDefault());setCategory(categoryDefault());},[guildId]);
+ useEffect(()=>{setRatingLoaded(false);setRatings([]);setSla(null);setAi(defaultAi);setAiUsage(0);setSlaConfig(defaultSla);setRouting(defaultRouting);setStaffInput('');void load();setPanel(panelDefault());setCategory(categoryDefault());},[guildId]);
  async function save(action:string,payload:any){
   setSaving(true);setError("");setNotice("");
   try {
@@ -99,6 +102,19 @@ export default function TicketSettings(){
   {error&&<p role="alert" className="rounded-lg bg-red-950 border border-red-700 p-3 text-red-300">{error}</p>}
   {notice&&<p role="status" className="rounded-lg bg-emerald-950 border border-emerald-700 p-3 text-emerald-300">{notice}</p>}
   {guildId&&<TranscriptAccess key={guildId} guildId={guildId}/>}
+  {guildId&&<section className="rounded-2xl border border-slate-800 bg-slate-900 p-5 space-y-4">
+    <h2 className="text-lg font-bold">Axyon AI · Copiloto de soporte</h2>
+    <p className="text-sm text-slate-400">Genera borradores privados para el equipo. No responde automáticamente al cliente ni ejecuta acciones.</p>
+    <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={ai.enabled} onChange={e=>setAi(s=>({...s,enabled:e.target.checked,conversationEnabled:e.target.checked?s.conversationEnabled:false}))}/> Activar copiloto</label>
+    <label className={field}>Base de conocimiento (FAQ, normas y procedimientos)<textarea className={control} rows={8} maxLength={12000} value={ai.knowledge} onChange={e=>setAi(s=>({...s,knowledge:e.target.value}))}/></label>
+    <p className="text-xs text-slate-400">{ai.knowledge.length}/12000 caracteres. No incluyas contraseñas, datos personales ni información confidencial.</p>
+    <label className={field}>Límite diario por servidor<input className={control} type="number" min={1} max={50} value={ai.dailyLimit} onChange={e=>setAi(s=>({...s,dailyLimit:Number(e.target.value)}))}/></label>
+    <p className="text-sm text-slate-400">Consultas reservadas hoy (UTC): {aiUsage}/{ai.dailyLimit}</p>
+    <label className="flex items-start gap-2 text-sm"><input type="checkbox" disabled={!ai.enabled} checked={ai.conversationEnabled} onChange={e=>setAi(s=>({...s,conversationEnabled:e.target.checked}))}/> Autorizar resúmenes de los últimos 30 mensajes de tickets</label>
+    <p className="text-xs text-slate-400">Las consultas, documentación y, si se autoriza, texto de conversaciones se envían a OpenAI para generar el borrador. El filtrado de datos sensibles es limitado. Informa a los participantes y activa esta opción únicamente cuando dispongas de autorización adecuada. No se envían adjuntos. El uso del proveedor puede generar costes.</p>
+    <p className="text-sm text-slate-300">En Discord: /ticket ia modo respuesta consulta, o /ticket ia modo resumen. Revisa siempre el resultado antes de compartirlo.</p>
+    <button disabled={saving||!ratingLoaded} className="rounded-lg bg-indigo-600 px-4 py-2 text-sm disabled:opacity-50" onClick={()=>void save("SAVE_AI",{ai})}>Guardar Axyon AI</button>
+  </section>}
   {guildId&&<section className="rounded-2xl border border-slate-800 bg-slate-900 p-5 space-y-4">
     <div className="flex flex-wrap justify-between gap-2"><h2 className="text-lg font-bold">Centro de expedientes</h2><button className="text-indigo-400 text-sm" onClick={()=>setCaseRefresh(n=>n+1)}>Actualizar expedientes</button></div>
     <form className="flex gap-2" onSubmit={e=>{e.preventDefault();setCasePage(1);setSubmittedSearch(caseSearch.trim());}}><input aria-label="Buscar expediente" className={control} maxLength={100} value={caseSearch} onChange={e=>setCaseSearch(e.target.value)} placeholder="Número, referencia AXY o ID del cliente"/><button className="rounded-lg bg-indigo-600 px-4 text-sm">Buscar</button></form>
