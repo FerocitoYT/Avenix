@@ -37,7 +37,7 @@ const schema = z.object({
 });
 
 export async function GET(_req: Request, { params }: { params: { id: string } }) {
-  const access = await authorizeGuild(params.id);
+  const access = await authorizeGuild(params.id,"security");
   if (!access.ok) return NextResponse.json({ error: access.error }, { status: access.status });
   const [config, recentCases, advancedSetting, lockdown, lockdownRequest, lockdownResult, logConfig, scanRequest, scanResult, incidentRows, runtimeRow, containmentRows, restoreRows, guildOwner] = await Promise.all([
     prisma.securityConfig.findUnique({ where: { guildId: params.id } }),
@@ -76,7 +76,7 @@ export async function GET(_req: Request, { params }: { params: { id: string } })
 }
 
 async function handlePOST(req: Request, { params }: { params: { id: string } }) {
-  const access = await authorizeGuild(params.id);
+  const access = await authorizeGuild(params.id,"security");
   if (!access.ok) return NextResponse.json({ error: access.error }, { status: access.status });
   const parsed = schema.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: "Configuración de seguridad inválida", fields: parsed.error.flatten().fieldErrors }, { status: 400 });
@@ -123,7 +123,7 @@ async function handlePOST(req: Request, { params }: { params: { id: string } }) 
 }
 
 async function handlePUT(req: Request, {params}: {params:{id:string}}) {
-  const access=await authorizeGuild(params.id);
+  const access=await authorizeGuild(params.id,"security");
   if(!access.ok)return NextResponse.json({error:access.error},{status:access.status});
   const guild=await prisma.guild.findUnique({where:{id:params.id},select:{ownerId:true}});
   if(!access.user.discordId || guild?.ownerId!==access.user.discordId)return NextResponse.json({error:"Solo el propietario del servidor puede gestionar el bloqueo"}, {status:403});
@@ -137,7 +137,7 @@ async function handlePUT(req: Request, {params}: {params:{id:string}}) {
 }
 
 async function handlePATCH(_req:Request,{params}:{params:{id:string}}){
-  const access=await authorizeGuild(params.id);
+  const access=await authorizeGuild(params.id,"security");
   if(!access.ok)return NextResponse.json({error:access.error},{status:access.status});
   const guild=await prisma.guild.findUnique({where:{id:params.id},select:{ownerId:true}});
   if(!access.user.discordId||guild?.ownerId!==access.user.discordId)return NextResponse.json({error:'Solo el propietario puede solicitar un diagnóstico.'},{status:403});
@@ -149,7 +149,7 @@ async function handlePATCH(_req:Request,{params}:{params:{id:string}}){
   return NextResponse.json({success:true,pending:true},{status:202});
 }
 async function handleRestore(req:Request,{params}:{params:{id:string}}){
-  const access=await authorizeGuild(params.id);
+  const access=await authorizeGuild(params.id,"security");
   if(!access.ok)return NextResponse.json({error:access.error},{status:access.status});
   const guild=await prisma.guild.findUnique({where:{id:params.id},select:{ownerId:true}});
   if(!access.user.discordId||guild?.ownerId!==access.user.discordId)return NextResponse.json({error:'Solo el propietario puede restaurar roles.'},{status:403});
