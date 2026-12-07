@@ -111,7 +111,13 @@ export async function GET(_req: Request, { params }: { params: { id: string } })
     const slaDefaults={autoCloseEnabled:false,autoCloseHours:72,warningHours:24,enabled:false,channelId:"",responseMinutes:30,resolutionMinutes:1440,idleMinutes:120,hoursEnabled:false,timezone:"Europe/Madrid",days:[1,2,3,4,5],start:"09:00",end:"18:00",outsideMessage:"Estamos fuera de nuestro horario de atención. Te responderemos lo antes posible."};
     let slaConfig=slaDefaults;
     if(slaConfigRow?.category==="TICKET_SLA_CONFIG"&&!slaConfigRow.isPublic){try{slaConfig={...slaDefaults,...JSON.parse(slaConfigRow.value)}}catch{}}
-    return NextResponse.json({ success: true, categories, panels:enriched, tickets, ratingEnabled:ratingConfig?.value==='true', ratings,sla,routing,slaConfig });
+    const links=await prisma.setting.findMany({where:{category:"TICKET_CONTINUATION",isPublic:false,key:{startsWith:"tickets:continuation:"+params.id+":"}},orderBy:{updatedAt:"desc"},take:100});
+    const continuations=links.flatMap(row=>{try{const v=JSON.parse(row.value);return typeof v.previousId==="string"&&typeof v.ticketId==="string"&&row.key==="tickets:continuation:"+params.id+":"+v.previousId?[{previousId:v.previousId,ticketId:v.ticketId,at:v.at}]:[]}catch{return []}});
+    const linkIds=Array.from(new Set(continuations.flatMap(x=>[x.previousId,x.ticketId])));
+    const linkedTickets=await prisma.ticket.findMany({where:{guildId:params.id,id:{in:linkIds}},select:{id:true,ticketNumber:true,status:true}});
+    const byId=new Map(linkedTickets.map(t=>[t.id,t]));
+    const history=continuations.flatMap(x=>{const previous=byId.get(x.previousId),current=byId.get(x.ticketId);return previous&&current?[{previous,current,at:x.at}]:[]});
+    return NextResponse.json({ success: true, categories, panels:enriched, tickets, ratingEnabled:ratingConfig?.value==='true', ratings,sla,routing,slaConfig,history });
   } catch (error) {
     console.error("[Tickets] Error al cargar la configuración", error);
     return NextResponse.json({ error: "No se pudo cargar la configuración de tickets" }, { status: 500 });
