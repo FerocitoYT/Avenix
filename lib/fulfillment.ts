@@ -45,32 +45,15 @@ export async function fulfillOrder(params: FulfillOrderParams) {
     });
   }
 
-  // Fallback: If no order exists yet (e.g. Stripe checkout created without pre-creating order)
-  if (!order && userId) {
-    const year = new Date().getFullYear();
-    const randomSuffix = Math.floor(1000 + Math.random() * 9000);
-    const generatedOrderNumber = `AVX-${year}-${randomSuffix}`;
+  // Never synthesize orders from payment metadata. Only pre-existing orders qualify.
+  if (!order) throw new Error("Payment order not found");
+  if ((orderId && order.id !== orderId) || (orderNumber && order.orderNumber !== orderNumber) ||
+      (userId && order.userId !== userId)) throw new Error("Payment order identity mismatch");
+  if (order.currency !== "EUR" || !Number.isSafeInteger(amountPaidCents) || amountPaidCents <= 0 ||
+      order.totalAmountCents !== amountPaidCents) throw new Error("Payment amount or currency mismatch");
+  if (!["PENDING", "ACCEPTED", "COMPLETED"].includes(order.status)) throw new Error("Order status not eligible for fulfillment");
+  if (!gatewayTransactionId || gatewayTransactionId.length > 200) throw new Error("Invalid payment reference");
 
-    order = await prisma.order.create({
-      data: {
-        orderNumber: generatedOrderNumber,
-        userId,
-        status: "PENDING",
-        totalAmountCents: amountPaidCents,
-        currency: "EUR",
-        notes: `Orden creada automáticamente para pago verificado de ${paymentGateway} (${gatewayTransactionId})`,
-      },
-      include: { user: true, invoices: true, services: true },
-    });
-  }
-
-  if (!order) {
-    throw new Error(
-      `No se pudo encontrar ni crear el pedido para cumplir la orden (orderId: ${orderId}, orderNumber: ${orderNumber})`
-    );
-  }
-
-  if (!Number.isSafeInteger(amountPaidCents) || amountPaidCents <= 0 || order.totalAmountCents !== amountPaidCents) throw new Error("Payment amount mismatch");
   const effectiveUserId = order.userId;
 
   // 2. Idempotency Check:
@@ -82,6 +65,8 @@ export async function fulfillOrder(params: FulfillOrderParams) {
   });
 
   if ((order.status === "ACCEPTED" || order.status === "COMPLETED") && existingService) {
+    const reference = paymentGateway === "STRIPE" ? gatewayTransactionId : "PAYPAL-" + gatewayTransactionId;
+    if (!order.invoices.some(i => i.status === "PAID" && i.stripePaymentIntentId === reference)) throw new Error("Payment reference mismatch");
     return {
       success: true,
       alreadyFulfilled: true,
@@ -91,15 +76,6 @@ export async function fulfillOrder(params: FulfillOrderParams) {
     };
   }
 
-  // 3. Payment accepted. Ready-made bot orders will be marked COMPLETED after provisioning.
-  let updatedOrder = await prisma.order.update({
-    where: { id: order.id },
-    data: {
-      status: "ACCEPTED",
-      notes: `${order.notes ? order.notes + " | " : ""}Pago verificado por ${paymentGateway} (Txn: ${gatewayTransactionId})`,
-    },
-  });
-
   // 4. Update or Create Invoice (mark as PAID)
   const totalCents = order.totalAmountCents;
   const baseCents = Math.round(totalCents / 1.21);
@@ -107,14 +83,28 @@ export async function fulfillOrder(params: FulfillOrderParams) {
   const paymentRef = paymentGateway === "STRIPE" ? gatewayTransactionId : "PAYPAL-" + gatewayTransactionId;
   const invoice = await prisma.$transaction(async tx => {
     await tx.$executeRaw`SELECT pg_advisory_xact_lock(8242091)`;
+    const previousPayment = await tx.invoice.findFirst({where:{stripePaymentIntentId:paymentRef}});
+    if(previousPayment && previousPayment.orderId !== order.id) throw new Error("Payment already assigned to another order");
     const existing = await tx.invoice.findFirst({where:{orderId:order.id}});
-    if(existing?.status==="PAID")return existing;
+    if(existing?.status==="PAID"){
+      if(existing.stripePaymentIntentId !== paymentRef) throw new Error("Order already paid using another reference");
+      return existing;
+    }
     if(existing)return tx.invoice.update({where:{id:existing.id},data:{status:"PAID",paidAt:new Date(),stripePaymentIntentId:paymentRef}});
     const year = new Intl.DateTimeFormat("en",{year:"numeric",timeZone:"Europe/Madrid"}).format(new Date());
     const prefix = "FAC-A-"+year+"-";
     const rows=await tx.invoice.findMany({where:{invoiceNumber:{startsWith:prefix}},select:{invoiceNumber:true}});
     const next=1+rows.reduce((max,r)=>Math.max(max,Number(r.invoiceNumber.slice(prefix.length))||0),0);
     return tx.invoice.create({data:{invoiceNumber:prefix+String(next).padStart(6,"0"),userId:effectiveUserId,orderId:order.id,amountCents:baseCents,vatAmountCents:vatCents,totalAmountCents:totalCents,status:"PAID",paidAt:new Date(),dueDate:new Date(),currency:order.currency,stripePaymentIntentId:paymentRef}});
+  });
+
+  // 3. Payment accepted. Ready-made bot orders will be marked COMPLETED after provisioning.
+  let updatedOrder = await prisma.order.update({
+    where: { id: order.id },
+    data: {
+      status: "ACCEPTED",
+      notes: `${order.notes ? order.notes + " | " : ""}Pago verificado por ${paymentGateway} (Txn: ${gatewayTransactionId})`,
+    },
   });
 
   // 5. Provision Service & BotInstance
