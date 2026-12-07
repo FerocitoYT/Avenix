@@ -14,9 +14,9 @@ const defaults:Config={antiSpamEnabled:true,spamThreshold:6,spamTimeWindowSecond
 
 const protections = [["antiNuke","Anti-Nuke"],["antiBot","Anti-Bot"],["antiWebhook","Anti-Webhook"],["antiPermissions","Anti-Permisos"],["antiMassKick","Anti-Expulsiones"],["antiMassCreate","Anti-Creación masiva"],["antiGuildUpdate","Anti-Cambios del servidor"],["antiIntegration","Anti-Integraciones"]] as const;
 type Rule={enabled:boolean;threshold:number;windowSeconds:number;action:"WARN"|"KICK"|"REMOVE_ROLES"|"QUARANTINE"};
-type Advanced={simulationMode:boolean;trustedUsers:string[];trustedRoles:string[];quarantineMinutes:number}&Record<typeof protections[number][0],Rule>;
+type Advanced={simulationMode:boolean;trustedUsers:string[];trustedRoles:string[];quarantineMinutes:number;antiPhishing:{enabled:boolean;blockedDomains:string[]};crossChannelSpam:{enabled:boolean;threshold:number;windowSeconds:number;minChannels:number}}&Record<typeof protections[number][0],Rule>;
 const defaultRule:Rule={enabled:false,threshold:3,windowSeconds:30,action:"WARN"};
-const advancedDefaults:Advanced={simulationMode:true,trustedUsers:[],trustedRoles:[],antiNuke:defaultRule,antiBot:defaultRule,antiWebhook:defaultRule,antiPermissions:defaultRule,antiMassKick:defaultRule,antiMassCreate:defaultRule,antiGuildUpdate:defaultRule,antiIntegration:defaultRule,quarantineMinutes:60};
+const advancedDefaults:Advanced={simulationMode:true,trustedUsers:[],trustedRoles:[],antiNuke:defaultRule,antiBot:defaultRule,antiWebhook:defaultRule,antiPermissions:defaultRule,antiMassKick:defaultRule,antiMassCreate:defaultRule,antiGuildUpdate:defaultRule,antiIntegration:defaultRule,quarantineMinutes:60,antiPhishing:{enabled:false,blockedDomains:[]},crossChannelSpam:{enabled:false,threshold:6,windowSeconds:10,minChannels:3}};
 const ids=(value:string)=>value.split(/[\s,]+/).map(x=>x.trim()).filter(Boolean);
 export function BotSecurityPanel({guildId}:{guildId:string}){
   const [config,setConfig]=useState<Config>(defaults);
@@ -27,6 +27,7 @@ export function BotSecurityPanel({guildId}:{guildId:string}){
   useEffect(()=>{if(!emergency.pending)return;const timer=setInterval(()=>{void refreshEmergency().catch(()=>{});},5000);return()=>clearInterval(timer)},[guildId,emergency.pending]);
   const requestEmergency=async(activate:boolean)=>{setEmergencyBusy(true);setError("");setConfirmEmergency(null);try{const r=await fetch(`/api/bot/guilds/${guildId}/security`,{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify({activate})});const d=await r.json();if(!r.ok)throw new Error(d.error||"No se pudo solicitar el bloqueo");setEmergency(x=>({...x,pending:true,result:null}));}catch(e){setError(e instanceof Error?e.message:"Error solicitando bloqueo")}finally{setEmergencyBusy(false)}};
   const [advanced,setAdvanced]=useState<Advanced>(advancedDefaults);
+  const [blockedDomains,setBlockedDomains]=useState("");
   const [trustedUsers,setTrustedUsers]=useState("");
   const [trustedRoles,setTrustedRoles]=useState("");
   const [loaded,setLoaded]=useState(false);
@@ -45,11 +46,11 @@ export function BotSecurityPanel({guildId}:{guildId:string}){
     setConfig({...defaults,...x,antiSpamEnabled:x.antispamEnabled??true,antiRaidEnabled:x.antiraidEnabled??false,raidThreshold:x.antiraidJoinThreshold??x.raidThreshold??10,modLogChannelId:x.logChannelId||""});
     setBanned((x.bannedWords||[]).join(", "));setRoles((x.exemptRoleIds||[]).join(", "));setChannels((x.exemptChannelIds||[]).join(", "));
     setEmergency(d.emergency||{active:false,pending:false,result:null});setConfirmEmergency(null);
-    setCases(d.recentCases||[]);setIncidents(d.incidents||[]);const a=d.advanced||advancedDefaults;setAdvanced(a);setTrustedUsers(a.trustedUsers.join(', '));setTrustedRoles(a.trustedRoles.join(', '));setLoaded(true);
+    setCases(d.recentCases||[]);setIncidents(d.incidents||[]);const a=d.advanced||advancedDefaults;setAdvanced({...advancedDefaults,...a});setBlockedDomains((a.antiPhishing?.blockedDomains||[]).join('\n'));setTrustedUsers(a.trustedUsers.join(', '));setTrustedRoles(a.trustedRoles.join(', '));setLoaded(true);
   }catch(e){if(alive)setError(e instanceof Error?e.message:"Error cargando Seguridad")}finally{if(alive)setLoading(false)}})();return()=>{alive=false}},[guildId]);
 
   const save=async()=>{setSaving(true);setError("");setMessage("");try{
-    const payload={...config,advanced:{...advanced,trustedUsers:ids(trustedUsers),trustedRoles:ids(trustedRoles)},bannedWords:banned.split(",").map(x=>x.trim()).filter(Boolean),exemptRoleIds:ids(roles),exemptChannelIds:ids(channels)};
+    const payload={...config,advanced:{...advanced,antiPhishing:{...advanced.antiPhishing,blockedDomains:[...new Set(ids(blockedDomains).map(d=>d.toLowerCase()))]},trustedUsers:ids(trustedUsers),trustedRoles:ids(trustedRoles)},bannedWords:banned.split(",").map(x=>x.trim()).filter(Boolean),exemptRoleIds:ids(roles),exemptChannelIds:ids(channels)};
     const r=await fetch(`/api/bot/guilds/${guildId}/security`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
     const d=await r.json();if(!r.ok){const detail=d.fields?Object.values(d.fields as Record<string,string[]>).flat().filter(Boolean).join(". "):"";throw new Error(detail||d.error||"No se pudo guardar")}
     setMessage("Seguridad actualizada. El bot aplicará los cambios sin reiniciar.");
@@ -113,6 +114,19 @@ export function BotSecurityPanel({guildId}:{guildId:string}){
       <label className="flex justify-between font-semibold">{label}<input type="checkbox" checked={advanced[key].enabled} onChange={e=>setAdvanced(a=>({...a,[key]:{...a[key],enabled:e.target.checked}}))}/></label>
       <div className="grid grid-cols-2 gap-3">{(["threshold","windowSeconds"] as const).map(field=><label key={field} className="text-xs text-slate-400">{field==="threshold"?"Eventos":"Ventana (segundos)"}<input className="mt-2 w-full rounded-xl bg-slate-950 p-3" type="number" min={field==="threshold"?1:5} max={field==="threshold"?50:300} value={advanced[key][field]} onChange={e=>setAdvanced(a=>({...a,[key]:{...a[key],[field]:+e.target.value}}))}/></label>)}</div>
       <label className="text-xs text-slate-400">Acción<select className="mt-2 w-full rounded-xl bg-slate-950 p-3" value={advanced[key].action} onChange={e=>setAdvanced(a=>({...a,[key]:{...a[key],action:e.target.value as Rule["action"]}}))}><option value="WARN">Solo aviso</option><option value="KICK">Expulsar</option><option value="REMOVE_ROLES">Retirar roles peligrosos</option><option value="QUARANTINE">Aislamiento temporal (timeout)</option></select></label></div>)}</div>
+      <div className="grid lg:grid-cols-2 gap-4">
+        <div className="rounded-xl border border-slate-700 p-4 space-y-3">
+          <label className="flex justify-between font-semibold">Antiphishing · dominios bloqueados<input type="checkbox" checked={advanced.antiPhishing.enabled} onChange={e=>setAdvanced(a=>({...a,antiPhishing:{...a.antiPhishing,enabled:e.target.checked}}))}/></label>
+          <p className="text-xs text-slate-400">Bloquea los dominios de tu lista y sus subdominios. Introduce nombres de dominio sin protocolo ni ruta, separados por líneas o comas. No es un servicio de reputación externo.</p>
+          <textarea aria-label="Dominios bloqueados" className="w-full rounded-xl bg-slate-950 p-3" rows={4} value={blockedDomains} onChange={e=>setBlockedDomains(e.target.value)}/>
+        </div>
+        <div className="rounded-xl border border-slate-700 p-4 space-y-3">
+          <label className="flex justify-between font-semibold">Antispam multicanal<input type="checkbox" checked={advanced.crossChannelSpam.enabled} onChange={e=>setAdvanced(a=>({...a,crossChannelSpam:{...a.crossChannelSpam,enabled:e.target.checked}}))}/></label>
+          <p className="text-xs text-slate-400">Detecta ráfagas de mensajes de una misma cuenta en diferentes canales del servidor.</p>
+          {([{key:"threshold",label:"Mensajes",min:3,max:30},{key:"windowSeconds",label:"Ventana (segundos)",min:2,max:60},{key:"minChannels",label:"Canales distintos",min:2,max:10}] as const).map(field=><label key={field.key} className="block text-xs text-slate-400">{field.label}<input type="number" min={field.min} max={field.max} value={advanced.crossChannelSpam[field.key]} onChange={e=>setAdvanced(a=>({...a,crossChannelSpam:{...a.crossChannelSpam,[field.key]:+e.target.value}}))} className="mt-1 w-full rounded-xl bg-slate-950 p-2"/></label>)}
+        </div>
+      </div>
+      <p className="text-xs text-slate-400">Las protecciones de mensajes registran las detecciones en simulación. Fuera de simulación eliminan el mensaje detectado; respetan las excepciones de AutoMod y la lista de confianza.</p>
       <label className="block text-xs text-slate-400">Duración del aislamiento (minutos)<input type="number" min={1} max={1440} value={advanced.quarantineMinutes} onChange={e=>setAdvanced(a=>({...a,quarantineMinutes:+e.target.value}))} className="mt-2 w-full rounded-xl bg-slate-950 p-3"/></label>
       <p className="text-xs text-slate-400">El aislamiento utiliza el timeout de Discord: no retira roles ni puede aplicarse a administradores. Para contener una cuenta con permisos peligrosos, revisa la jerarquía y considera retirar roles. Prueba las reglas nuevas en simulación antes de aplicar sanciones.</p>
       <label className="block text-xs text-slate-400">Usuarios de confianza (IDs)<textarea className="mt-2 w-full rounded-xl bg-slate-950 p-3" value={trustedUsers} onChange={e=>setTrustedUsers(e.target.value)}/></label>
