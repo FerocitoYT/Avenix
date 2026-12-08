@@ -1,3 +1,4 @@
+import {authLimit} from "@/lib/auth-rate-limit";
 import {emailVerificationRequired} from "@/lib/email-verification";
 import {notifyMail} from "@/lib/transactional-mail";
 import { NextResponse } from "next/server";
@@ -13,13 +14,13 @@ import {randomUUID} from "node:crypto";
 export const dynamic = "force-dynamic";
 
 const checkoutSchema = z.object({
-  planId: z.string().min(1, "Plan requerido"),
-  customerName: z.string().min(2, "Nombre requerido"),
-  customerEmail: z.string().email("Correo electrónico no válido"),
-  companyName: z.string().optional(),
-  taxId: z.string().optional(),
+  planId: z.string().min(1, "Plan requerido").max(100),
+  customerName: z.string().min(2, "Nombre requerido").max(100),
+  customerEmail: z.string().max(254).email("Correo electrónico no válido"),
+  companyName: z.string().max(180).optional(),
+  taxId: z.string().max(80).optional(),
   paymentMethod: z.enum(["PAYPAL","CREEM"]),
-  notes: z.string().optional(),
+  notes: z.string().max(1000).optional(),
 });
 
 export async function POST(req: Request) {
@@ -32,6 +33,7 @@ export async function POST(req: Request) {
     // 1. Identify or create User
     const currentUser=await getCurrentUser();
     if(!currentUser)return NextResponse.json({error:"Inicia sesión o crea una cuenta antes de contratar."},{status:401});
+    if(!await authLimit("checkout-create",currentUser.id,10,900))return NextResponse.json({error:"Demasiadas solicitudes"},{status:429,headers:{"Retry-After":"900"}});
     if(await emailVerificationRequired(currentUser.id))return NextResponse.json({error:"Verifica tu correo antes de contratar."},{status:403});
     if(currentUser.email.toLowerCase()!==email)return NextResponse.json({error:"El correo debe coincidir con tu cuenta."},{status:400});
     // 2. Identify Product & Price
@@ -165,9 +167,9 @@ export async function POST(req: Request) {
         { status: 400 }
       );
     }
-    console.error("Checkout process error:", err);
+    console.error("Checkout process failed");
     return NextResponse.json(
-      { error: err?.message || "Error al procesar la contratación." },
+      { error: "Error al procesar la contratación." },
       { status: 500 }
     );
   }

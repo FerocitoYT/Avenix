@@ -1,23 +1,26 @@
+import { timingSafeEqual, createHash } from "node:crypto";
+import { authLimit, clientIp } from "@/lib/auth-rate-limit";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { hashPassword, signToken, setSessionCookie, ensureCatalogInitialized } from "@/lib/auth";
 
 const setupAdminSchema = z.object({
-  setupToken: z.string().min(8, "Token de configuración requerido"),
-  name: z.string().min(2, "El nombre debe tener al menos 2 caracteres"),
-  email: z.string().email("Correo electrónico no válido"),
-  password: z.string().min(10, "La contraseña de administrador debe tener al menos 10 caracteres"),
+  setupToken: z.string().min(8, "Token de configuración requerido").max(512),
+  name: z.string().min(2, "El nombre debe tener al menos 2 caracteres").max(100),
+  email: z.string().max(254).email("Correo electrónico no válido"),
+  password: z.string().min(10, "La contraseña de administrador debe tener al menos 10 caracteres").refine(v=>Buffer.byteLength(v,"utf8")<=72,"Contraseña demasiado larga"),
 });
 
 export async function POST(req: Request) {
   try {
     if(process.env.AXYON_INITIAL_SETUP_ENABLED!=="true")return NextResponse.json({error:"No disponible"},{status:404});
+    if (!await authLimit("setup-admin-ip",clientIp(req),5,900)) return NextResponse.json({error:"Demasiadas solicitudes"},{status:429,headers:{"Retry-After":"900"}});
     const body = await req.json();
     const validated = setupAdminSchema.parse(body);
 
     const expectedToken = process.env.ADMIN_INITIAL_SETUP_TOKEN;
-    if (!expectedToken || expectedToken.length<32 || validated.setupToken !== expectedToken) {
+    if (!expectedToken || expectedToken.length<32 || !timingSafeEqual(createHash("sha256").update(validated.setupToken).digest(),createHash("sha256").update(expectedToken).digest())) {
       return NextResponse.json(
         { error: "Token de inicialización de administrador no válido o no configurado en .env" },
         { status: 403 }
@@ -49,34 +52,13 @@ export async function POST(req: Request) {
     const passwordHash = await hashPassword(validated.password);
     const email = validated.email.toLowerCase().trim();
 
-    // Check if a user with this email already exists
-    const existingUser = await prisma.user.findUnique({
-      where: { email },
+    const adminUser = await prisma.$transaction(async tx => {
+      await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtext('avenix-initial-admin'))::text AS locked`;
+      if (await tx.user.findFirst({where:{role:"ADMIN"}})) return null;
+      if (await tx.user.findUnique({where:{email}})) return null;
+      return tx.user.create({data:{name:validated.name,email,passwordHash,role:"ADMIN",isActive:true}});
     });
-
-    let adminUser;
-    if (existingUser) {
-      // Elevate existing user to ADMIN
-      adminUser = await prisma.user.update({
-        where: { id: existingUser.id },
-        data: {
-          name: validated.name,
-          passwordHash,
-          role: "ADMIN",
-          isActive: true,
-        },
-      });
-    } else {
-      adminUser = await prisma.user.create({
-        data: {
-          name: validated.name,
-          email,
-          passwordHash,
-          role: "ADMIN",
-          isActive: true,
-        },
-      });
-    }
+    if (!adminUser) return NextResponse.json({error:"Inicialización no disponible"},{status:409});
 
     try {
       await prisma.auditLog.create({

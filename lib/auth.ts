@@ -34,8 +34,8 @@ export async function verifyPassword(password: string, hash: string): Promise<bo
   return bcrypt.compare(password, hash);
 }
 
-export async function signToken(payload: SessionUser): Promise<string> {
-  const version=await sessionVersion(payload.id);
+export async function signToken(payload: SessionUser, authenticatedVersion?: string): Promise<string> {
+  const version=authenticatedVersion ?? await sessionVersion(payload.id);
   return jwt.sign({id:payload.id,version,jti:randomUUID()}, sessionSecret(), {
     algorithm:"HS256",
     expiresIn: "7d",
@@ -44,7 +44,9 @@ export async function signToken(payload: SessionUser): Promise<string> {
 
 export function verifyToken(token: string): (SessionUser & {version?:string;jti?:string}) | null {
   try {
-    return jwt.verify(token, sessionSecret(), {algorithms:["HS256"]}) as SessionUser;
+    const p=jwt.verify(token, sessionSecret(), {algorithms:["HS256"]});
+    if(typeof p==="string" || typeof p.id!=="string" || !p.id || typeof p.version!=="string" || typeof p.jti!=="string" || !p.jti || typeof p.exp!=="number")return null;
+    return p as SessionUser & {version:string;jti:string};
   } catch {
     return null;
   }
@@ -85,7 +87,7 @@ export async function getCurrentUser(allowUnverified=false,allowStaffEnrollment=
 
     // Verify against DB if DB is accessible
     try {
-      if((payload.version||"0")!==await sessionVersion(payload.id))return null;
+      if(payload.version!==await sessionVersion(payload.id))return null;
       if(payload.jti&&await prisma.setting.findUnique({where:{key:"security:revoked:"+createHash("sha256").update(payload.jti).digest("hex")}}))return null;
       if(!allowUnverified){const state=await prisma.setting.findUnique({where:{key:"email:verify:"+payload.id}});if(state?.category==="EMAIL_VERIFY"&&!state.isPublic)return null;}
       const user = await prisma.user.findUnique({

@@ -25,9 +25,9 @@ export async function POST(req: Request) {
   try {
     event = stripe.webhooks.constructEvent(body, signature, webhookSecret);
   } catch (err: any) {
-    console.error(`Webhook signature verification failed: ${err.message}`);
+    console.error("Stripe webhook signature verification failed");
     return NextResponse.json(
-      { error: `Firma inválida de Stripe: ${err.message}` },
+      { error: "Firma inválida de Stripe" },
       { status: 400 }
     );
   }
@@ -48,6 +48,7 @@ export async function POST(req: Request) {
           (session.payment_intent as string) || session.id;
 
         if(session.payment_status!=="paid")break;
+        if(session.currency!=="eur" || !userId) throw Error("Invalid checkout currency or owner");
         if(!orderId&&!orderNumber)throw Error("Checkout sin pedido asociado");
         const result=await fulfillOrder({
           orderId,
@@ -165,6 +166,6 @@ export async function GET() {
     status: "online",
     gateway: "STRIPE_WEBHOOK",
     endpoint: "/api/stripe/webhook",
-    configured: !!process.env.STRIPE_WEBHOOK_SECRET,
+
   });
 }

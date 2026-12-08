@@ -1,18 +1,20 @@
+import { authLimit, clientIp } from "@/lib/auth-rate-limit";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 
 const contactSchema = z.object({
   name: z.string().min(2, "El nombre debe tener al menos 2 caracteres").max(100),
-  email: z.string().email("Correo electrónico no válido"),
-  serviceType: z.string().min(1),
-  estimatedBudget: z.string().optional(),
+  email: z.string().max(254).email("Correo electrónico no válido"),
+  serviceType: z.string().min(1).max(100),
+  estimatedBudget: z.string().max(100).optional(),
   description: z.string().min(10, "La descripción debe tener al menos 10 caracteres").max(4000),
   attachmentName: z.string().max(300).optional(),
 });
 
 export async function POST(req: Request) {
   try {
+    if (!await authLimit("contact-ip", clientIp(req), 10, 3600)) return NextResponse.json({error:"Demasiadas solicitudes"},{status:429,headers:{"Retry-After":"3600"}});
     const body = await req.json();
     const validated = contactSchema.parse(body);
 
@@ -47,9 +49,9 @@ export async function POST(req: Request) {
             serviceType: validated.serviceType,
           },
         },
-      });
+      }).catch(() => undefined);
     } catch (dbError) {
-      console.warn("DB offline or pending migration, handled in-memory:", dbError);
+      return NextResponse.json({error:"No se pudo guardar la consulta"},{status:503});
     }
 
     return NextResponse.json({

@@ -1,3 +1,4 @@
+import { authLimit } from "@/lib/auth-rate-limit";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { stripe } from "@/lib/stripe";
@@ -8,6 +9,7 @@ export const dynamic = "force-dynamic";
 export async function GET(req: Request) {
   try {
     const user=await getCurrentUser();if(!user)return NextResponse.json({error:"No autorizado"},{status:401});
+    if(!await authLimit("checkout-status",user.id,60,60))return NextResponse.json({error:"Demasiadas solicitudes"},{status:429,headers:{"Retry-After":"60"}});
     const { searchParams } = new URL(req.url);
     const orderNumber = searchParams.get("order");
     const orderId = searchParams.get("orderId");
@@ -24,12 +26,12 @@ export async function GET(req: Request) {
 
     if (orderNumber) {
       order = await prisma.order.findUnique({
-        where: { orderNumber },
+        where: { orderNumber, userId:user.id },
         include: { invoices: true, services: { include: { botInstance: true } } },
       });
     } else if (orderId) {
       order = await prisma.order.findUnique({
-        where: { id: orderId },
+        where: { id: orderId, userId:user.id },
         include: { invoices: true, services: { include: { botInstance: true } } },
       });
     }
@@ -38,22 +40,23 @@ export async function GET(req: Request) {
     if (!order && sessionId && process.env.STRIPE_SECRET_KEY) {
       try {
         const session = await stripe.checkout.sessions.retrieve(sessionId);
+        if(session.metadata?.userId!==user.id)return NextResponse.json({error:"Pedido no encontrado"},{status:404});
         const metaOrderId = session.metadata?.orderId;
         const metaOrderNumber = session.metadata?.orderNumber;
 
         if (metaOrderId) {
           order = await prisma.order.findUnique({
-            where: { id: metaOrderId },
+            where: { id: metaOrderId, userId:user.id },
             include: { invoices: true, services: { include: { botInstance: true } } },
           });
         } else if (metaOrderNumber) {
           order = await prisma.order.findUnique({
-            where: { orderNumber: metaOrderNumber },
+            where: { orderNumber: metaOrderNumber, userId:user.id },
             include: { invoices: true, services: { include: { botInstance: true } } },
           });
         }
       } catch (stripeErr) {
-        console.error("Error retrieving Stripe session in status check:", stripeErr);
+        console.error("Stripe status lookup failed");
       }
     }
 
@@ -65,7 +68,7 @@ export async function GET(req: Request) {
     }
 
     // Read-only: verified webhooks are the sole payment fulfillment path.
-    const isPaid = order!.status === "ACCEPTED" || order!.status === "COMPLETED";
+    const isPaid = order.invoices.some(i=>i.userId===user.id&&i.status==="PAID"&&i.totalAmountCents===order.totalAmountCents&&i.currency===order.currency);
     const invoice = order!.invoices?.[0];
     const service = order!.services?.[0];
     const botInstance = service?.botInstance;
